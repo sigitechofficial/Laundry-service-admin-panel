@@ -7,6 +7,7 @@ import {
   MdOutlineLocationOn,
   MdOutlinePhone,
   MdNotificationsNone,
+  MdSystemUpdate,
   IconFingerHold,
   RiUserSettingsLine,
   TbSettings,
@@ -310,6 +311,12 @@ export const sidebarList = [
     label: "Send Notifications",
     Icon: MdNotificationsNone,
     path: "/send-notifications",
+    size: "23px",
+  },
+  {
+    label: "App Updates",
+    Icon: MdSystemUpdate,
+    path: "/app-updates",
     size: "23px",
   },
   {

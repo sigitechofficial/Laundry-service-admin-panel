@@ -7,7 +7,7 @@ export const api = createApi({
   baseQuery: baseQueryWithReauth,
   // setupListeners(store.dispatch) + window "online" → refetch subscribed queries.
   refetchOnReconnect: true,
-  tagTypes: ["ServiceConfig", "SupportContact", "PlatformOperationalHours", "RuntimeSettings", "RevenueRampPolicy", "Orders", "Coupons", "Banners", "AccountDeletionReasons", "ReviewReasonCodes", "ShopReviews", "ShopRatingsReport", "PendingAgents", "RejectedAgents", "AgentRegistration", "ShopVisits", "AgentSettlement", "NotifyLogs", "PaymentFailures", "AdminNotificationPreferences", "ActionRequiredOrders", "RepairGarments", "RepairOptions", "Zones", "ZoneCatalog", "FailAttemptInstructions", "FailAttemptReasons", "Shops", "ShopAssignmentPolicy", "ShopPrinter", "ComplianceReport", "ComplianceEvents", "Customers", "ServiceDiscounts", "Campaigns", "Promotions", "CustomerCredit"],
+  tagTypes: ["ServiceConfig", "SupportContact", "PlatformOperationalHours", "RuntimeSettings", "RevenueRampPolicy", "Orders", "Coupons", "Banners", "AccountDeletionReasons", "ReviewReasonCodes", "ShopReviews", "ShopRatingsReport", "PendingAgents", "RejectedAgents", "AgentRegistration", "ShopVisits", "AgentSettlement", "NotifyLogs", "PaymentFailures", "AdminNotificationPreferences", "ActionRequiredOrders", "RepairGarments", "RepairOptions", "Zones", "ZoneCatalog", "FailAttemptInstructions", "FailAttemptReasons", "Shops", "ShopAssignmentPolicy", "ShopPrinter", "ComplianceReport", "ComplianceEvents", "Customers", "ServiceDiscounts", "Campaigns", "Promotions", "CustomerCredit", "AppReleases"],
 
   endpoints: (builder) => {
     const reportQueryString = (params = {}) => {
@@ -1218,6 +1218,31 @@ export const api = createApi({
         method: "POST",
         body,
       }),
+    }),
+
+    getAppReleases: builder.query({
+      query: () => ({
+        url: "admin/notifications/app-updates",
+        method: "GET",
+      }),
+      providesTags: ["AppReleases"],
+    }),
+
+    updateAppRelease: builder.mutation({
+      query: ({ app, platform, ...body }) => ({
+        url: `admin/notifications/app-updates/${app}/${platform}`,
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: ["AppReleases"],
+    }),
+
+    notifyAppRelease: builder.mutation({
+      query: ({ app, platform }) => ({
+        url: `admin/notifications/app-updates/${app}/${platform}/notify`,
+        method: "POST",
+      }),
+      invalidatesTags: ["AppReleases"],
     }),
 
     getAdminNotificationPreferences: builder.query({
@@ -2858,6 +2883,9 @@ export const {
   useLazySearchNotificationRecipientsQuery,
   usePreviewAdminNotificationMutation,
   useSendAdminNotificationMutation,
+  useGetAppReleasesQuery,
+  useUpdateAppReleaseMutation,
+  useNotifyAppReleaseMutation,
   useGetAdminNotificationPreferencesQuery,
   useUpdateAdminNotificationPreferencesMutation,
   useDemoAdminNotificationAlertMutation,

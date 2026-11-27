@@ -139,6 +139,7 @@ export const DS_NAV = [
       { label: "Customer Support", icon: "headset", path: "/customer-support" },
       { label: "Notify / Call Logs", icon: "phone", path: "/notify-logs" },
       { label: "Send Notifications", icon: "send", path: "/send-notifications" },
+      { label: "App Updates", icon: "download", path: "/app-updates" },
       { label: "Alert Settings", icon: "sliders", path: "/admin-notification-settings" },
     ],
   },
