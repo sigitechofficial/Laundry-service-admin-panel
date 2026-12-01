@@ -53,6 +53,7 @@ import {
   NotifyLogsPage,
   FcmDebugPage,
   SendNotificationsPage,
+  AppUpdatesPage,
   AdminNotificationSettingsPage,
   PrivacyPolicy,
   BusinessHandbookPage,
@@ -129,6 +130,11 @@ export const privateRoutes = [
     path: "/send-notifications",
     element: SendNotificationsPage,
     resourceKey: "send_notifications_page",
+  },
+  {
+    path: "/app-updates",
+    element: AppUpdatesPage,
+    resourceKey: "app_updates_page",
   },
   {
     path: "/admin-notification-settings",

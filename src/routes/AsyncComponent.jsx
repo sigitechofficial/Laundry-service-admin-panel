@@ -123,6 +123,9 @@ export const FcmDebugPage = lazy(() =>
 export const SendNotificationsPage = lazy(() =>
   import("../pages/send-notifications/SendNotificationsPage")
 );
+export const AppUpdatesPage = lazy(() =>
+  import("../pages/app-updates/AppUpdatesPage")
+);
 export const AdminNotificationSettingsPage = lazy(() =>
   import("../pages/admin-notification-settings/AdminNotificationSettingsPage")
 );

@@ -6,6 +6,7 @@ import {
   MdOutlinePhone,
   MdMailOutline,
   MdNotificationsNone,
+  MdSystemUpdate,
 } from "react-icons/md";
 import { BsCardList, BsHandbagFill } from "react-icons/bs";
 import {
@@ -114,6 +115,7 @@ export {
   MdOutlinePhone,
   MdMailOutline,
   MdNotificationsNone,
+  MdSystemUpdate,
   TbArrowsSort,
   IoIosArrowRoundUp,
   IoIosArrowRoundDown,
