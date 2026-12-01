@@ -122,6 +122,11 @@ export default function OnHoldItemsList({ items }) {
                     <strong>Shop's note:</strong> {item.shopNote}
                   </p>
                 ) : null}
+                {item.returnReasonLabel ? (
+                  <p style={{ margin: "4px 0 0", fontSize: 13, color: "#B91C1C" }}>
+                    <strong>Why it goes back:</strong> {item.returnReasonLabel}
+                  </p>
+                ) : null}
                 {item.customerNote ? (
                   <p style={{ margin: "4px 0 0", fontSize: 13, color: "#1D4ED8" }}>
                     <strong>Customer's note:</strong> {item.customerNote}
