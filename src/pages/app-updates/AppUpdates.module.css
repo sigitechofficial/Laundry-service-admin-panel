@@ -107,3 +107,21 @@
   display: grid;
   gap: 10px;
 }
+
+.inUse {
+  font-size: 13px;
+  color: var(--ink-2, #374151);
+}
+
+.inUseLabel {
+  color: var(--ink-3, #6b7280);
+}
+
+.warn {
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--danger-bg);
+  color: var(--danger-700);
+  font-size: 13px;
+  line-height: 1.5;
+}

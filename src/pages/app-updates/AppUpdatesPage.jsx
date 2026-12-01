@@ -133,6 +133,21 @@ function ReleaseCard({ release, onAskNotify }) {
         </div>
       </header>
 
+      <div className={styles.inUse}>
+        <span className={styles.inUseLabel}>In use (last 30 days):</span>{" "}
+        {release.seenVersions?.length
+          ? release.seenVersions.map((v) => `${v.version} (${v.opens})`).join(" · ")
+          : "no app has reported its version yet"}
+      </div>
+      {release.latestBelowInstalled ? (
+        <div className={styles.warn}>
+          Latest {release.latestVersion} is older than v{release.highestSeenVersion}, which is
+          already installed, so nobody will see the update. Enter the version shown in{" "}
+          {release.platform === "ios" ? "App Store Connect" : "Google Play Console"} for the new
+          build (e.g. a number above {release.highestSeenVersion}).
+        </div>
+      ) : null}
+
       <div className={styles.grid2}>
         <Field
           label="Latest version in store"
