@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import PlacesAutocompleteInput from "../../components/PlacesAutocompleteInput";
 import { Badge, Button, Field, Input, PageHeader, PasswordInput, Select, Textarea } from "../../design-system";
@@ -68,6 +68,28 @@ function optionLabel(options, value, fallback = "—") {
   if (value === undefined || value === null || value === "") return fallback;
   return options.find((o) => String(o.value) === String(value))?.label ?? String(value);
 }
+
+/** Names for the "Please fix" message, in the order the fields appear. */
+const FIELD_LABELS = {
+  firstName: "First name",
+  lastName: "Last name",
+  email: "Email",
+  password: "Password",
+  countryCode: "Country code",
+  phoneNum: "Phone",
+  countryId: "Country",
+  cityId: "City",
+  zone: "Zone",
+  currencyUnitId: "Currency",
+  noOfEmployee: "No. of employees",
+  streetAddress: "Address",
+  postalcode: "Postcode",
+  shopName: "Shop name",
+  services: "Services",
+  workingDays: "Working days",
+  matchProfileOptions: "Profile type",
+  otherText: "Profile type (other)",
+};
 
 export default function ShopProfile() {
   const navigate = useNavigate();
@@ -343,6 +365,34 @@ export default function ShopProfile() {
     });
   };
 
+  const pageRef = useRef(null);
+
+  /**
+   * A step's Save/Continue found problems: say which fields, then bring the
+   * first one into view and put the cursor in it. The errors are often above
+   * the button, out of sight, so the page looked stuck.
+   */
+  const revealErrors = (errors) => {
+    const keys = Object.keys(errors || {});
+    if (!keys.length) return;
+    const names = [...new Set(keys.map((k) => FIELD_LABELS[k] || k))];
+    error(
+      names.length === 1
+        ? `Please fix: ${names[0]} — ${errors[keys[0]]}`
+        : `Please fix ${names.length} fields: ${names.join(", ")}`
+    );
+    // After React has drawn the error messages.
+    setTimeout(() => {
+      const root = pageRef.current || document;
+      const first =
+        root.querySelector('[aria-invalid="true"]') ||
+        root.querySelector(".jd-field__error, .is-error");
+      if (!first) return;
+      first.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (typeof first.focus === "function") first.focus({ preventScroll: true });
+    }, 60);
+  };
+
   const goToStep = (next) => {
     setAttempted(false);
     setStep(next);
@@ -350,7 +400,10 @@ export default function ShopProfile() {
 
   const handleStep1Next = async () => {
     setAttempted(true);
-    if (!isAccountComplete(formData)) return;
+    if (!isAccountComplete(formData)) {
+      revealErrors(getAccountErrors(formData));
+      return;
+    }
     if (registeredUserId) {
       goToStep(1);
       return;
@@ -374,7 +427,10 @@ export default function ShopProfile() {
 
   const handleStep2Next = async () => {
     setAttempted(true);
-    if (!isLocationComplete(formData, selectedCountry)) return;
+    if (!isLocationComplete(formData, selectedCountry)) {
+      revealErrors(getLocationErrors(formData, selectedCountry));
+      return;
+    }
     if (!registeredUserId) {
       error("Missing user id");
       return;
@@ -400,7 +456,10 @@ export default function ShopProfile() {
 
   const handleStep3Next = () => {
     setAttempted(true);
-    if (!isOperationsComplete(formData)) return;
+    if (!isOperationsComplete(formData)) {
+      revealErrors(getOperationsErrors(formData));
+      return;
+    }
     goToStep(3);
   };
 
@@ -467,7 +526,7 @@ export default function ShopProfile() {
       : "Currency";
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} ref={pageRef}>
       <PageHeader
         title="Add Shop"
         description="Register a shop owner, then save address and business details in order."
