@@ -80,7 +80,7 @@ export default function CustomerCreditPanel({ customerId }) {
   const pages = Math.max(1, Math.ceil(total / (credit.history?.limit || 20)));
 
   return (
-    <div style={{ display: "grid", gap: 16 }}>
+    <div style={{ display: "grid", gap: 16, gridTemplateColumns: "minmax(0, 1fr)" }}>
       <div style={PANEL}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
           <div>
@@ -165,7 +165,7 @@ export default function CustomerCreditPanel({ customerId }) {
         danger={direction === "remove"}
         closeOnBackdrop={false}
       >
-        <div style={{ display: "grid", gap: 12 }}>
+        <div style={{ display: "grid", gap: 12, gridTemplateColumns: "minmax(0, 1fr)" }}>
           <Field label={labelWithCurrency("Amount", sym)} hint={direction === "remove" ? `Up to ${money(credit.balance, sym)}` : `Up to ${currencyPrefix(sym)}1,000`}>
             <Input type="number" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="e.g. 5.00" />
           </Field>

@@ -51,6 +51,13 @@ const PANEL = {
   boxShadow: "0 1px 2px rgba(16, 21, 31, 0.04)",
 };
 
+/**
+ * One column that never grows wider than the page: a grid track sized "auto"
+ * takes the width of its widest child (the orders table), which pushed the
+ * whole page sideways. minmax(0, 1fr) keeps wide tables scrolling in their own box.
+ */
+const TAB_GRID = { display: "grid", gap: 16, gridTemplateColumns: "minmax(0, 1fr)" };
+
 export default function CustomerDetails() {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -506,7 +513,7 @@ export default function CustomerDetails() {
       </div>
 
       {activeTab === "overview" && (
-        <div style={{ display: "grid", gap: 16 }}>
+        <div style={TAB_GRID}>
           <DirectoryMetrics
             items={[
               { label: "Total orders", value: bookingDetails.length, tone: "brand" },
@@ -621,7 +628,7 @@ export default function CustomerDetails() {
       )}
 
       {activeTab === "shops" && (
-        <div style={{ display: "grid", gap: 16 }}>
+        <div style={TAB_GRID}>
           <DirectoryMetrics
             items={[
               {
@@ -694,7 +701,7 @@ export default function CustomerDetails() {
       )}
 
       {activeTab === "orders" && (
-        <div style={{ display: "grid", gap: 16 }}>
+        <div style={TAB_GRID}>
           <CustomerShopHistoryPanel
             history={customerShopHistory}
             title="Shop-wise spend · filter orders"
@@ -817,7 +824,7 @@ export default function CustomerDetails() {
               No recurring frequency plans for this customer.
             </p>
           ) : (
-            <div style={{ display: "grid", gap: 12 }}>
+            <div style={{ ...TAB_GRID, gap: 12 }}>
               {recurringPlans.map((plan) => {
                 const status = String(plan.status || "active");
                 const statusTone =
@@ -1120,7 +1127,7 @@ export default function CustomerDetails() {
         onClose={() => setContactModal(false)}
         hideFooter
       >
-        <div style={{ display: "grid", gap: 12 }}>
+        <div style={{ ...TAB_GRID, gap: 12 }}>
           <div
             style={{
               border: "1px solid var(--line)",
