@@ -235,7 +235,8 @@ export function buildRegisterPayload(formData) {
     currencyUnitId: formData.currencyUnitId
       ? Number(formData.currencyUnitId)
       : undefined,
-    registrationStatus: formData.registrationStatus === "inactive" ? "inactive" : "active",
+    // Admin-added shops always wait in Onboarding Requests (the server enforces it too).
+    registrationStatus: "inactive",
   };
 }
 

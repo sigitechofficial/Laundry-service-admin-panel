@@ -125,7 +125,8 @@ export default function ShopProfile() {
     serviceTimes: {},
     bussinessWorkingDays: DEFAULT_WORKING_DAYS,
     machineryCount: {},
-    registrationStatus: "active",
+    // Always pending: approved later in Onboarding Requests.
+    registrationStatus: "inactive",
   });
 
   const accountLocked = Boolean(registeredUserId);
@@ -473,13 +474,8 @@ export default function ShopProfile() {
         userId: registeredUserId,
         body: buildBusinessPayload(formData),
       }).unwrap();
-      const inactive = formData.registrationStatus === "inactive";
-      success(
-        inactive
-          ? "Shop saved in Onboarding Requests. Approve it there when the extra details are ready."
-          : "Shop added successfully"
-      );
-      navigate(inactive ? "/shop-management/pending-agents" : "/shop-management/shops");
+      success("Shop sent to Onboarding Requests. It goes live once you approve it there.");
+      navigate("/shop-management/pending-agents");
     } catch (err) {
       const msg =
         err?.data?.message ?? err?.data?.error ?? err?.message ?? "Failed to add business info";
@@ -691,30 +687,10 @@ export default function ShopProfile() {
             </Section>
 
             <Section
-              title="Shop status"
-              description="Active shops are approved immediately. Inactive shops go to Onboarding Requests until you approve them."
+              title="Approval"
+              description="Every shop added here goes to Onboarding Requests. It goes live, and the owner can sign in, only after an admin approves it there."
             >
-              <div className={styles.grid}>
-                <Field
-                  label={labelWithReq("Status", true)}
-                  hint={
-                    formData.registrationStatus === "inactive"
-                      ? "Saved for review. The owner cannot sign in until approved."
-                      : "Approved as soon as this shop is created."
-                  }
-                >
-                  <Select
-                    aria-label="Shop status"
-                    value={formData.registrationStatus || "active"}
-                    onChange={handleChange("registrationStatus")}
-                    options={[
-                      { value: "active", label: "Active" },
-                      { value: "inactive", label: "Inactive" },
-                    ]}
-                    disabled={accountLocked}
-                  />
-                </Field>
-              </div>
+              <Badge tone="warning">Pending approval — Onboarding Requests</Badge>
             </Section>
 
             <Section
@@ -1186,11 +1162,7 @@ export default function ShopProfile() {
                 <dt>Employees</dt>
                 <dd>{formData.noOfEmployee || "—"}</dd>
                 <dt>Status</dt>
-                <dd>
-                  {formData.registrationStatus === "inactive"
-                    ? "Inactive — Onboarding Requests"
-                    : "Active — approved immediately"}
-                </dd>
+                <dd>Pending approval — Onboarding Requests</dd>
               </dl>
             </section>
 
