@@ -1,6 +1,6 @@
-import { useMemo, useState, useRef } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Autocomplete } from "@react-google-maps/api";
+import PlacesAutocompleteInput from "../../components/PlacesAutocompleteInput";
 import { Button, Field, Input, Modal, PageHeader, Select, Table } from "../../design-system";
 import {
   DirectoryActionDelete,
@@ -22,7 +22,6 @@ import {
 } from "../directory-table/directoryTable";
 import { useCsvExport } from "../../hooks/useCsvExport";
 import { csvFormat } from "../../utilities/csvExport";
-import { useGoogleMaps } from "../../utilities/googleMapsConfig";
 import CountryFlag from "../../components/CountryFlag";
 import {
   useAddCountryMutation,
@@ -55,10 +54,7 @@ export default function CountriesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
 
-  const { isLoaded, mapsError } = useGoogleMaps();
 
-  const countryAutocompleteRef = useRef(null);
-  const countryInputRef = useRef(null);
 
   const { data: countriesResponse, isLoading, isError, error, refetch } = useGetAllCountriesQuery();
   const [addCountry, { isLoading: isAddingCountry }] = useAddCountryMutation();
@@ -130,9 +126,7 @@ export default function CountriesPage() {
     return null;
   };
 
-  const handleCountryPlaceChanged = async () => {
-    if (!countryAutocompleteRef.current) return;
-    const place = countryAutocompleteRef.current.getPlace();
+  const handleCountryPlaceChanged = async (place) => {
     if (!place) return;
 
     let countryName = "";
@@ -154,7 +148,6 @@ export default function CountriesPage() {
 
     if (countryName) {
       setValue("name", countryName);
-      if (countryInputRef.current) countryInputRef.current.value = countryName;
     }
     if (countryShortName) setValue("shortName", countryShortName);
     if (countryCode) {
@@ -355,36 +348,14 @@ export default function CountriesPage() {
             rules={{ required: "Country name is required" }}
             render={({ field: { onChange, value } }) => (
               <Field label="Country name" error={errors.name?.message}>
-                {isLoaded ? (
-                  <Autocomplete
-                    onLoad={(autocomplete) => {
-                      countryAutocompleteRef.current = autocomplete;
-                      autocomplete?.setTypes(["country"]);
-                    }}
-                    onPlaceChanged={handleCountryPlaceChanged}
-                    types={["country"]}
-                  >
-                    <input
-                      ref={countryInputRef}
-                      id="countryName"
-                      className="jd-input"
-                      placeholder="Enter country name"
-                      defaultValue={value || ""}
-                      onChange={(e) => {
-                        onChange(e.target.value);
-                        if (countryInputRef.current) countryInputRef.current.value = e.target.value;
-                      }}
-                      autoComplete="off"
-                    />
-                  </Autocomplete>
-                ) : (
-                  <Input
-                    value={value || ""}
-                    placeholder={mapsError ? "Type country name (Maps unavailable)" : "Loading Google Maps..."}
-                    disabled={!mapsError && !isLoaded}
-                    onChange={(e) => onChange(e.target.value)}
-                  />
-                )}
+                <PlacesAutocompleteInput
+                  id="countryName"
+                  placeholder="Enter country name"
+                  primaryTypes={["country"]}
+                  value={value || ""}
+                  onChange={onChange}
+                  onPlaceSelected={handleCountryPlaceChanged}
+                />
               </Field>
             )}
           />

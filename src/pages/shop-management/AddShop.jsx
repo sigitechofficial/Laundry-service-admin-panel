@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Autocomplete } from "@react-google-maps/api";
+import PlacesAutocompleteInput from "../../components/PlacesAutocompleteInput";
 import { Badge, Button, Field, Input, PageHeader, PasswordInput, Select, Textarea } from "../../design-system";
 import {
   useGetAllServicesQuery,
@@ -15,7 +15,6 @@ import {
 } from "../../store/services/api";
 import { useSelector } from "react-redux";
 import useToaster from "../../components/ui/Toaster";
-import { useGoogleMaps } from "../../utilities/googleMapsConfig";
 import { buildCurrencyUnitsList } from "../../utilities/zonesList";
 import {
   DEFAULT_WORKING_DAYS,
@@ -107,7 +106,6 @@ export default function ShopProfile() {
     registrationStatus: "active",
   });
 
-  const addressAutocompleteRef = useRef(null);
   const accountLocked = Boolean(registeredUserId);
 
   const {
@@ -147,7 +145,6 @@ export default function ShopProfile() {
   const [addAgentAddress, { isLoading: isAddingAddress }] = useAddAgentAddressMutation();
   const [addAgentBusinessInfo, { isLoading: isAddingBusiness }] = useAddAgentBusinessInfoMutation();
 
-  const { isLoaded: isGoogleMapsLoaded, mapsError } = useGoogleMaps();
 
   const services = useSelector((state) => state.apiData.services);
   const countries = countriesData?.data ?? [];
@@ -263,43 +260,41 @@ export default function ShopProfile() {
     });
   };
 
-  const handleAddressPlaceChanged = () => {
-    if (addressAutocompleteRef.current) {
-      const place = addressAutocompleteRef.current.getPlace();
-      if (place?.formatted_address) {
-        const lat = place.geometry?.location?.lat?.() ?? "";
-        const lng = place.geometry?.location?.lng?.() ?? "";
+  // Picked suggestion (PlacesAutocompleteInput hands over the legacy place shape).
+  const handleAddressPlaceChanged = (place) => {
+    if (place?.formatted_address) {
+      const lat = place.geometry?.location?.lat?.() ?? "";
+      const lng = place.geometry?.location?.lng?.() ?? "";
 
-        // Pull district / province / postcode straight out of the picked
-        // result so the admin doesn't have to retype them (same idea as the
-        // agent app's postcode lookup autofill).
-        const parts = Array.isArray(place.address_components)
-          ? place.address_components
-          : [];
-        const pick = (...types) => {
-          for (const t of types) {
-            const c = parts.find((p) => (p.types || []).includes(t));
-            if (c?.long_name) return c.long_name;
-          }
-          return "";
-        };
-        const postcode = pick("postal_code");
-        // UK: postal_town is the town (e.g. "London"); fall back to locality.
-        const district = pick("postal_town", "locality", "sublocality", "neighborhood");
-        const province = pick("administrative_area_level_2", "administrative_area_level_1");
+      // Pull district / province / postcode straight out of the picked
+      // result so the admin doesn't have to retype them (same idea as the
+      // agent app's postcode lookup autofill).
+      const parts = Array.isArray(place.address_components)
+        ? place.address_components
+        : [];
+      const pick = (...types) => {
+        for (const t of types) {
+          const c = parts.find((p) => (p.types || []).includes(t));
+          if (c?.long_name) return c.long_name;
+        }
+        return "";
+      };
+      const postcode = pick("postal_code");
+      // UK: postal_town is the town (e.g. "London"); fall back to locality.
+      const district = pick("postal_town", "locality", "sublocality", "neighborhood");
+      const province = pick("administrative_area_level_2", "administrative_area_level_1");
 
-        setFormData((s) => ({
-          ...s,
-          streetAddress: place.formatted_address,
-          district: district || s.district,
-          province: province || s.province,
-          postalcode: postcode || s.postalcode,
-          lat: lat ? String(lat) : s.lat,
-          lng: lng ? String(lng) : s.lng,
-          coordinates: lat && lng ? `${lat},${lng}` : s.coordinates,
-        }));
-        setAddressSaved(false);
-      }
+      setFormData((s) => ({
+        ...s,
+        streetAddress: place.formatted_address,
+        district: district || s.district,
+        province: province || s.province,
+        postalcode: postcode || s.postalcode,
+        lat: lat ? String(lat) : s.lat,
+        lng: lng ? String(lng) : s.lng,
+        coordinates: lat && lng ? `${lat},${lng}` : s.coordinates,
+      }));
+      setAddressSaved(false);
     }
   };
 
@@ -758,40 +753,18 @@ export default function ShopProfile() {
                   hint="Start typing, then pick a result to fill coordinates"
                   error={locationErrors.streetAddress}
                 >
-                  {isGoogleMapsLoaded ? (
-                    <Autocomplete
-                      onLoad={(ac) => {
-                        addressAutocompleteRef.current = ac;
-                      }}
-                      onPlaceChanged={handleAddressPlaceChanged}
-                    >
-                      <input
-                        className={`jd-input${locationErrors.streetAddress ? " is-error" : ""}`}
-                        id="add-shop-address"
-                        placeholder="Start typing to search address…"
-                        value={formData.streetAddress}
-                        onChange={(e) => {
-                          setAddressSaved(false);
-                          setFormData((s) => ({ ...s, streetAddress: e.target.value }));
-                        }}
-                        autoComplete="off"
-                      />
-                    </Autocomplete>
-                  ) : (
-                    <Input
-                      id="add-shop-address"
-                      placeholder={
-                        mapsError
-                          ? "Type address (Google Maps unavailable)"
-                          : "Loading address search…"
-                      }
-                      value={formData.streetAddress}
-                      onChange={(e) =>
-                        setFormData((s) => ({ ...s, streetAddress: e.target.value }))
-                      }
-                      disabled={!mapsError && !isGoogleMapsLoaded}
-                    />
-                  )}
+                  <PlacesAutocompleteInput
+                    id="add-shop-address"
+                    className={`jd-input${locationErrors.streetAddress ? " is-error" : ""}`}
+                    placeholder="Start typing to search address…"
+                    regionCodes={["gb"]}
+                    value={formData.streetAddress}
+                    onChange={(text) => {
+                      setAddressSaved(false);
+                      setFormData((s) => ({ ...s, streetAddress: text }));
+                    }}
+                    onPlaceSelected={handleAddressPlaceChanged}
+                  />
                 </Field>
               </div>
               <Field label="Town / City" htmlFor="add-shop-district">
