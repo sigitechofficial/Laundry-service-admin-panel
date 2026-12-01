@@ -55,6 +55,7 @@ import { canAdminAssignOrReassignFromBooking } from "../../../shared/adminAssign
 import InvoiceDetailModal from "../invoice/InvoiceDetailModal";
 import IssueRefundModal from "./IssueRefundModal";
 import OrderPromotionsCard from "./OrderPromotionsCard";
+import RecurringSeriesPanel from "./RecurringSeriesPanel";
 import CustomerBill from "./CustomerBill";
 import PrintTagsToShopButton from "./PrintTagsToShopButton";
 import ChangePaymentMethodModal from "./ChangePaymentMethodModal";
@@ -2627,6 +2628,12 @@ export default function OrderDetailsPage() {
 
           <CollapsibleCard title="Recurring" storageKey="recurring">
             <div className="space-y-3" style={{ padding: 20 }}>
+              {hasRecurringPlan ? (
+                <RecurringSeriesPanel
+                  orderId={orderData?.id || id}
+                  currencySymbol={paymentCurrencySymbol}
+                />
+              ) : null}
               <OdMetaRow
                 label="Plan"
                 value={hasRecurringPlan ? (orderData?.frequency || "Recurring") : "Just Once"}

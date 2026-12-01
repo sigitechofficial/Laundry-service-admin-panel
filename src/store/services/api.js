@@ -1719,6 +1719,37 @@ export const api = createApi({
       invalidatesTags: (_r, _e, { orderId }) => [{ type: "Orders", id: orderId }, "Orders"],
     }),
 
+    // Every order of the recurring series this order belongs to, and its start.
+    getOrderRecurringSeries: builder.query({
+      query: (orderId) => ({
+        url: `admin/orders/${orderId}/recurringSeries`,
+        method: "GET",
+      }),
+      providesTags: (_r, _e, orderId) => [{ type: "Orders", id: `series-${orderId}` }, "Orders"],
+    }),
+
+    // Change or remove (amount 0) the tip of the series this order belongs to.
+    setOrderRecurringTip: builder.mutation({
+      query: ({ orderId, amount }) => ({
+        url: `admin/orders/${orderId}/recurringPlan/tip`,
+        method: "POST",
+        body: { amount },
+      }),
+      invalidatesTags: ["Orders", "Customers"],
+    }),
+
+    setCustomerRecurringTip: builder.mutation({
+      query: ({ customerId, planId, amount }) => ({
+        url: `admin/customers/${customerId}/recurringPlans/${planId}/tip`,
+        method: "POST",
+        body: { amount },
+      }),
+      invalidatesTags: (_r, _e, { customerId }) => [
+        { type: "Customers", id: `recurring-${customerId}` },
+        "Orders",
+      ],
+    }),
+
     updateOrderRecurringPlan: builder.mutation({
       query: ({ orderId, body }) => ({
         url: `admin/orders/${orderId}/recurringPlan`,
@@ -2959,6 +2990,9 @@ export const {
   useLazyGetBookingPrintJobQuery,
   useEditOrderMutation,
   useUpdateOrderRecurringPlanMutation,
+  useGetOrderRecurringSeriesQuery,
+  useSetOrderRecurringTipMutation,
+  useSetCustomerRecurringTipMutation,
   useDeleteOrderMutation,
   useAddCancellationPolicyMutation,
   useGetCancellationPoliciesQuery,
