@@ -123,6 +123,9 @@ export const FcmDebugPage = lazy(() =>
 export const SendNotificationsPage = lazy(() =>
   import("../pages/send-notifications/SendNotificationsPage")
 );
+export const RecurringSeriesPage = lazy(() =>
+  import("../pages/order-management/recurring/RecurringSeriesPage")
+);
 export const AppUpdatesPage = lazy(() =>
   import("../pages/app-updates/AppUpdatesPage")
 );

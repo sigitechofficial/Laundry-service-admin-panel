@@ -35,6 +35,7 @@ import {
   ActionRequiredOrders,
   EditOrder,
   OrderDetails,
+  RecurringSeriesPage,
   CountriesAndCities,
   CountriesPage,
   CitiesPage,
@@ -255,6 +256,11 @@ export const privateRoutes = [
     path: "/orders/edit/:id",
     element: EditOrder,
     resourceKey: "order_edit_Page",
+  },
+  {
+    path: "/orders/recurring/:orderId",
+    element: RecurringSeriesPage,
+    resourceKey: "order_details_Page",
   },
   {
     path: "/orders/details/:id",

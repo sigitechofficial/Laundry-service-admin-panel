@@ -935,10 +935,11 @@ export default function CustomerDetails() {
                         <span>
                           <strong>Started from </strong>
                           <a
-                            href={`/orders/details/${plan.startedFrom.id}`}
+                            href={`/orders/recurring/${plan.startedFrom.id}`}
+                            title="Open the recurring series: every order created from it"
                             onClick={(e) => {
                               e.preventDefault();
-                              navigate(`/orders/details/${plan.startedFrom.id}`);
+                              navigate(`/orders/recurring/${plan.startedFrom.id}`);
                             }}
                           >
                             order #{plan.startedFrom.orderTrackId || plan.startedFrom.id}
@@ -956,6 +957,14 @@ export default function CustomerDetails() {
                             plan.startedFrom.collectionTimeTo
                           )}
                         </span>
+                      </div>
+                    ) : null}
+                    {plan.services?.length ? (
+                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, fontSize: 13 }}>
+                        <span style={{ color: "var(--ink-2)" }}>Services each time:</span>
+                        {plan.services.map((sv) => (
+                          <Badge key={sv.id} tone="brand">{sv.name}</Badge>
+                        ))}
                       </div>
                     ) : null}
                     <RecurringTipEditor

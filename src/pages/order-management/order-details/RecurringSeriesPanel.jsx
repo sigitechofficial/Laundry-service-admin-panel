@@ -55,17 +55,24 @@ export default function RecurringSeriesPanel({ orderId, currencySymbol }) {
             {thisIsStart ? "THIS ORDER STARTED THE SERIES" : "STARTED FROM"}
           </div>
           <div style={{ fontSize: 15, fontWeight: 700 }}>
-            {thisIsStart ? (
-              `Order #${start.orderTrackId || start.id}`
-            ) : (
-              <Link to={`/orders/details/${start.id}`}>Order #{start.orderTrackId || start.id}</Link>
-            )}
+            <Link to={`/orders/recurring/${orderId}`} title="Open the recurring series">
+              Order #{start.orderTrackId || start.id}
+            </Link>
           </div>
           <div style={{ fontSize: 13, color: "var(--ink-2)" }}>
             Placed {start.placedAt ? formatDate(start.placedAt, "DD MMM YYYY, HH:mm") : "—"}
             {" · "}First pickup{" "}
             {formatBookingWindow(start.collectionDate, start.collectionTimeFrom, start.collectionTimeTo)}
           </div>
+        </div>
+      ) : null}
+
+      {series.services?.length ? (
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, fontSize: 13 }}>
+          <span style={{ color: "var(--muted)" }}>Services each time:</span>
+          {series.services.map((sv) => (
+            <Badge key={sv.id} tone="brand">{sv.name}</Badge>
+          ))}
         </div>
       ) : null}
 
@@ -79,8 +86,9 @@ export default function RecurringSeriesPanel({ orderId, currencySymbol }) {
       />
 
       <div>
-        <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>
-          Orders in this series ({series.orderCount})
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, marginBottom: 6 }}>
+          <span style={{ fontSize: 13, fontWeight: 700 }}>Orders in this series ({series.orderCount})</span>
+          <Link to={`/orders/recurring/${orderId}`} style={{ fontSize: 13 }}>Open series page →</Link>
         </div>
         <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 4 }}>
           {series.orders.map((o, i) => (
@@ -106,6 +114,9 @@ export default function RecurringSeriesPanel({ orderId, currencySymbol }) {
               <span style={{ color: "var(--ink-2)" }}>
                 {formatBookingWindow(o.collectionDate, o.collectionTimeFrom, o.collectionTimeTo)}
               </span>
+              {(o.services || []).length ? (
+                <span style={{ color: "var(--muted)" }}>{o.services.map((sv) => sv.name).join(", ")}</span>
+              ) : null}
               {o.bookingStatusName ? <Badge>{o.bookingStatusName}</Badge> : null}
               {o.isStart ? <Badge tone="brand">Start</Badge> : null}
               {o.isCurrent ? <Badge tone="success">This order</Badge> : null}
