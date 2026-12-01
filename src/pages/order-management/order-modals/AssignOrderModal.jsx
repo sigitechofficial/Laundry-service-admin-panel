@@ -213,6 +213,14 @@ export default function AssignOrderModal({
     [shops]
   );
 
+  const requiredServiceNames = (payload?.requiredServices || [])
+    .map((sv) => sv.name)
+    .filter(Boolean)
+    .join(", ");
+  const eligibleCount = shops.filter(
+    (sh) => !sh.isCurrentShop && sh.offersAllServices !== false
+  ).length;
+
   const isNearby = (shop) =>
     shop.distanceKm != null && Number(shop.distanceKm) <= NEARBY_KM;
 
@@ -297,7 +305,10 @@ export default function AssignOrderModal({
   // list render identically (same returning-customer badge + order counts).
   const renderShopRow = (shop) => {
     const selected = selectedShopId === shop.laundryShopId;
-    const disabled = shop.isCurrentShop;
+    // A shop that doesn't offer every service on the order can't take it
+    // (the server refuses it too); older servers don't send the flag.
+    const lacksServices = shop.offersAllServices === false;
+    const disabled = shop.isCurrentShop || lacksServices;
     const stat = customerShopStat({
       completed: shop.customerOrdersAtShop,
       total: shop.customerTotalOrdersAtShop,
@@ -361,6 +372,19 @@ export default function AssignOrderModal({
           <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 2 }}>
             {shopHoursLabel(shop)}
           </div>
+          {lacksServices ? (
+            <div
+              style={{
+                fontSize: 12.5,
+                color: "var(--danger-700)",
+                marginTop: 4,
+                fontWeight: 600,
+              }}
+            >
+              {shop.cannotAssignReason ||
+                `Doesn't offer ${(shop.missingServices || []).map((m) => m.name).join(", ")}`}
+            </div>
+          ) : null}
           {stat ? (
             <div style={{ marginTop: 6 }}>
               <Badge tone={stat.tone}>
@@ -580,6 +604,17 @@ export default function AssignOrderModal({
                   ? "Pickup location has no coordinates — distances unavailable."
                   : "Sorted nearest to the customer's pickup location first."}
               </div>
+              {requiredServiceNames ? (
+                <div style={{ fontSize: 12.5, color: "var(--ink-2)", marginTop: 4 }}>
+                  Order services: <strong>{requiredServiceNames}</strong>. Only shops
+                  offering all of them can take this order.
+                  {eligibleCount === 0 ? (
+                    <span style={{ color: "var(--danger-700)", fontWeight: 600 }}>
+                      {" "}No shop in this zone offers all of them.
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           ) : null}
 

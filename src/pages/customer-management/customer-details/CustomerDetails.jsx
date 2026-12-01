@@ -12,7 +12,7 @@ import {
   Table,
 } from "../../../design-system";
 import { useNavigate, useParams } from "react-router-dom";
-import { useEditCustomerMutation, useGetCustomerByIdQuery, useExcludeCustomerFromShopMutation, useIncludeCustomerForShopMutation, useGetCustomerRecurringPlansQuery, useUpdateCustomerRecurringPlanMutation, useGetCustomerRoutingEventsQuery, useAssignCustomerToShopMutation } from "../../../store/services/api";
+import { useEditCustomerMutation, useGetCustomerByIdQuery, useExcludeCustomerFromShopMutation, useIncludeCustomerForShopMutation, useGetCustomerRecurringPlansQuery, useUpdateCustomerRecurringPlanMutation, useSetCustomerRecurringTipMutation, useGetCustomerRoutingEventsQuery, useAssignCustomerToShopMutation } from "../../../store/services/api";
 import { Delay } from "../../../components/shared/Loaders";
 import LinphoneCallButton from "../../../components/shared/LinphoneCallButton";
 import useToaster from "../../../components/ui/Toaster";
@@ -23,7 +23,13 @@ import DeleteOrderModal from "../../order-management/order-modals/DeleteOrderMod
 import AssignOrderModal from "../../order-management/order-modals/AssignOrderModal";
 import { useOrderListColumns } from "../../order-management/useOrderListColumns";
 import { mapBookingToOrderListRow, resolveShopName } from "../../order-management/orderListUtils";
-import { formatDate, formatMoney, resolveCurrencySymbol } from "../../../utilities/formatters";
+import {
+  formatBookingWindow,
+  formatDate,
+  formatMoney,
+  resolveCurrencySymbol,
+} from "../../../utilities/formatters";
+import RecurringTipEditor from "../../order-management/order-details/RecurringTipEditor";
 import { formatUserPhone, openTel, openWhatsApp } from "../../../utilities/contactLinks";
 import {
   DirectoryMetrics,
@@ -50,6 +56,13 @@ const PANEL = {
   background: "#fff",
   boxShadow: "0 1px 2px rgba(16, 21, 31, 0.04)",
 };
+
+/**
+ * One column that never grows wider than the page: a grid track sized "auto"
+ * takes the width of its widest child (the orders table), which pushed the
+ * whole page sideways. minmax(0, 1fr) keeps wide tables scrolling in their own box.
+ */
+const TAB_GRID = { display: "grid", gap: 16, gridTemplateColumns: "minmax(0, 1fr)" };
 
 export default function CustomerDetails() {
   const navigate = useNavigate();
@@ -89,6 +102,8 @@ export default function CustomerDetails() {
   });
   const [updateCustomerRecurringPlan, { isLoading: isUpdatingRecurring }] =
     useUpdateCustomerRecurringPlanMutation();
+  const [setCustomerRecurringTip, { isLoading: isSettingRecurringTip }] =
+    useSetCustomerRecurringTipMutation();
   const [editCustomer, { isLoading: isSavingCustomer }] = useEditCustomerMutation();
   const [excludeCustomerFromShop] = useExcludeCustomerFromShopMutation();
   const [includeCustomerForShop] = useIncludeCustomerForShopMutation();
@@ -367,6 +382,21 @@ export default function CustomerDetails() {
     }
   };
 
+  // Change or remove (0) the tip on every order of a recurring series.
+  const handleCustomerRecurringTip = async (planId, amount) => {
+    const customerId = user?.id || userDetails?.userId || id;
+    if (!customerId || !planId) return false;
+    try {
+      const res = await setCustomerRecurringTip({ customerId, planId, amount }).unwrap();
+      success(res?.message || "Tip updated");
+      refetchRecurringPlans();
+      return true;
+    } catch (err) {
+      showError(getApiErrorMessage(err) || err?.data?.message || "Could not change the tip");
+      return false;
+    }
+  };
+
   const handleSaveCustomerSettings = async () => {
     const customerId = user?.id || userDetails?.userId;
     if (!customerId) return;
@@ -506,7 +536,7 @@ export default function CustomerDetails() {
       </div>
 
       {activeTab === "overview" && (
-        <div style={{ display: "grid", gap: 16 }}>
+        <div style={TAB_GRID}>
           <DirectoryMetrics
             items={[
               { label: "Total orders", value: bookingDetails.length, tone: "brand" },
@@ -621,7 +651,7 @@ export default function CustomerDetails() {
       )}
 
       {activeTab === "shops" && (
-        <div style={{ display: "grid", gap: 16 }}>
+        <div style={TAB_GRID}>
           <DirectoryMetrics
             items={[
               {
@@ -694,7 +724,7 @@ export default function CustomerDetails() {
       )}
 
       {activeTab === "orders" && (
-        <div style={{ display: "grid", gap: 16 }}>
+        <div style={TAB_GRID}>
           <CustomerShopHistoryPanel
             history={customerShopHistory}
             title="Shop-wise spend · filter orders"
@@ -817,7 +847,7 @@ export default function CustomerDetails() {
               No recurring frequency plans for this customer.
             </p>
           ) : (
-            <div style={{ display: "grid", gap: 12 }}>
+            <div style={{ ...TAB_GRID, gap: 12 }}>
               {recurringPlans.map((plan) => {
                 const status = String(plan.status || "active");
                 const statusTone =
@@ -868,7 +898,7 @@ export default function CustomerDetails() {
                             )
                           }
                         >
-                          View order
+                          Latest order
                           {plan.orderTrackId ? ` #${plan.orderTrackId}` : ""}
                         </Button>
                       ) : null}
@@ -890,6 +920,52 @@ export default function CustomerDetails() {
                       </span>
                       <span>Plan ID: {plan.id}</span>
                     </div>
+                    {plan.startedFrom ? (
+                      <div
+                        style={{
+                          padding: "10px 12px",
+                          borderRadius: 10,
+                          background: "var(--accent-tint)",
+                          borderLeft: "4px solid var(--accent)",
+                          fontSize: 13,
+                          display: "grid",
+                          gap: 2,
+                        }}
+                      >
+                        <span>
+                          <strong>Started from </strong>
+                          <a
+                            href={`/orders/details/${plan.startedFrom.id}`}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              navigate(`/orders/details/${plan.startedFrom.id}`);
+                            }}
+                          >
+                            order #{plan.startedFrom.orderTrackId || plan.startedFrom.id}
+                          </a>
+                        </span>
+                        <span style={{ color: "var(--ink-2)" }}>
+                          Placed{" "}
+                          {plan.startedFrom.placedAt
+                            ? formatDate(plan.startedFrom.placedAt, "DD MMM YYYY, HH:mm")
+                            : "—"}
+                          {" · "}First pickup{" "}
+                          {formatBookingWindow(
+                            plan.startedFrom.collectionDate,
+                            plan.startedFrom.collectionTimeFrom,
+                            plan.startedFrom.collectionTimeTo
+                          )}
+                        </span>
+                      </div>
+                    ) : null}
+                    <RecurringTipEditor
+                      amount={plan.currentTipAmount}
+                      symbol={currencySymbol}
+                      setBy={plan.tipSetBy}
+                      disabled={!plan.canChangeTip}
+                      busy={isSettingRecurringTip}
+                      onSave={(amount) => handleCustomerRecurringTip(plan.id, amount)}
+                    />
                     {(plan.canPause || plan.canResume || plan.canCancel) && (
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                         {plan.canPause ? (
@@ -1120,7 +1196,7 @@ export default function CustomerDetails() {
         onClose={() => setContactModal(false)}
         hideFooter
       >
-        <div style={{ display: "grid", gap: 12 }}>
+        <div style={{ ...TAB_GRID, gap: 12 }}>
           <div
             style={{
               border: "1px solid var(--line)",

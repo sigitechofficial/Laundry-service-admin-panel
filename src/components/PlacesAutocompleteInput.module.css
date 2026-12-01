@@ -1,0 +1,56 @@
+/* Suggestions under the address field. Tokens come from ancestor .jd-ds. */
+
+.wrap {
+  position: relative;
+  min-width: 0;
+}
+
+/* In the page flow, not floating: a modal or a scrolling card would clip a
+   floating list (Google's old widget hung its list off <body> instead). */
+.menu {
+  margin-top: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface, #fff);
+  box-shadow: 0 8px 24px rgba(16, 21, 31, 0.12);
+  overflow: hidden;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+
+.active {
+  background: var(--accent-tint, #eef3ff);
+}
+
+.main {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.secondary {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.attribution {
+  padding: 6px 12px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+}

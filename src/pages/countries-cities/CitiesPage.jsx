@@ -1,6 +1,6 @@
-import { useMemo, useState, useRef } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Autocomplete } from "@react-google-maps/api";
+import PlacesAutocompleteInput from "../../components/PlacesAutocompleteInput";
 import { Button, Field, Input, Modal, PageHeader, Select, Table } from "../../design-system";
 import {
   DirectoryActionDelete,
@@ -22,7 +22,6 @@ import {
 } from "../directory-table/directoryTable";
 import { useCsvExport } from "../../hooks/useCsvExport";
 import { csvFormat } from "../../utilities/csvExport";
-import { useGoogleMaps } from "../../utilities/googleMapsConfig";
 import CountryFlag from "../../components/CountryFlag";
 import {
   useAddCityMutation,
@@ -59,10 +58,7 @@ export default function CitiesPage() {
   const [countryFilter, setCountryFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
 
-  const { isLoaded, mapsError } = useGoogleMaps();
 
-  const cityAutocompleteRef = useRef(null);
-  const cityInputRef = useRef(null);
 
   const { data: countriesResponse } = useGetAllCountriesQuery();
   const { data: citiesResponse, isLoading, isError, error, refetch } = useGetAllCitiesQuery();
@@ -148,9 +144,7 @@ export default function CitiesPage() {
     reset();
   };
 
-  const handleCityPlaceChanged = () => {
-    if (!cityAutocompleteRef.current) return;
-    const place = cityAutocompleteRef.current.getPlace();
+  const handleCityPlaceChanged = (place) => {
     if (!place) return;
 
     let cityName = place.name || place.formatted_address;
@@ -171,7 +165,6 @@ export default function CitiesPage() {
 
     if (cityName) {
       setValue("name", cityName);
-      if (cityInputRef.current) cityInputRef.current.value = cityName;
     }
     if (lat) setValue("lat", lat);
     if (lng) setValue("lng", lng);
@@ -394,7 +387,6 @@ export default function CitiesPage() {
                       setValue("name", "");
                       setValue("lat", "");
                       setValue("lng", "");
-                      if (cityInputRef.current) cityInputRef.current.value = "";
                     }}
                     options={countryOptions}
                     placeholder="Select Country"
@@ -410,45 +402,19 @@ export default function CitiesPage() {
             rules={{ required: "City name is required" }}
             render={({ field: { onChange, value } }) => (
               <Field label="City name" error={errors.name?.message}>
-                {isLoaded && selectedCountryCode ? (
-                  <Autocomplete
-                    onLoad={(autocomplete) => {
-                      cityAutocompleteRef.current = autocomplete;
-                      if (autocomplete && selectedCountryCode) {
-                        autocomplete.setComponentRestrictions({ country: selectedCountryCode });
-                        autocomplete.setTypes(["(cities)"]);
-                      }
-                    }}
-                    onPlaceChanged={handleCityPlaceChanged}
-                    key={selectedCountryCode}
-                  >
-                    <input
-                      ref={cityInputRef}
-                      id="cityName"
-                      className="jd-input"
-                      placeholder="Enter city name"
-                      defaultValue={value || ""}
-                      onChange={(e) => {
-                        onChange(e.target.value);
-                        if (cityInputRef.current) cityInputRef.current.value = e.target.value;
-                      }}
-                      autoComplete="off"
-                    />
-                  </Autocomplete>
-                ) : (
-                  <Input
-                    value={value || ""}
-                    placeholder={
-                      !selectedCountryCode
-                        ? "Please select a country first"
-                        : mapsError
-                          ? "Type city name (Maps unavailable)"
-                          : "Loading Google Maps..."
-                    }
-                    disabled={!selectedCountryCode || (!isLoaded && !mapsError)}
-                    onChange={(e) => onChange(e.target.value)}
-                  />
-                )}
+                <PlacesAutocompleteInput
+                  key={selectedCountryCode || "none"}
+                  id="cityName"
+                  placeholder={
+                    selectedCountryCode ? "Enter city name" : "Please select a country first"
+                  }
+                  disabled={!selectedCountryCode}
+                  regionCodes={selectedCountryCode ? [selectedCountryCode] : undefined}
+                  primaryTypes={["(cities)"]}
+                  value={value || ""}
+                  onChange={onChange}
+                  onPlaceSelected={handleCityPlaceChanged}
+                />
               </Field>
             )}
           />

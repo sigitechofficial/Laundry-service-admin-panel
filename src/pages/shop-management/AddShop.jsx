@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Autocomplete } from "@react-google-maps/api";
+import PlacesAutocompleteInput from "../../components/PlacesAutocompleteInput";
 import { Badge, Button, Field, Input, PageHeader, PasswordInput, Select, Textarea } from "../../design-system";
 import {
   useGetAllServicesQuery,
@@ -15,7 +15,6 @@ import {
 } from "../../store/services/api";
 import { useSelector } from "react-redux";
 import useToaster from "../../components/ui/Toaster";
-import { useGoogleMaps } from "../../utilities/googleMapsConfig";
 import { buildCurrencyUnitsList } from "../../utilities/zonesList";
 import {
   DEFAULT_WORKING_DAYS,
@@ -70,6 +69,28 @@ function optionLabel(options, value, fallback = "—") {
   return options.find((o) => String(o.value) === String(value))?.label ?? String(value);
 }
 
+/** Names for the "Please fix" message, in the order the fields appear. */
+const FIELD_LABELS = {
+  firstName: "First name",
+  lastName: "Last name",
+  email: "Email",
+  password: "Password",
+  countryCode: "Country code",
+  phoneNum: "Phone",
+  countryId: "Country",
+  cityId: "City",
+  zone: "Zone",
+  currencyUnitId: "Currency",
+  noOfEmployee: "No. of employees",
+  streetAddress: "Address",
+  postalcode: "Postcode",
+  shopName: "Shop name",
+  services: "Services",
+  workingDays: "Working days",
+  matchProfileOptions: "Profile type",
+  otherText: "Profile type (other)",
+};
+
 export default function ShopProfile() {
   const navigate = useNavigate();
   const { success, error } = useToaster();
@@ -107,7 +128,6 @@ export default function ShopProfile() {
     registrationStatus: "active",
   });
 
-  const addressAutocompleteRef = useRef(null);
   const accountLocked = Boolean(registeredUserId);
 
   const {
@@ -147,7 +167,6 @@ export default function ShopProfile() {
   const [addAgentAddress, { isLoading: isAddingAddress }] = useAddAgentAddressMutation();
   const [addAgentBusinessInfo, { isLoading: isAddingBusiness }] = useAddAgentBusinessInfoMutation();
 
-  const { isLoaded: isGoogleMapsLoaded, mapsError } = useGoogleMaps();
 
   const services = useSelector((state) => state.apiData.services);
   const countries = countriesData?.data ?? [];
@@ -263,43 +282,41 @@ export default function ShopProfile() {
     });
   };
 
-  const handleAddressPlaceChanged = () => {
-    if (addressAutocompleteRef.current) {
-      const place = addressAutocompleteRef.current.getPlace();
-      if (place?.formatted_address) {
-        const lat = place.geometry?.location?.lat?.() ?? "";
-        const lng = place.geometry?.location?.lng?.() ?? "";
+  // Picked suggestion (PlacesAutocompleteInput hands over the legacy place shape).
+  const handleAddressPlaceChanged = (place) => {
+    if (place?.formatted_address) {
+      const lat = place.geometry?.location?.lat?.() ?? "";
+      const lng = place.geometry?.location?.lng?.() ?? "";
 
-        // Pull district / province / postcode straight out of the picked
-        // result so the admin doesn't have to retype them (same idea as the
-        // agent app's postcode lookup autofill).
-        const parts = Array.isArray(place.address_components)
-          ? place.address_components
-          : [];
-        const pick = (...types) => {
-          for (const t of types) {
-            const c = parts.find((p) => (p.types || []).includes(t));
-            if (c?.long_name) return c.long_name;
-          }
-          return "";
-        };
-        const postcode = pick("postal_code");
-        // UK: postal_town is the town (e.g. "London"); fall back to locality.
-        const district = pick("postal_town", "locality", "sublocality", "neighborhood");
-        const province = pick("administrative_area_level_2", "administrative_area_level_1");
+      // Pull district / province / postcode straight out of the picked
+      // result so the admin doesn't have to retype them (same idea as the
+      // agent app's postcode lookup autofill).
+      const parts = Array.isArray(place.address_components)
+        ? place.address_components
+        : [];
+      const pick = (...types) => {
+        for (const t of types) {
+          const c = parts.find((p) => (p.types || []).includes(t));
+          if (c?.long_name) return c.long_name;
+        }
+        return "";
+      };
+      const postcode = pick("postal_code");
+      // UK: postal_town is the town (e.g. "London"); fall back to locality.
+      const district = pick("postal_town", "locality", "sublocality", "neighborhood");
+      const province = pick("administrative_area_level_2", "administrative_area_level_1");
 
-        setFormData((s) => ({
-          ...s,
-          streetAddress: place.formatted_address,
-          district: district || s.district,
-          province: province || s.province,
-          postalcode: postcode || s.postalcode,
-          lat: lat ? String(lat) : s.lat,
-          lng: lng ? String(lng) : s.lng,
-          coordinates: lat && lng ? `${lat},${lng}` : s.coordinates,
-        }));
-        setAddressSaved(false);
-      }
+      setFormData((s) => ({
+        ...s,
+        streetAddress: place.formatted_address,
+        district: district || s.district,
+        province: province || s.province,
+        postalcode: postcode || s.postalcode,
+        lat: lat ? String(lat) : s.lat,
+        lng: lng ? String(lng) : s.lng,
+        coordinates: lat && lng ? `${lat},${lng}` : s.coordinates,
+      }));
+      setAddressSaved(false);
     }
   };
 
@@ -348,6 +365,34 @@ export default function ShopProfile() {
     });
   };
 
+  const pageRef = useRef(null);
+
+  /**
+   * A step's Save/Continue found problems: say which fields, then bring the
+   * first one into view and put the cursor in it. The errors are often above
+   * the button, out of sight, so the page looked stuck.
+   */
+  const revealErrors = (errors) => {
+    const keys = Object.keys(errors || {});
+    if (!keys.length) return;
+    const names = [...new Set(keys.map((k) => FIELD_LABELS[k] || k))];
+    error(
+      names.length === 1
+        ? `Please fix: ${names[0]} — ${errors[keys[0]]}`
+        : `Please fix ${names.length} fields: ${names.join(", ")}`
+    );
+    // After React has drawn the error messages.
+    setTimeout(() => {
+      const root = pageRef.current || document;
+      const first =
+        root.querySelector('[aria-invalid="true"]') ||
+        root.querySelector(".jd-field__error, .is-error");
+      if (!first) return;
+      first.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (typeof first.focus === "function") first.focus({ preventScroll: true });
+    }, 60);
+  };
+
   const goToStep = (next) => {
     setAttempted(false);
     setStep(next);
@@ -355,7 +400,10 @@ export default function ShopProfile() {
 
   const handleStep1Next = async () => {
     setAttempted(true);
-    if (!isAccountComplete(formData)) return;
+    if (!isAccountComplete(formData)) {
+      revealErrors(getAccountErrors(formData));
+      return;
+    }
     if (registeredUserId) {
       goToStep(1);
       return;
@@ -379,7 +427,10 @@ export default function ShopProfile() {
 
   const handleStep2Next = async () => {
     setAttempted(true);
-    if (!isLocationComplete(formData, selectedCountry)) return;
+    if (!isLocationComplete(formData, selectedCountry)) {
+      revealErrors(getLocationErrors(formData, selectedCountry));
+      return;
+    }
     if (!registeredUserId) {
       error("Missing user id");
       return;
@@ -405,7 +456,10 @@ export default function ShopProfile() {
 
   const handleStep3Next = () => {
     setAttempted(true);
-    if (!isOperationsComplete(formData)) return;
+    if (!isOperationsComplete(formData)) {
+      revealErrors(getOperationsErrors(formData));
+      return;
+    }
     goToStep(3);
   };
 
@@ -472,7 +526,7 @@ export default function ShopProfile() {
       : "Currency";
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} ref={pageRef}>
       <PageHeader
         title="Add Shop"
         description="Register a shop owner, then save address and business details in order."
@@ -758,40 +812,18 @@ export default function ShopProfile() {
                   hint="Start typing, then pick a result to fill coordinates"
                   error={locationErrors.streetAddress}
                 >
-                  {isGoogleMapsLoaded ? (
-                    <Autocomplete
-                      onLoad={(ac) => {
-                        addressAutocompleteRef.current = ac;
-                      }}
-                      onPlaceChanged={handleAddressPlaceChanged}
-                    >
-                      <input
-                        className={`jd-input${locationErrors.streetAddress ? " is-error" : ""}`}
-                        id="add-shop-address"
-                        placeholder="Start typing to search address…"
-                        value={formData.streetAddress}
-                        onChange={(e) => {
-                          setAddressSaved(false);
-                          setFormData((s) => ({ ...s, streetAddress: e.target.value }));
-                        }}
-                        autoComplete="off"
-                      />
-                    </Autocomplete>
-                  ) : (
-                    <Input
-                      id="add-shop-address"
-                      placeholder={
-                        mapsError
-                          ? "Type address (Google Maps unavailable)"
-                          : "Loading address search…"
-                      }
-                      value={formData.streetAddress}
-                      onChange={(e) =>
-                        setFormData((s) => ({ ...s, streetAddress: e.target.value }))
-                      }
-                      disabled={!mapsError && !isGoogleMapsLoaded}
-                    />
-                  )}
+                  <PlacesAutocompleteInput
+                    id="add-shop-address"
+                    className={`jd-input${locationErrors.streetAddress ? " is-error" : ""}`}
+                    placeholder="Start typing to search address…"
+                    regionCodes={["gb"]}
+                    value={formData.streetAddress}
+                    onChange={(text) => {
+                      setAddressSaved(false);
+                      setFormData((s) => ({ ...s, streetAddress: text }));
+                    }}
+                    onPlaceSelected={handleAddressPlaceChanged}
+                  />
                 </Field>
               </div>
               <Field label="Town / City" htmlFor="add-shop-district">
