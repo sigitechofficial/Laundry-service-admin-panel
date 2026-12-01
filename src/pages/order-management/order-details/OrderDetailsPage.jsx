@@ -33,6 +33,7 @@ import {
 } from "../../../utilities/formatters";
 import ServiceBadgePill from "../../../components/shared/ServiceBadgePill";
 import OnHoldItemsList from "./OnHoldItemsList";
+import OnHoldReminderBar from "./OnHoldReminderBar";
 import {
   INVOICE_PHASE,
   invoicePhaseLabel,
@@ -423,6 +424,7 @@ export default function OrderDetailsPage() {
       startOpen={onHoldActive}
     >
       <div style={{ padding: 20 }}>
+        <OnHoldReminderBar orderId={orderData?.id || id} />
         <OnHoldItemsList items={onHoldItems} />
       </div>
     </CollapsibleCard>

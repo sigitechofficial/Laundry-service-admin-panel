@@ -51,6 +51,7 @@ import { isAccountBlocked } from "../../utilities/accountBlocked";
 import ShopRoutingPolicyCard from "./ShopRoutingPolicyCard";
 import ShopLiveOpsTab from "./ShopLiveOpsTab";
 import ShopPrinterSettingsCard from "./ShopPrinterSettingsCard";
+import ShopOnHoldReminderCard from "./ShopOnHoldReminderCard";
 import ShopRevenueTab from "./ShopRevenueTab";
 import ShopReportTab from "./ShopReportTab";
 import ShopCustomersTab from "./ShopCustomersTab";
@@ -1821,6 +1822,7 @@ export default function ShopDetails() {
 
             <ShopRoutingPolicyCard shopUserId={biz?.id} />
             <ShopPrinterSettingsCard shopUserId={biz?.id} />
+            <ShopOnHoldReminderCard businessId={businessInfoId} />
             <div style={{ ...CARD, borderColor: "var(--danger)" }}>
               <strong style={{ color: "var(--danger)" }}>Danger zone</strong>
               <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 12 }}>

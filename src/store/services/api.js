@@ -1775,6 +1775,31 @@ export const api = createApi({
       ],
     }),
 
+    // On-hold reminders: status for an order, remind by hand, per-shop automatic switch.
+    getOrderOnHoldReminder: builder.query({
+      query: (orderId) => ({ url: `admin/orders/${orderId}/on-hold/reminder`, method: "GET" }),
+      providesTags: (_r, _e, orderId) => [{ type: "Orders", id: `onhold-reminder-${orderId}` }],
+    }),
+    sendOrderOnHoldReminder: builder.mutation({
+      query: (orderId) => ({ url: `admin/orders/${orderId}/on-hold/remind`, method: "POST" }),
+      invalidatesTags: (_r, _e, orderId) => [{ type: "Orders", id: `onhold-reminder-${orderId}` }],
+    }),
+    getShopOnHoldReminder: builder.query({
+      query: (businessId) => ({ url: `admin/shops/business/${businessId}/on-hold-reminder`, method: "GET" }),
+      providesTags: (_r, _e, businessId) => [{ type: "Shops", id: `onhold-reminder-${businessId}` }],
+    }),
+    setShopOnHoldReminder: builder.mutation({
+      query: ({ businessId, onHoldAutoReminder }) => ({
+        url: `admin/shops/business/${businessId}/on-hold-reminder`,
+        method: "PUT",
+        body: { onHoldAutoReminder },
+      }),
+      invalidatesTags: (_r, _e, { businessId }) => [
+        { type: "Shops", id: `onhold-reminder-${businessId}` },
+        "Orders",
+      ],
+    }),
+
     updateOrderRecurringPlan: builder.mutation({
       query: ({ orderId, body }) => ({
         url: `admin/orders/${orderId}/recurringPlan`,
@@ -3018,6 +3043,10 @@ export const {
   useLazyGetBookingPrintJobQuery,
   useEditOrderMutation,
   useUpdateOrderRecurringPlanMutation,
+  useGetOrderOnHoldReminderQuery,
+  useSendOrderOnHoldReminderMutation,
+  useGetShopOnHoldReminderQuery,
+  useSetShopOnHoldReminderMutation,
   useGetOrderRecurringSeriesQuery,
   useSetOrderRecurringTipMutation,
   useSetCustomerRecurringTipMutation,
