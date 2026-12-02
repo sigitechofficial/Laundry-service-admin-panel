@@ -244,7 +244,9 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   </div>
   <ol>
     <li><a href="#overview">The business in one page</a></li>
-    <li><a href="#journey">An order from start to finish</a></li>
+    <li><a href="#journey">An order from start to finish</a>
+      <ol><li><a href="#calendars">Calendars</a></li></ol>
+    </li>
     <li><a href="#money">Money: what the customer pays</a></li>
     <li><a href="#rules-summary">All the rules at a glance</a>
       <ol>
@@ -255,6 +257,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
         <li><a href="#rules-fees">Cancel, no-show, reschedule</a></li>
         <li><a href="#rules-shop">Shop rules</a></li>
         <li><a href="#rules-customer">Customer rules</a></li>
+        <li><a href="#rules-promotions">Promotions and coupon codes</a></li>
         <li><a href="#rules-repeat">Repeat orders and refunds</a></li>
       </ol>
     </li>
@@ -264,6 +267,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
         <li><a href="#cust-home">Home</a></li>
         <li><a href="#cust-book">Booking an order</a></li>
         <li><a href="#cust-orders">Orders and order details</a></li>
+        <li><a href="#cust-calendar">Add to calendar</a></li>
         <li><a href="#cust-profile">Profile</a></li>
       </ol>
     </li>
@@ -276,9 +280,11 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
         <li><a href="#shop-collect">Collecting</a></li>
         <li><a href="#shop-invoice">Invoicing and tags</a></li>
         <li><a href="#shop-hold">On hold</a></li>
+        <li><a href="#shop-hold-remind">Reminding the customer</a></li>
         <li><a href="#shop-deliver">Cleaning and delivering</a></li>
         <li><a href="#shop-team">Team and permissions</a></li>
         <li><a href="#shop-money">Earnings and cash</a></li>
+        <li><a href="#shop-calendar">Calendar sync</a></li>
         <li><a href="#shop-alerts">Messages from admin</a></li>
       </ol>
     </li>
@@ -288,16 +294,21 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
         <li><a href="#admin-orders">Orders</a></li>
         <li><a href="#admin-customers">Customers</a></li>
         <li><a href="#admin-services">Services and prices</a></li>
+        <li><a href="#admin-premium">Premium services</a></li>
         <li><a href="#admin-shops">Shops</a></li>
         <li><a href="#admin-settlement">Cash settlement</a></li>
+        <li><a href="#admin-visits">Shop visits</a></li>
         <li><a href="#admin-zones">Zones</a></li>
         <li><a href="#admin-people">People and access</a></li>
         <li><a href="#admin-policies">Policies</a></li>
         <li><a href="#admin-runtime">Runtime checks</a></li>
+        <li><a href="#admin-whatsapp">WhatsApp messages</a></li>
+        <li><a href="#admin-ramp">New-shop revenue ramp</a></li>
         <li><a href="#admin-promotions">Promotions</a></li>
         <li><a href="#admin-reports">Reports</a></li>
         <li><a href="#admin-content">Content</a></li>
         <li><a href="#admin-comms">Communications</a></li>
+        <li><a href="#admin-app-updates">App Updates</a></li>
         <li><a href="#admin-system">System lists</a></li>
       </ol>
     </li>
@@ -334,7 +345,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 
 <main id="top">
 <header class="cover">
-  <div class="eyebrow">Business handbook · October 2026</div>
+  <div class="eyebrow">Business handbook · 2 December 2026</div>
   <h1>How Just Dry Cleaners works</h1>
   <p class="lead">Every rule, flow and screen of the platform in plain language: what the customer does in the app, what the laundry shop does in the shop app, and what the operations team controls in the admin panel. Written for owners, managers, new staff and partners. No technical knowledge needed.</p>
   <ul class="facts" aria-label="At a glance">
@@ -419,6 +430,14 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td><span class="chip stop">Refunded</span></td><td>The full payment was returned.</td><td>Admin</td></tr>
   </tbody>
 </table></div>
+
+<h3 id="calendars">Pickups and deliveries in calendars</h3>
+<p>Since 1–2 December 2026 an order's pickup and delivery can sit in a normal calendar (Google, Apple, Samsung, Outlook) and stay right when times change.</p>
+<ul>
+  <li><strong>Customers</strong> get a calendar invite with the booking confirmation email, and can use "Add to calendar" on the order in the app. When a pickup or delivery time changes, or the order is cancelled, they get one email with an updated invite (and a push for a new time). See <a href="#cust-calendar">Add to calendar</a>.</li>
+  <li><strong>Shops</strong> use Me → "Calendar sync": the shop app keeps the jobs in the phone's own calendar, or the person adds a private link to Google, Apple or Outlook calendar. Owners and managers see every pickup and delivery of the shop; drivers only their own. See <a href="#shop-calendar">Calendar sync</a>.</li>
+  <li>Every calendar shows the time in the phone's own time zone. The booked window is always on UK time, and the event text says so ("Pickup window 09:00–11:00 UK time").</li>
+</ul>
 </section>
 
 <section id="money" data-title="Money: what the customer pays">
@@ -456,11 +475,11 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr class="total"><td>Left to pay</td><td class="num">£0.00</td></tr>
   </tbody>
 </table></div>
-<p>The offer was worth £89 (every item free), but a discount can only take off what is still to pay. £30 was paid at booking (minimum order £20 + service fee £10), so the discount is £69. It is shared across the items in proportion to their prices.</p>
+<p>The offer was worth £89 (every item free), but a discount can only take off what is still to pay. £30 was paid at booking (minimum order £20 + service fee £10), so the discount is £69. It is shared across the items in proportion to their prices. The other £20 of the offer goes to the customer's credit when the order is completed, and the bill says so.</p>
 <div class="note soon"><span class="label">Next release</span>The bill above, with these exact lines and the explanation under it, is being added to the customer app, the shop app and the admin order page so all three show the same thing. The apps need a new version from the app stores to show it.</div>
 
 <h3>Who earns what on one order</h3>
-<div class="note soon"><span class="label">Pending</span>A different split for a customer's first three orders (1st: 100% Admin; 2nd: 50% Admin, 50% Agent; 3rd: 100% Shop; then normal rates) is planned but not built. See <a href="#pending-work">Pending work</a>.</div>
+<div class="note rule"><span class="label">New-shop revenue ramp</span>When admin switches it on, a <strong>new shop's</strong> first three orders are split differently: 1st order 100% to the platform, 2nd 50% / 50%, 3rd 100% to the shop; from the 4th order the zone's normal shop share applies. These three are split on the laundry <strong>after</strong> discount. Tips still go to the shop and the service fee to the platform. It counts the shop's orders, not the customer's. See <a href="#admin-policies">Runtime checks</a>.</div>
 <ul>
   <li><strong>Shop:</strong> the zone's shop share (a percentage, for example 70% or 80%) of the laundry, plus all tips. For cash orders the share is on the laundry or the minimum order, whichever is higher. On card orders where the laundry is below the minimum, the share is worked out on the laundry only and the platform keeps the minimum-order top-up.</li>
   <li><strong>Platform:</strong> the rest of the laundry plus the whole service fee.</li>
@@ -489,7 +508,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>Customer not there at collection or delivery</td><td>The driver waits the grace minutes, then records a failed attempt. Only reasons marked as chargeable (by default "Customer not home" and "Customer refused") add a no-show fee to the saved card.</td></tr>
     <tr><td>Driver was late</td><td>No-show fee waived, and a <strong>collection</strong> reschedule caused by a late driver is free (a delivery reschedule is still charged). The lateness tolerance is set per zone.</td></tr>
     <tr><td>Forgiveness (on by default)</td><td>No-shows are forgiven up to a number per period (default 1 in 30 days), counted separately for collections and deliveries. Every earlier failed attempt counts, even waived ones.</td></tr>
-    <tr><td>Per-customer cap (zone setting)</td><td>A ceiling on fees: once a customer has paid the set number of no-show fees in the window (default 90 days), further no-shows in that window are free.</td></tr>
+    <tr><td>Per-customer cap (zone setting)</td><td>Once a customer has the set number of failed attempts in the window (default 3 in 90 days), "Require Payment After Cap" decides. On (the default): every further no-show is charged and no longer forgiven (a late driver still waives it). Off: further no-shows in that window are free.</td></tr>
     <tr><td>Collection fails again and again</td><td>After the order's limit of failed collections (default 3), whatever the reason (even a driver emergency), the order is cancelled ("Your order was cancelled after multiple missed pickup attempts.") and admin is told. The "Pay now" amount is <strong>not</strong> refunded automatically; admin refunds if needed.</td></tr>
     <tr><td>Delivery fails</td><td>No limit. Each time, the order goes to Delivery Failed and the customer picks a new delivery time.</td></tr>
     <tr><td>Reschedule</td><td>The fee depends on <em>when</em> the change is made, not which slot changes: any reschedule before collection pays the "at pickup" fee (even a delivery-only change); later ones pay the "at delivery" fee. The first few in 30 days can be free.</td></tr>
@@ -524,7 +543,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>Timeline: preferred shop alone for 10 minutes (the switch can take up to 5 minutes more), then every suitable shop for 30 minutes. An offer that runs out of time is not sent again; admin assigns it. Detail: <a href="#routing-timeline">Timeline of one order</a>.</li>
   <li>Declining needs a reason and does not cancel the order. If the preferred shop declines, the order goes to everyone at once.</li>
   <li>An order only goes to shops in the customer's zone; inside the zone there is no distance limit, only nearest-first order.</li>
-  <li>If no shop can take an order, the customer is not refused: the order waits and admin gets "Order needs manual assignment". Admin can assign any shop, even a full one; an excluded shop asks "Assign anyway?" first.</li>
+  <li>If no shop can take an order, the customer is not refused: the order waits and admin gets "Order needs manual assignment". Admin can assign any shop that offers every service on the order, even a full one; an excluded shop asks "Assign anyway?" first. A shop that does not offer all the services cannot be given the order.</li>
   <li><strong>Business hours:</strong> a shop is offered an order only if the collection slot is inside its hours on the collection day, and only while it is open or has its app open. Orders booked while every shop is closed, or at night, are held and sent when shops open. After a shop accepts, hours no longer limit the order. Detail: <a href="#hours">Business hours</a>.</li>
   <li><strong>Full shops are left out:</strong> when slot capacity is on, a shop whose collection or delivery slot is full gets no notification, no sound and does not see the order; it goes to the shops with room. If every shop is full, the order waits, admin is told, and it is sent again when a slot frees up. Detail: <a href="#capacity-full">When a shop's slot is full</a>.</li>
   <li>Slot capacity is off by default (no limit). When it is on, each shop takes up to 4 orders per one-hour slot (or the number admin sets), counting pickups and deliveries.</li>
@@ -551,16 +570,21 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Cash:</strong> nothing is paid at booking; the driver collects everything at delivery. If the laundry is below the minimum, a "Minimum order top-up" line is added. No cancellation, no-show or reschedule fees can be charged on cash orders.</li>
   <li>If the laundry comes to less than the minimum order, the difference is not refunded.</li>
   <li><strong>No invoice, no delivery:</strong> an order cannot go out for delivery before it is invoiced.</li>
+  <li><strong>Every amount is in its own currency, never a default £:</strong> an order, its bill, card charges and emails use the currency of the order's zone; a shop's wallet, withdrawals and settlement use its zone's currency; zone policy fees use their zone's currency.</li>
+  <li>A <strong>promotion</strong> takes the currency its zones share. If its zones use different currencies, admin must choose one ("Choose the promotion's currency…").</li>
+  <li>A <strong>campaign budget</strong> needs a currency chosen by admin ("Budget currency"), and only promotions in that currency can use the campaign.</li>
+  <li><strong>Customer credit</strong> is kept per currency; the customer spends the credit in their zone's currency, and admin adds or removes credit in that currency.</li>
 </ul>
 <p>Detail: <a href="#money">Money</a>.</p>
 
 <h3 id="rules-earnings">Who earns what</h3>
-<p><span class="chip warn">Pending</span> Order-based revenue split, itemization, on-hold changes and referral codes are planned, not built. See <a href="#pending-work">Pending work</a>.</p>
+<p><span class="chip warn">Pending</span> Itemization, on-hold changes and referral codes are planned, not built. See <a href="#pending-work">Pending work</a>.</p>
 <ul>
   <li><strong>Shop:</strong> the zone's share of the laundry (for example 70–80%) plus all tips. On a card order below the minimum, the share is on the laundry only; the platform keeps the top-up.</li>
   <li><strong>Platform:</strong> the rest of the laundry, the whole service fee, and all cancellation and no-show fees.</li>
   <li><strong>Discounts and credit are paid by the platform.</strong> The shop's share is worked out on the price before discount.</li>
   <li>Rates (minimum, service fee, shop share) are fixed on the order when a shop accepts it. Changing the zone later does not change those orders.</li>
+  <li><strong>New-shop ramp</strong> (when admin switches it on): a shop that joins while it is on gets 0% of its 1st order, 50% of its 2nd and 100% of its 3rd, on the laundry after discount; normal share from the 4th. Tips always go to the shop, the service fee to the platform.</li>
 </ul>
 
 <h3 id="rules-fees">Cancel, no-show and reschedule</h3>
@@ -575,7 +599,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>Customer not there</td><td>Driver waits the grace minutes; only chargeable reasons ("Customer not home", "Customer refused") add a no-show fee</td></tr>
     <tr><td>Driver was late</td><td>No-show fee waived; a collection reschedule is free (a delivery reschedule is not)</td></tr>
     <tr><td>Forgiveness</td><td>On by default: 1 no-show forgiven per 30 days, counted separately for collections and deliveries</td></tr>
-    <tr><td>Per-customer cap</td><td>After the set number of paid no-show fees in the window (default 90 days), further no-shows are free</td></tr>
+    <tr><td>Per-customer cap</td><td>After the set number of failed attempts in the window (default 3 in 90 days), further no-shows are always charged ("Require Payment After Cap", on by default); with that switch off they are free</td></tr>
     <tr><td>Reschedule</td><td>Fee depends on when: before collection the "at pickup" fee, afterwards the "at delivery" fee; the first few in 30 days can be free. A reason is required.</td></tr>
     <tr><td>Cash orders</td><td>No cancellation, no-show or reschedule fees</td></tr>
   </tbody>
@@ -587,6 +611,10 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>After the limit of failed collections (default 3, any reason) the booking is cancelled and the "Pay now" amount is not refunded automatically. Failed deliveries have no limit.</li>
   <li>When the customer cancels after the card was charged, "Pay now" minus the fee is refunded to the card automatically.</li>
   <li>Marking a failed attempt needs the driver within the zone's distance of the address (for example 100 m) and is locked until the on-site wait is over.</li>
+  <li>Orders booked from 21 Nov 2026 keep a copy of the cancellation, reschedule and no-show rules from the day they were booked. Editing a policy only changes new orders.</li>
+  <li>The free cancellation window and reschedule times are worked out in UK time, not the phone's time.</li>
+  <li>A driver cannot mark a no-show before the customer's window starts ("The collection window starts at 10:00. You can mark the customer as not available only once it has started.").</li>
+  <li>A cancellation fee that cannot be taken (card declined, no saved card, cash order) is recorded on the order as owed, with the reason. Nothing collects it later.</li>
 </ul>
 
 <h3 id="rules-shop">Shop rules</h3>
@@ -600,7 +628,9 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>The shop should finalise the invoice within 1 hour of collection (the driver's drive-to-shop screen reminds them). The shop does not choose card or cash: card balances are charged by the platform, cash is collected at delivery.</li>
   <li>Nobody on the team can log out while the shop has any active order (the app checks this); the owner cannot delete the account, or switch today to a day off, while the shop has active orders.</li>
   <li>Cash stays with the shop until it hands it over ("Submit remittance"); admin confirms or rejects. Card earnings reach the shop's Stripe account when admin pays them out. The shop can request a withdrawal (minimum £1) only of money admin has already released to its wallet.</li>
-  <li>Item problem: the shop puts items on hold with photos and a note, the customer answers keep or remove per item, and the shop updates the invoice and carries on.</li>
+  <li>Item problem: the shop puts items on hold (photo, risk and note required, only while the order is at the shop). The customer answers each item: clean it at their own risk, or return it uncleaned and off the bill with a reason ("Other" needs a note). Reminders go out automatically (default every 6 hours, 3 at most) or, where a shop is switched off, by hand from the shop app or admin (at most every 30 minutes). Then the shop resolves the issue and the returned items come off the invoice.</li>
+  <li><strong>Calendar sync:</strong> owners and managers get every pickup and delivery of the shop, drivers only their own; 14 days back to 90 days ahead; no customer phone or email; reminder 30 minutes before. Turning it off or signing out deletes the jobs from the phone. "Make a new link" stops the old link. Detail: <a href="#shop-calendar">Calendar sync</a>.</li>
+  <li><strong>App updates:</strong> the same update prompt and forced update as the customer app, set per platform on admin's App Updates page.</li>
 </ul>
 
 <h3 id="rules-customer">Customer rules</h3>
@@ -612,13 +642,32 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>A review needs at least one reason: 1–2 stars only negative reasons, 4–5 only positive, 3 either. Comment up to 500 characters.</li>
   <li>Admin can block a customer only when they have no unfinished orders. Blocking signs them out and pauses their repeat plans (even if the block is refused); unblocking does not restart the plans.</li>
   <li>Admin "Delete &amp; anonymize" removes name and contacts but keeps order history.</li>
+  <li><strong>Calendar:</strong> the booking confirmation carries a calendar invite. A changed pickup or delivery time, a cancellation or refund, and the next repeat order each send one email with an updated invite (a new time also sends a push), within about 5 minutes. Events the app wrote into the phone's calendar move or disappear by themselves. Reminder 1 hour before. Detail: <a href="#cust-calendar">Add to calendar</a>.</li>
+  <li><strong>App updates:</strong> a phone older than the store version admin entered sees "Update available" (Later hides it until the next version); below the minimum version the app cannot be used until updated. Detail: <a href="#admin-app-updates">App Updates</a>.</li>
 </ul>
+
+<h3 id="rules-promotions">Promotions and coupon codes</h3>
+<ul>
+  <li>Offers come off the invoice, never off "Pay now". A discount never takes more than is still to pay; the part that could not come off goes to the customer's credit when the order is completed.</li>
+  <li>An order holding an offer keeps it in full, even if the promotion is later paused, archived or ended, or its campaign is stopped or its budget runs out. These only stop new orders.</li>
+  <li>Offers that do not combine: the customer gets the one choice that saves most (one such offer alone, or all combining offers together). Priority only breaks a tie.</li>
+  <li>A new order gets an offer with a budget only while the budget can cover its estimate (the offer on a minimum-size order), so a budget can end slightly over.</li>
+  <li>A campaign runs its promotions only while Active and inside its dates. A new campaign is a Draft and runs nothing.</li>
+  <li>A live promotion can change only its name, end date and time, budget, total orders and uses per customer without pausing; total orders never below the orders already holding it.</li>
+  <li>Coupon codes: 3–30 letters, numbers, - or _; one promotion per code until that promotion is archived; optional Max uses per code; one code per booking. Customers may type small letters but not spaces.</li>
+  <li>Promotion names are unique among promotions that are not archived.</li>
+  <li>Start and end dates and times are UK time, 24-hour. Recurring days and times are when the booking is placed.</li>
+  <li>Currency rules for promotions, campaign budgets and credit: see <a href="#rules-payment">Payment</a>.</li>
+  <li>Bulk price: up to 20 deals per promotion, 2–1000 pieces each, an item in one deal only, each deal priced below the normal price.</li>
+</ul>
+<p>Detail: <a href="#promotions">Promotions, campaigns and credit</a>, <a href="#admin-promotions">Promotions, Campaigns, Banners</a>.</p>
 
 <h3 id="rules-repeat">Repeat orders and refunds</h3>
 <ul>
   <li>Repeat plans: weekly, every 2 or every 4 weeks. The plan starts only after the first booking succeeds. Each next order copies the address, slots, services (at today's prices) and goes to the preferred shop first.</li>
   <li>The customer can pause, resume or turn off a plan; only admin changes how often. Turning off is permanent. 3 failures in a row pause the plan. Cancelling one order does not stop the plan.</li>
   <li>Refunds: automatic when a customer cancels after paying (minus the fee); otherwise admin refunds in full or part, with a reason. Card payments go back to the card first, then any cash part is handed back by staff. The shop's earning drops in proportion. A full refund also returns the offer's use and campaign budget, takes back unspent cashback and gives back credit spent on the order.</li>
+  <li>Each repeat plan has one tip (0–100 in the zone's currency). The customer or admin can change or remove it; it applies to the next order if not yet paid or invoiced, and to every order after it. Until changed, each order copies the booking tip of the order before it.</li>
 </ul>
 <p>Detail: <a href="#recurring">Repeat orders</a>, <a href="#money">Refunds</a>.</p>
 </section>
@@ -643,7 +692,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>A greeting by time of day and the customer's first name.</li>
   <li><strong>How it works:</strong> You pack bags · We collect &amp; clean · We deliver.</li>
   <li><strong>Current offers:</strong> banners for the customer's zone, changing every 5 seconds; tap to start a booking.</li>
-  <li><strong>Offers for you:</strong> automatic offers the customer can get (for example "10% OFF (up to £15.00) on orders over £20.00"). Code-only offers are never listed.</li>
+  <li><strong>Offers for you:</strong> automatic offers the customer can get (for example "10% OFF (up to £15.00) on laundry over £20.00"). Code-only offers are never listed.</li>
   <li><strong>Service &amp; fees:</strong> delivery time, minimum order, service fee, no-show fee and cancellation fee for the customer's zone, and "Book an Appointment".</li>
   <li><strong>"How was your order?"</strong> pops up on Home, and again when starting a new order, while a finished order has not been rated yet (Rate now / Not now).</li>
 </ul>
@@ -653,7 +702,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 
 <h3 id="cust-book">Booking an order</h3>
 <ol class="journey">
-  <li><div><h4>Where and when</h4><p>Pick a saved address or search a UK postcode ("Please enter a full UK postcode (e.g. SW10 0AA)"). Choose the address type, the collection date and slot and how to collect (in person, outside, reception or porter), then the delivery date and slot and how to deliver (in person, leave at the door, reception or porter). Only slots that are open are shown ("No time slots available for this day. Please select another date."). Collection: the next 7 days, from 2 hours ahead (today drops off after 7 pm). Delivery: the earliest slot is 24 hours after the chosen collection, or collection plus the slowest service's turnaround if that is later; the date list covers turnaround + 7 days (between 7 and 21 days). A free-text "Driver Instructions" box goes with the order. "Use my current location" and the last 5 addresses (with Clear) speed this up. An address outside every zone cannot be booked.</p></div></li>
+  <li><div><h4>Where and when</h4><p>Pick a saved address or search a UK postcode ("Please enter a full UK postcode (e.g. SW10 0AA)"). Choose the address type, the collection date and slot and how to collect (in person, outside, reception or porter), then the delivery date and slot and how to deliver (in person, leave at the door, reception or porter). Only slots that are open are shown ("No time slots available for this day. Please select another date."). Collection: the next 7 days, from 2 hours ahead (today drops off after 7 pm). Delivery: the earliest slot is 24 hours after the chosen collection, or collection plus the slowest service's turnaround if that is later; the date list covers turnaround + 7 days (between 7 and 21 days). A free-text "Driver Instructions" box goes with the order. With <strong>"Collect from Outside"</strong> a <strong>"Pickup location photo"</strong> is required ("Show us where you'll leave your bags"): 1 to 3 photos, taken in the app or chosen from the gallery. Without one the app says "Please add a photo in Driver Instructions". The photos show again on the summary under Driver Instructions and on the order details. "Use my current location" and the last 5 addresses (with Clear) speed this up. An address outside every zone cannot be booked.</p></div></li>
   <li><div><h4>What</h4><p>Tick the services (for example Dry Cleaning, Wash &amp; Iron), the number of bags and items, and whether everything goes in one bag. Set preferences per service (temperature, detergent, softener, tumble dry, ironing, instructions). Before preferences are saved the customer must accept "You are responsible if clothes colour bleeds due to the selected wash settings." For repairs, choose the garment, the repair and quantity, and add up to 5 photos per garment. If bags or items are left empty the app asks "Go Back &amp; Add" or "Proceed Anyway". If the delivery date is too soon for the slowest service's turnaround, the app moves it ("Your delivery date has been updated to…") and offers "Use suggested date" or "Change delivery date"; the server refuses a delivery that is too soon.</p></div></li>
   <li><div><h4>Summary and payment</h4><p>Driver tip (£0, £1, £2, £5 or an own amount; the card's text says the tip goes "directly to the courier", although the system pays all tips to the shop), coupon code, offers on this order, credit note, payment by card or cash, and how often (Just once, Weekly, Every two weeks, Every four weeks). The total to pay now is minimum order + service fee + tip. The button reads <strong>"Pay Now"</strong> for card (the card is authorised with the card sheet) or <strong>"Book Now"</strong> for cash (nothing is paid now).</p></div></li>
 </ol>
@@ -675,23 +724,24 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <thead><tr><th>Part</th><th>What the customer sees and can do</th></tr></thead>
   <tbody>
     <tr><td>Header</td><td>Order number, status, when it was placed.</td></tr>
-    <tr><td>Schedule</td><td>Collection and delivery times, service zone, UK time and their own time.</td></tr>
-    <tr><td>Address and frequency</td><td>Address, frequency, bags, items inspected; for repeat orders Pause, Resume, Turn off.</td></tr>
+    <tr><td>Schedule</td><td>Collection and delivery times, service zone, UK time and their own time. <strong>"Add to calendar"</strong> (not shown on Completed, Cancelled or Refunded orders); see <a href="#cust-calendar">Add to calendar</a>.</td></tr>
+    <tr><td>Pickup location photo</td><td>Only for "Collect from Outside": the photo(s) the customer took of where the bags will be left. Tap to see full size.</td></tr>
+    <tr><td>Address and frequency</td><td>Address, frequency, bags, items inspected; for repeat orders Pause, Resume, Turn off, the tip on each order (Change / Remove) and "All orders in this recurring service".</td></tr>
     <tr><td>Services</td><td>What they chose, and separately what the shop added on the invoice.</td></tr>
-    <tr><td>Buttons</td><td>Track order (timeline), Review receipt (after the invoice), Track driver on map (from Awaiting Collection and when the order is ready for delivery, while the driver is on the way; otherwise a grey hint box), Rate your order, Add extra tip, Manage Order.</td></tr>
+    <tr><td>Buttons</td><td>While the driver can be followed (Awaiting Collection, Driver Out for PickUp, Completed (At Facility), Out for Delivery) one blue <strong>"Track driver on map"</strong> button at the top. Below it one row of small tiles: <strong>Status</strong> (the order timeline), <strong>Receipt</strong> (after the invoice) and <strong>Manage</strong> (cancel or reschedule); a tile is left out when it does not apply. Then "On hold · your reply needed" when items wait for an answer, the grey live-tracking hint box when the map is not available, Rate your order and Add extra tip.</td></tr>
     <tr><td>Refund</td><td>"Refund issued" or "Partial refund issued" with the reason. Card: the money is on its way back to the card (a few working days). Cash: "Collect £X cash from the shop or driver."</td></tr>
     <tr><td>Order details</td><td>Laundry, minimum order adjustment, service fee, tip, discount, total, paid at booking, amount due now or total paid.</td></tr>
-    <tr><td>Promotions</td><td>Before the invoice: "Your offer is saved…" (Holding). After: each offer's amount, every item with original price and price after discount, total savings, cashback, credit used.</td></tr>
+    <tr><td>Promotions</td><td>Before the invoice: "Your offer is saved…" (Holding). After: each offer's amount, every item with original price and price after discount, total savings, cashback, credit used. An offer that gave nothing shows "Not applied" with the reason.</td></tr>
     <tr><td>Payment</td><td>Card or cash. If a card payment failed: "Payment failed" with "Update payment method". On an unfinished card order "Change" opens Payment methods, so the new card becomes the account's active card for every open order.</td></tr>
     <tr><td>Documentation</td><td>Photos as proof of collection and delivery, bags, items, driver note.</td></tr>
     <tr><td>Order policies</td><td>Whether cancelling is allowed now, what it would cost and what would be refunded; the free window; no-show attempts left, the fee and the grace minutes. Terms used: "Pre-pickup charge" (cancel before the driver sets off), "Unprocessed charge" (cancel after collection started, before the invoice), "Customer leniency" (the courtesy cap), "Auto-forgiven" (no-show forgiveness), "No-show fees accrued" (fees charged so far), "Policy applied" and "Source" (which zone policy was used).</td></tr>
-    <tr><td>Contact support</td><td>Call, email or WhatsApp support.</td></tr>
+    <tr><td>Contact support</td><td>Call, email or WhatsApp support. WhatsApp opens a chat with the support phone number (the same number as Call), not the WhatsApp number that sends order updates.</td></tr>
   </tbody>
 </table></div>
 
 <h4>Manage order: cancel or reschedule</h4>
 <ul>
-  <li>The Manage Order button is hidden only while the order is Processing or Completed; cancelled orders show "Cancelled". What is allowed is decided by the server:</li>
+  <li>The <strong>Manage</strong> tile is hidden only while the order is Processing or Completed; cancelled orders show "Cancelled". What is allowed is decided by the server:</li>
   <li><strong>Cancel:</strong> only until the invoice is generated ("Cannot cancel booking. Invoice has already been generated"). Choose a reason and add details, then "Confirm Cancellation" (or "Keep Order"). The fee and refund are shown in the policies card.</li>
   <li><strong>Reschedule:</strong> pick new slots (and, if needed, a new collection or delivery method) and give a reason (quick suggestions are offered; Continue stays off without one). After a failed delivery only the delivery can change. Blocked during Processing, when the driver has reached the door for delivery, after delivery and on cancelled orders; still possible while Out for Delivery. A fee may apply under the zone's policy, but the app does not show it before the customer confirms.</li>
   <li>Cancelling one order of a repeat plan does not stop the plan. The app only says "Booking cancelled successfully"; the customer stops the plan from Recurring service.</li>
@@ -702,7 +752,12 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 
 <h4>When something needs the customer</h4>
 <ul>
-  <li><strong>Item on hold:</strong> a notification; in Profile → On-Hold Bookings the customer sees each item's photo and note and answers per item. The wording is a Yes/No question: <strong>"Yes, this item has an issue (remove this item)"</strong> or <strong>"No issue, keep this item and continue"</strong>, so "Yes" means remove. Each item shows its price; then "Confirm Response" with an optional note.</li>
+  <li><strong>Item on hold:</strong> a push ("Items on hold: your answer needed", naming the item and the issue; tapping it opens the answer sheet) and an email ("Action needed: … on hold") with each item's photo, issue and the shop's note. Reminders follow (see <a href="#shop-hold-remind">Reminding the customer</a>). In "Review On-Hold Items" each item shows its photo, pieces and price, "Risk: …" and "Shop's note: …", and asks <strong>"Do you want us to clean this item?"</strong>:
+    <ul>
+      <li>"Clean it. I accept the risk and take responsibility if the item is affected." (selected by default)</li>
+      <li>"Don't clean it. Return it to me uncleaned and take it off my bill." The customer must pick a reason under "Why should we return it uncleaned?": "I don't want to risk damage", "It's valuable or sentimental", "I'll get it cleaned elsewhere", "I don't need it cleaned now" or "Other". A note is optional, but required for Other.</li>
+    </ul>
+    With several items, the customer can tick items (or all) and use "Clean selected (N)" or "Don't clean selected (N)". Every item must be answered before Continue. "Confirm Response" sums it up ("Clean: 2 items", "Return uncleaned: 1 item"), takes an optional comment for the shop, and "Submit response" sends all answers together.</li>
   <li><strong>Too many failed collections:</strong> after the limit (default 3) the order is cancelled automatically and a "final attempt" email is sent.</li>
   <li><strong>Blocked by admin:</strong> the app shows "You are blocked from admin. Contact the support team.", signs the customer out and returns to the sign-up screen.</li>
   <li><strong>Collection or delivery failed:</strong> an "Action Required" pop-up ("Our driver was unable to collect your laundry. Please reschedule your collection slot.") with "View Order". It lists every order that needs rescheduling and comes back on every visit to Home or New Order until they are rescheduled; it does not stop the customer booking something new.</li>
@@ -715,6 +770,30 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Cashback</strong> arrives as credit (notification "Cashback added").</li>
 </ul>
 
+<h3 id="cust-calendar">Add to calendar</h3>
+<p>On the order details, the Schedule card has <strong>"Add to calendar"</strong>. It is not shown on Completed, Cancelled or Refunded orders. It opens a sheet "Add to calendar · Order #… Your calendar will remind you before each one." with the pickup and the delivery that are still to come (a leg that is over is not listed). Each line shows the day and window in the phone's own time; when the phone is in another time zone, the booked window is shown under it too ("UK time 09:00–11:00").</p>
+<ol class="steps">
+  <li>The customer taps <strong>Add</strong> next to the pickup or the delivery. The first time, the phone asks for calendar access.</li>
+  <li><strong>Access allowed:</strong> the app writes the event into the phone's main calendar itself. The line then reads "In your calendar · kept up to date" and the button becomes <strong>Remove</strong>.</li>
+  <li><strong>Access refused (or not possible):</strong> the calendar app's own "new event" screen opens and the line reads "Opened in your calendar. Tap Save there." The button becomes <strong>Again</strong>. The app cannot see whether the customer saved it, so tapping Again first asks "Already added?" ("…adding it again makes a second copy") with "Add again" or "Cancel".</li>
+</ol>
+<ul>
+  <li><strong>What the event shows:</strong> "Just Dry Cleans pickup · Order #…" (or delivery), the address, the window with "UK time", the services, the shop name, "Please have your items ready." (pickup) or "Your clean items are on the way in this window." (delivery), and "Manage or reschedule order #… in the Just Dry Cleans app." A reminder 1 hour before (when the calendar app's own screen is used on Android, that app's usual reminder applies).</li>
+  <li><strong>Kept up to date (events the app wrote):</strong> the app reads the order's times again when it is opened or brought back to the front (at most every 15 minutes), when an order notification arrives while it is open, and when the sheet opens. A changed time moves the event; a cancelled or refunded order removes it. Orders that ended more than a day ago are no longer followed.</li>
+  <li><strong>Events saved through the calendar app's screen</strong> cannot be moved by the app; the customer gets the update email (below), and the push "New time for order #…" opens this sheet so they can add the new time.</li>
+  <li><strong>After placing an order</strong> a message appears for 8 seconds: "Order placed — Add the pickup and delivery to your calendar?" with <strong>Add</strong>, which opens the sheet.</li>
+  <li>A cancelled order says "This order is cancelled, so there is nothing to add."; a finished one "Pickup and delivery for this order are already over."</li>
+</ul>
+<h4>Calendar emails</h4>
+<ul>
+  <li><strong>Booking confirmation:</strong> carries a calendar invite with the pickup and the delivery (same text and 1-hour reminder). Opening it adds both to the customer's calendar.</li>
+  <li><strong>Time changed:</strong> every 5 minutes the system looks for orders whose pickup or delivery date or time changed, whoever changed it (customer reschedule, shop, admin). It sends <strong>one</strong> email "New time for order #… - update your calendar" with an updated invite that moves the same events (new time marked "(new)"), and a push "New time for order #…" with the new window(s) and "Tap to update your calendar."</li>
+  <li><strong>Cancelled or refunded:</strong> one email "Order #… cancelled - remove it from your calendar" with an invite that removes the events. No extra push (the cancellation push already exists).</li>
+  <li><strong>Next repeat order:</strong> when a repeat plan books its next order and the previous order was in the customer's calendar, the customer gets "Next order #… - add it to your calendar" with an invite.</li>
+  <li>These emails only go for orders whose confirmation email carried an invite, or where the customer opened "Add to calendar" in the app (opening the sheet is enough). Orders booked before this went live (1–2 December 2026) only get them after the customer opens "Add to calendar".</li>
+  <li><strong>Privacy:</strong> the customer's events hold only their own address, the services and the shop name; no phone number or payment detail.</li>
+</ul>
+<div class="note rule"><span class="label">Calendar updates</span>One email per change, sent within about 5 minutes. No update for a pickup or delivery that is already over, for a completed order, or for a cancelled order that is opened again. A change of address alone does not send an update; only dates and times count.</div>
 <h3 id="cust-profile">Profile</h3>
 <div class="tbl"><table>
   <thead><tr><th>Item</th><th>What it does</th></tr></thead>
@@ -723,9 +802,9 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>Order History</td><td>Opens the same Orders screen (Current Order and Completed tabs).</td></tr>
     <tr><td>Payment methods</td><td>One <strong>active card</strong> at a time. A newly added card (saved without charging) becomes active ("Card saved and set as active"). Removing the active card makes another saved card active. An expired active card shows a warning. Changing the active card moves every open card order to it and retries any failed payment straight away. The customer can remove even their only card ("Card removed. No active card left."); open card orders then have no card, so later charges fail and go to admin's Payment failures.</td></tr>
     <tr><td>Credit &amp; cashback</td><td>Credit balance, money held on an unpaid order, expiry dates (365 days), full history. "Cashback is added after delivery and used automatically on your next invoice."</td></tr>
-    <tr><td>Recurring service</td><td>Each repeat plan with Pause, Resume and Turn off. Turning off is permanent; to start again the customer places a new repeat order.</td></tr>
+    <tr><td>Recurring service</td><td>Each repeat plan with Pause, Resume and Turn off, its services, the order it started from, "All orders", and the tip on each order (Change / Remove). Turning off is permanent; to start again the customer places a new repeat order.</td></tr>
     <tr><td>Support</td><td>Phone, email, support hours and help centre (set by admin), and the FAQ.</td></tr>
-    <tr><td>On-Hold Bookings</td><td>Tabs On-Hold and Resolved. For each item the answer starts as "keep"; the comment is optional.</td></tr>
+    <tr><td>On-Hold Bookings</td><td>Screen "On-Hold Orders", tabs On-Hold and Resolved. Each order card lists the held items in one line (for example "Dry Clean · Trousers: Colour may run (+2 more)") and "N items need your reply". Resolved shows orders whose hold is over; tapping one shows each item's outcome ("Clean it · you accepted the risk", "Returned uncleaned · off your bill" or "Taken off your order by the shop") with the risk, the shop's note and the customer's note. On the order itself, "On hold · your reply needed" or "On-hold items (resolved)" opens the right tab.</td></tr>
     <tr><td>Invite Friends</td><td>Referral sharing. A placeholder today; referral codes are <a href="#pending-work">pending work</a>.</td></tr>
     <tr><td>Language</td><td>English only for now.</td></tr>
     <tr><td>Logout</td><td>Signs out of this phone.</td></tr>
@@ -741,10 +820,17 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>Driver on the way to collect / to deliver (push).</li>
   <li><strong>Driver at the door:</strong> when the driver taps "Notify", the customer gets a push and, the first time, an SMS ("your driver has arrived…"). After three pushes only SMS is sent; at most once every 2 minutes per order. Calls go through a masked number.</li>
   <li><strong>Emails:</strong> welcome, booking confirmation, driver arrived, invoice ready, and failed or final collection attempt (with any fee).</li>
-  <li><strong>Tapping a notification</strong> opens the order only for "Rate your order" (which also opens the rating sheet) and "Refund issued". Other notifications just open the app.</li>
+  <li><strong>Tapping a notification</strong> opens the order for "Rate your order" (which also opens the rating sheet) and "Refund issued"; "New time for order #…" opens the Add to calendar sheet; an item on hold or an on-hold reminder opens the on-hold answer sheet; the app update notice shows the "Update available" prompt. Other notifications just open the app.</li>
   <li>Status changes, an item on hold, a failed attempt, a failed card payment.</li>
   <li>Shop changed by admin ("Shop updated"), next repeat order booked, cashback added, refund issued, please rate your order.</li>
   <li>Messages sent by the team from Send Notifications.</li>
+  <li><strong>"New time for order #…"</strong> (push): the pickup or delivery time changed, with the new window and "Tap to update your calendar." Tapping it opens Add to calendar.</li>
+  <li><strong>Calendar emails:</strong> the booking confirmation carries a calendar invite; a changed time, a cancellation and the next order of a repeat plan each send one email with an updated invite (see <a href="#cust-calendar">Add to calendar</a>).</li>
+  <li><strong>"Just Drycleans update available"</strong> (push from admin's App Updates page): goes to every customer, whatever version they have. See <a href="#admin-app-updates">App Updates</a>.</li>
+  <li><strong>Items on hold:</strong> a push naming the item and the issue (tapping it opens the answer sheet) and an email listing each held item with its photo, issue and the shop's note.</li>
+  <li><strong>On-hold reminders</strong> ("Reminder: your answer is needed"): push plus WhatsApp, automatically or sent by the shop or admin. See <a href="#shop-hold-remind">Reminding the customer</a>.</li>
+  <li><strong>WhatsApp</strong> (when admin has switched it on): driver on the way to collect, items on hold, payment failed, out for delivery, delivered. A message to the WhatsApp number gets an automatic reply pointing to the support phone and the app.</li>
+  <li>Unused discount moved to credit ("Discount added to your credit") when an order is completed.</li>
 </ul>
 </section>
 
@@ -755,10 +841,10 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <h3 id="shop-join">Joining the platform</h3>
 <ol class="journey">
   <li><div><h4>Sign up</h4><p>Name, email, password and phone, then a 4-digit code sent by email (valid for 1 minute).</p></div></li>
-  <li><div><h4>Shop address</h4><p>UK postcode search and a pin on the map. The address decides the zone and the distances to customers.</p></div></li>
-  <li><div><h4>Business details</h4><p>Six short steps: shop name, services offered, working days and hours (inside the platform's opening hours), type of business, number of machines, and turnaround time per service.</p></div></li>
+  <li><div><h4>Shop address</h4><p>Search by postcode, place the pin on the map, then check the "Confirm address" sheet. It is filled in from the search and can be edited: "Building and street", "Town / City" and the postcode. A <strong>full UK postcode</strong> is required ("Enter a full UK postcode, like EC1A 1BB"). An address outside every zone is refused with "We don't serve this area yet". The address decides the zone and the distances to customers.</p></div></li>
+  <li><div><h4>Business details</h4><p>Six short steps: "Business name", "Services offered", "Working days &amp; hours" (inside the platform's opening hours), "Profile type", "Machinery count" and "Turnaround time (TAT)". "Working days &amp; hours" is only ticked once the shop has saved its hours with at least one open day that has opening and closing times. Machinery needs a count for at least one machine. Services that admin switched off are not offered. A premium service (one with a badge, such as Eco Dry Clean) says "Only select if your shop has the machine for this service".</p></div></li>
   <li><div><h4>Stripe payouts</h4><p>Connect a Stripe account to receive card earnings. This is <strong>required for the owner</strong>: until Stripe is connected, a "Stripe Account Not Connected" window appears every time the main screen opens. It cannot be closed; the only button is "Verify &amp; Connect". Staff never see it.</p></div></li>
-  <li><div><h4>Approval</h4><p>The shop waits on "Admin approval pending" (the screen says this "typically takes 1–2 business days") until admin approves it in Shop Management → Onboarding Requests.</p></div></li>
+  <li><div><h4>Approval</h4><p>The shop sees "Account Under Review" ("Waiting for admin approval. This typically takes 1–2 business days.") until admin approves it in Shop Management → Onboarding Requests. Trying to log in meanwhile gives "Your account is under review. Please wait for admin approval." If admin rejects the registration, the owner gets an email with the reasons. When they try to log in they see "Your registration was rejected by admin." followed by the reasons.</p></div></li>
 </ol>
 <p><strong>Owner and staff log in differently:</strong> the login screen has an "Agent" / "Employee" switch. Staff use Employee; they skip shop set-up and Stripe. A staff account trying the owner login is told to use Employee login.</p>
 
@@ -775,6 +861,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   </tbody>
 </table></div>
 
+<p>The shop app also runs on tablets and iPads. On a wide screen it uses a side menu instead of bottom tabs and shows lists beside the open order (for example the map beside the job, the invoice beside its services).</p>
 <h3 id="shop-lists">Working the order lists</h3>
 <ul>
   <li>Today, Tomorrow, Orders, Invoice and Processing each have a search bar ("Search order ID, customer, email…").</li>
@@ -787,7 +874,11 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>Each card shows the order number, customer name, collection address and distance, collection and delivery slots with instructions, and a countdown.</li>
   <li>New orders arrive instantly with a sound and a notification. Expired offers disappear by themselves.</li>
   <li>A banner at the top says how many orders the shop can hold per slot and which upcoming slots are full (orders for full slots are hidden). When slot capacity is off, no banner is shown. With a limit of 0 it says "Your shop cannot accept new orders right now. Contact support."</li>
-  <li><strong>Accept:</strong> the app waits for the platform's answer. If accepted, the order moves to the shop's boards and, if the shop has staff, the owner can assign a driver (or "I'll do pickup", or keep it with the owner). If refused, the card is removed and the reason shown.</li>
+  <li><strong>Accept:</strong> the app waits for the platform's answer. If refused, the card is removed and the reason shown. If accepted, the order moves to the shop's boards. For the owner or a manager, when the shop has staff who can be given jobs, a sheet opens:
+    <ul>
+      <li><strong>Auto-assign gave the job to a staff member:</strong> "Order accepted", "Auto-assigned to <em>name</em> for pickup" (or delivery, or pickup and delivery). Buttons: "Keep <em>name</em>" (closes), "Assign someone else", and "Take it back (keep with shop owner)". Taking it back asks "Take the job back from <em>name</em>?" with a reason, then returns the job to the owner ("Job kept with shop owner").</li>
+      <li><strong>Nobody was auto-assigned</strong> (auto-assign off, or the job fell back to the owner): "Who will do pickup?" with "Assign pickup", "I'll do pickup" and "Decide later" (closes; the job stays with the owner).</li>
+    </ul></li>
   <li><strong>Decline:</strong> choose a reason (or write one). The order is not cancelled; other shops can still take it. If the shop had the head-start, the order goes to everyone straight away. A shop that declines never sees that order again.</li>
 </ul>
 
@@ -796,9 +887,10 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>"I'm on the way": the customer's card is charged for "Pay now" and the customer can follow the driver on the map. If the card hold has run out, a fresh charge is made; if it fails, the driver cannot set off.</li>
   <li>Running late? Quick buttons send "I'm up to 15 min late" to the customer or "I'm more than 15 min late" to the office.</li>
   <li>"I've arrived": the app checks the driver is within the allowed distance. If not, it says "You are not at the customer location"; "Proceed anyway" is allowed but recorded and reported to admin. Buttons "Msg customer / I'm arrived" and "Msg office / I'm arrived" tell them the driver is there: the first 3 taps send a push (the first also an SMS), after that SMS only, at most once every 2 minutes.</li>
-  <li>If the customer chose collection from outside, a "Pickup at the door" card shows their instructions.</li>
-  <li>Collect the bags. A <strong>proof photo is required</strong>; bag and item counts are optional, with a "Missing Information … Proceed Anyway" warning.</li>
+  <li>If the customer chose collection from outside, a "Pickup at the door" card shows their instructions and the photos of the pickup spot the customer took when booking. The order cards and the invoice screen also show a "Pickup location photo".</li>
+  <li>Collect the bags ("Confirm Pickup &amp; Add Proof"). The <strong>number of bags is required</strong> ("Please enter number of bags") and a <strong>proof photo is required</strong>. The item count is optional, with a "Missing Information … Proceed Anyway" warning. "Print bag tags" prints one tag per bag (see <a href="#printing">Garment tags and receipts</a>).</li>
   <li>"Navigate to Facility" takes the driver to the shop and records the drop-off when the bags arrive (the screen also reminds them the invoice should be finalised within 1 hour of pickup). Drivers are told "Pickup journey is complete. Shop will handle services and delivery." Only the shop can add services and create the invoice.</li>
+  <li><strong>Directions:</strong> "Get directions" asks which app to use (Google Maps, Apple Maps on iPhone, or Waze when installed) and starts from the phone's location.</li>
 </ol>
 <h4>When the customer is not there</h4>
 <ul>
@@ -815,7 +907,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <ul>
   <li>The invoice starts from what the customer selected. The shop sees the customer's preferences (temperature, detergent, softener, tumble dry, ironing).</li>
   <li>Add, change or remove items and add-ons from the catalogue. The invoice can be saved as a draft and changed until it is finalised.</li>
-  <li>The Promotions card shows each offer, its code, the amount and every item on the invoice: items the offer reduced show the old price struck out and the new price; items it did not cover (for example Alteration with a Wash &amp; Iron offer) show their price, so the list adds up to the laundry total. Customer credit already taken off is shown too. The shop collects only what is left to pay.</li>
+  <li>The Promotions card shows each offer, its code, the amount and every item on the invoice: items the offer reduced show the old price struck out and the new price; items it did not cover (for example Alteration with a Wash &amp; Iron offer) show their price, so the list adds up to the laundry total. Customer credit already taken off is shown too. An offer that gave nothing shows "Not applied:" with the reason (for example "no Duvet in this order"). The shop collects only what is left to pay.</li>
   <li>The shop does not choose how the balance is paid. Card orders: the invoice button says "Proceed" and the platform charges the card by itself (by default 2 hours after the invoice is finalised, with retries). Cash orders: the driver collects at delivery. An order booked as cash cannot be switched to card; only admin changes the payment method.</li>
   <li><strong>1-hour reminder:</strong> the driver's drive-to-shop screen shows "Collect payment and finalise the invoice within 1 hour of pickup" on every order. The invoice screen shows this window only when a card balance is not being charged automatically.</li>
   <li>Editing rules: "Invoice can only be edited once items are at the laundry facility." and, once paid, "Payment collected. Invoice cannot be edited." A saved draft offers "Load Draft" when the invoice is reopened. "View Laundry Policies" shows the zone's cancellation, reschedule and no-show policies.</li>
@@ -825,11 +917,28 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 
 <h3 id="shop-hold">When an item has a problem (on hold)</h3>
 <ol class="steps">
-  <li>From the invoice, choose On Hold, pick the items, take photos and add a note.</li>
-  <li>The customer is notified and answers per item: keep it in the order or take it out.</li>
-  <li>The shop sees the answer, then either marks the issue resolved or updates the invoice to match, and carries on.</li>
+  <li>From the invoice, choose On Hold. This is only possible while the order is at the shop (Agent Added the Services, Invoice Generated or Processing). For each item: one photo, the service and item, the number of pieces on hold (not more than are on the invoice), the <strong>Risk</strong> and a note. Both are required. The risks offered depend on the item, for example "Colour may run or fade", "Existing tear, hole or damage", "May shrink", "Filling may clump or leak", "Beads, sequins or embellishments may come loose", or "Other (see note)".</li>
+  <li>The order becomes <span class="chip warn">On Hold/Waiting for customer response</span>. The customer gets a push and an email naming each item and the issue, and answers per item: <strong>clean it</strong> (the customer accepts the risk) or <strong>don't clean it</strong> (returned uncleaned and taken off the bill, with a reason).</li>
+  <li>When every item is answered, the shop gets "Customer answered on-hold items", for example "Order #12-345: clean 2 · return uncleaned 1: Dry Clean · Silk Shirt (I'll get it cleaned elsewhere)". The on-hold details show each item as "Wash approved" or "Return uncleaned", with "Why the customer wants it back" and the customer's comment.</li>
+  <li>The shop taps "Issue Resolved" (or "Update Invoice" after changing it). Items the customer wants back uncleaned come off the invoice by themselves, and the order goes back to Processing.</li>
 </ol>
 
+<h3 id="shop-hold-remind">Reminding the customer to answer</h3>
+<p>Cleaning cannot carry on until the customer answers every held item. Reminders are sent either automatically or by hand, never both for the same shop.</p>
+<div class="tbl"><table>
+  <thead><tr><th></th><th>Automatic</th><th>By hand</th></tr></thead>
+  <tbody>
+    <tr><td>When</td><td>Automatic reminders are on in Policies → Runtime checks ("On-hold reminders to customers") <strong>and</strong> on for the order's shop</td><td>Automatic reminders are off for all shops, or off for this shop</td></tr>
+    <tr><td>How often</td><td>"Hours before each reminder" after the items were put on hold, then the same gap after each reminder (default 6 hours, 1–168). Stops after "Most reminders per hold" (default 3, 1–10). Items added on hold later start a new count.</td><td>"Remind customer" in the shop app (on the order's invoice screen) and on the admin order page (On-hold items card). At most once every 30 minutes per order; meanwhile the button reads "Remind again after HH:mm".</td></tr>
+    <tr><td>Who sends</td><td>The platform</td><td>The shop (owner or staff with access to the order's invoice) or an admin</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li><strong>Each reminder</strong> is a push ("Reminder: your answer is needed", naming the item and issue; tapping it opens the answer sheet) plus a WhatsApp message (the on-hold template, only when WhatsApp messages are switched on). Every reminder is recorded with who sent it.</li>
+  <li>The shop app and the admin order page show "Waiting for the customer's answer (N)", "On hold since …", the last reminder and who sent it, and the next automatic reminder or "All automatic reminders sent". With automatic reminders the shop app says "Reminders are sent automatically every 6 hours."</li>
+  <li>Two reminders are never sent within 30 minutes of each other, automatic or not. Automatic reminders are checked every 10 minutes, so one can arrive up to about 10 minutes after it is due.</li>
+  <li>The per-shop switch is on the admin shop page, Settings tab, card "On-hold reminders": "Remind customers automatically for this shop" (on for every shop by default). The card shows "Automatic" or "By hand".</li>
+</ul>
 <h3 id="shop-deliver">Cleaning and delivering</h3>
 <ul>
   <li>Processing tab: tap the order, then "Completed at facility" (it acts straight away, with no confirm step). The order leaves Processing and can go out for delivery (unless the card payment is on hold or waiting for admin). Until then delivery staff see "Waiting for the shop to finish processing".</li>
@@ -856,9 +965,10 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Team jobs board:</strong> tabs Shop owner, Assigned and All, with "Assign staff". Staff see their own "My Jobs History".</li>
   <li><strong>Driver pickup &amp; delivery</strong> (owner and manager): completed collections and deliveries per driver, with Today / Week / Month / Custom and job-type filters and a drill-down per driver.</li>
   <li><strong>Handing a job back:</strong> a driver can unassign themselves, with a reason, until the collection is done or the delivery has started. The owner or a manager can take a job back at any point until it is delivered, completed, cancelled or refunded. Removing a staff member sends their jobs back to the owner.</li>
-  <li><strong>Auto-assign</strong> (owner only; the menu item appears once the shop has at least one active staff member): new collections and/or deliveries (Pickup only, Delivery only, or Both) are shared out "Round robin" among all active Driver-role staff, online or not; managers are never picked. "Fallback to owner" decides whether the owner gets the job when no driver is set up. "Keep with shop owner?" clears an auto-assigned driver.</li>
+  <li><strong>Auto-assign</strong> (owner only; the menu item appears once the shop has at least one active staff member): new collections and/or deliveries (Pickup only, Delivery only, or Both) are shared out "Round robin" among all active Driver-role staff, online or not; managers are never picked. "Fallback to owner" decides whether the owner gets the job when no driver is set up. After accepting, the app says who auto-assign picked and offers "Take it back (keep with shop owner)" (see <a href="#shop-accept">Accept</a>).</li>
   <li>Switching today to a day off is refused while the shop has active orders ("…before closing the shop today").</li>
   <li>Business hours and the services offered are set by the owner; a closed shop gets no offers for that time, and a shop only gets orders whose services it offers.</li>
+  <li><strong>Permissions per person</strong> (owner, or whoever can manage the team): Edit employee → "Permissions". A Manager can be given or refused each of nine rights: "Accept orders", "Assign staff", "Manage team", "Run assigned pickups", "Run assigned deliveries", "View shop orders", "Invoices", "Processing", "Staff activity". A Driver has two: "Run assigned pickups" and "Run assigned deliveries". The role is the ceiling: a right the role does not allow cannot be given. The employee sees the change after reopening the app.</li>
 </ul>
 
 <h3 id="shop-money">Earnings and handing over cash</h3>
@@ -877,19 +987,40 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <ul>
   <li>Edit profile and shop details, shop address, team members, auto-assign, business hours, services.</li>
   <li>Order history (search by order, customer or email; filter by status and date; each order shows the shop's earning, refunds, who completed it and the customer's rating), driver collection and delivery history, notifications.</li>
-  <li><strong>Printer Hub</strong> (Printer settings): switch the printer on, enter its IP address and port or discover it, choose the print engine, paper width and partial cut, then "Check status" and "Test Print"; setup tips are included. Owner or manager change the shop printer; others change only their own device. Tags or receipts that admin sends to print are picked up by the shop's device, including jobs sent while the app was closed.</li>
+  <li><strong>Printer Hub</strong> (Printer settings): switch the printer on, enter its IP address and port or discover it, choose the print engine, paper width and partial cut, then "Check status" and "Test Print"; setup tips are included. Owner or manager change the shop printer; others change only their own device. Tags or receipts that admin sends to print are picked up by the shop's device, including jobs sent while the app was closed. The separate menu item "Portable Printer (Bluetooth)" sets up a driver's portable printer for bag tags and receipts.</li>
   <li>My Wallet, Bank details (not working yet), Reports and analytics (owner only).</li>
   <li>Notifications: "Mark all as read" and "Clear All" (asks to confirm; cannot be undone).</li>
+  <li><strong>Calendar sync</strong>: the shop's pickups and deliveries in the phone's calendar or in Google, Apple or Outlook calendar. Everyone on the team has it. See <a href="#shop-calendar">Calendar sync</a>.</li>
   <li>Need help (does not send yet), Language (not active yet), Logout (blocked while the shop has any active order, even one not assigned to that person; the check is in the app only), Delete account (owner only, blocked while the shop has active orders).</li>
 </ul>
 
-<h3 id="shop-alerts">Messages the shop receives from admin</h3>
+<h3 id="shop-calendar">Calendar sync</h3>
+<p>Me → <strong>"Calendar sync"</strong>. Owners and managers see "All shop pickups and deliveries — Every order of your shop, with who is assigned". Drivers see "Your pickups and deliveries — Only the jobs assigned to you" (their own pickups and their own deliveries).</p>
+<div class="tbl"><table>
+  <thead><tr><th>Part</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>This phone</td><td>Switch <strong>"Keep my jobs in this phone's calendar"</strong>. Turning it on asks for calendar access, makes a separate calendar on the phone named "<em>[shop name]</em> jobs" (drivers: "My Just Dry Cleans jobs") and fills it ("Your jobs are in this phone's calendar (N)."). The line under the switch shows the number of jobs and when it was last updated. <strong>"Update now"</strong> refreshes at once. The app updates the calendar when it opens or comes back to the front, when any notification arrives while it is open, and in the background: on Android about every 15 minutes when online (also after a restart), on iPhone when iOS allows (usually a few times a day). New jobs appear, changed times move, and cancelled, refunded, unassigned or old jobs disappear. The person's other calendars are never touched.</td></tr>
+    <tr><td>Background note (Android)</td><td>"…If your phone limits background activity to save battery, updates wait until you open the app…" with <strong>"Open app settings"</strong> to allow background activity for the app.</td></tr>
+    <tr><td>Turning it off, signing out</td><td>Deletes that calendar and every job in it from the phone ("Jobs removed from this phone's calendar."), so the next person on the phone never sees them.</td></tr>
+    <tr><td>Other calendars (link)</td><td>"For a computer or another device." A private link added once; that calendar then refreshes by itself "within a few hours (Google can take longer)". Buttons: <strong>Google Calendar</strong>, <strong>iPhone / Mac / Outlook app</strong> (shown on iPhone only), <strong>Outlook.com</strong>, <strong>Copy link</strong> (for any calendar's "Add from URL"). If no calendar app opens, the link is copied.</td></tr>
+    <tr><td>Privacy</td><td>"Anyone with this link can see these jobs: customer first name, address, services and instructions. Phone numbers and emails are never in it." <strong>"Make a new link (stop the old one)"</strong> asks "Make a new link?"; the old link stops working and every calendar using it must be set up again.</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li><strong>What each job shows:</strong> "Pickup #… · <em>customer first name</em>" (or Delivery), the address, the window with "UK time", the services, the collection or delivery method, the customer's driver note, "Assigned to: <em>name</em>" or "Not assigned yet", and "Open order #… in the Just Dry Cleans shop app for details." A reminder 30 minutes before.</li>
+  <li><strong>Which jobs:</strong> orders that belong to the shop, from 14 days back to 90 days ahead (by collection date), without cancelled or refunded orders. Who sees what is worked out every time, so a role change or a reassignment shows on the next refresh.</li>
+</ul>
+<div class="note rule"><span class="label">Calendar sync</span>Owners and managers: every pickup and delivery of the shop. Drivers and other staff: only the jobs assigned to them. Never the customer's phone number or email. Turning the switch off or signing out removes the jobs from that phone.</div>
+<h3 id="shop-alerts">Messages the shop receives</h3>
 <ul>
   <li>"This order was reassigned to another shop by admin."</li>
   <li>"Admin switched this order to CASH" (or CARD).</li>
   <li>A job was assigned to or taken from a staff member.</li>
   <li>"New customer review" with the star rating.</li>
   <li>A blocked account sees "You are blocked from admin. Contact the support team." and is signed out.</li>
+  <li><strong>"Just Drycleans Agent update available"</strong> (push from admin's App Updates page): goes to every approved shop account with the app, whatever version they have. Tapping it shows the update prompt, or "You have the latest version of the app."</li>
+  <li>"Customer answered on-hold items": once every held item is answered, how many to clean and each item to return uncleaned with the customer's reason.</li>
+  <li>"Order cancelled": "Order #… was cancelled by the customer. Do not collect it." Sent to the owner and the assigned driver; the order leaves their lists ("This order was cancelled by the customer.").</li>
 </ul>
 </section>
 
@@ -909,15 +1040,15 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <div class="tbl"><table>
   <thead><tr><th>List</th><th>Shows</th></tr></thead>
   <tbody>
-    <tr><td>Action Required</td><td>Orders that need someone now: payment problems, on hold, no shop, overdue, failed collections and failed deliveries. Filter by reason. "Open exception" jumps to the Payment Failures or On Hold list rather than the order.</td></tr>
+    <tr><td>Action Required</td><td>Orders that need someone now: payment problems, on hold, no shop, overdue, failed collections and failed deliveries. Filter by reason. Newest order first ("Priority" is still a sort option). "Open exception" jumps to the Payment Failures or On Hold list rather than the order.</td></tr>
     <tr><td>All Orders</td><td>Every order, every filter, CSV download.</td></tr>
     <tr><td>Pending</td><td>Orders in progress.</td></tr>
     <tr><td>Complete / Cancelled</td><td>Finished and cancelled orders.</td></tr>
-    <tr><td>On Hold</td><td>Orders waiting on a customer or shop answer, with why. Admin can assign, view or delete here but cannot resolve a hold; only the customer (keep or remove) and the shop (resolve or update the invoice) can.</td></tr>
+    <tr><td>On Hold</td><td>Orders waiting on a customer or shop answer. The reason names the held item and issue (for example "Dry Clean · Silk Dress: Colour may run (+1 more)"). Admin can assign, view or delete here but cannot resolve a hold; only the customer (clean or return) and the shop (resolve or update the invoice) can. On the order page admin can remind the customer when the shop's reminders are by hand.</td></tr>
     <tr><td>Payment Failures</td><td>Card balances that failed after the automatic retries.</td></tr>
   </tbody>
 </table></div>
-<p>Each row shows the order number, when it was placed, customer, shop and services, items, collection and delivery slots, badges (payment hold, recurring, refunded) and payment (method, paid at booking, final amount). Row actions: <strong>Assign / Reassign shop</strong>, <strong>View</strong>, <strong>Delete</strong> (with confirmation). Delete hides the order from every list; only orders in Processing are protected. It does not refund, release the card hold, stop the card charge or tell the shop or customer, so use it only for test or duplicate orders.</p>
+<p>Each row shows the order number, when it was placed, customer, shop and services, items, collection and delivery slots, badges (payment hold, recurring, refunded) and payment (method, "Upfront" and "Final"). <strong>Upfront</strong> is what the customer paid at booking: for card orders minimum order + service fee + booking tip; for cash orders "None (cash)". Premium services (those with a badge, such as Eco Dry Clean) come first in the services column as a green leaf pill, and the order page shows the badge on that service. Searching orders by a service name finds its orders ("Eco" finds every Eco Dry Clean order). Row actions: <strong>Assign / Reassign shop</strong>, <strong>View</strong>, <strong>Delete</strong> (with confirmation). Delete hides the order from every list; only orders in Processing are protected. It does not refund, release the card hold, stop the card charge or tell the shop or customer, so use it only for test or duplicate orders.</p>
 
 <h4>Payment Failures: three choices</h4>
 <div class="tbl"><table>
@@ -935,20 +1066,20 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>Only before the driver sets off to collect, while the invoice is not final and the order is not completed, cancelled or refunded. Otherwise the button is hidden.</li>
   <li>The window shows the order and zone, the current shop, every shop this customer used before (with "Returning" for 2+ completed orders), and the zone's active shops: current first, then nearest to the collection address, then most orders by this customer, then A–Z. Filters: Nearby (within 5 km), Open now, Returning customers only, and a search.</li>
   <li>Each shop shows: open or closed, distance, today's hours, orders by this customer, slot room ("Slot 2/4", "Slot full · admin can still assign") and "Customer excluded".</li>
-  <li>Admin can assign even to a full or excluded shop (excluded asks first: "This customer is excluded from Shop (bad experience). Assign anyway?").</li>
+  <li>Admin can assign even to a full or excluded shop (excluded asks first: "This customer is excluded from Shop (bad experience). Assign anyway?"), but only to a shop that offers every service on the order. The window shows "Order services: … Only shops offering all of them can take this order." (and "No shop in this zone offers all of them." when none does). A shop that lacks one is greyed out at the bottom of the list with the reason, for example "Doesn't offer Eco Dry Clean".</li>
   <li>On assign: the new shop, the old shop and the customer are notified ("Shop updated"). If two people change the same order at once, only one change goes through.</li>
 </ul>
 
 <h4>Order page</h4>
 <ul>
   <li><strong>Change status</strong> offers every status and simply overwrites it: no fee, no refund, no notification, no history entry, no settlement update, and a scheduled card charge is not stopped. Use the normal flows (refund, reassign, the shop app) wherever possible.</li>
-  <li>Assign / reassign shop, edit the order, view and print the A4 invoice, issue a refund, change payment method, call the customer or shop, print garment tags at the shop.</li>
+  <li>Assign / reassign shop, edit the order, view and print the invoice, issue a refund, change payment method, call the customer or shop, print garment tags at the shop. The call windows (order page, order lists, customer and shop pages) have a Linphone button that opens the number in Linphone on the computer; if it is not installed: "Linphone is not installed on this computer." with "Download Linphone".</li>
   <li><strong>Edit:</strong> only once the shop has added the services (Agent Added the Services) or an invoice exists.</li>
   <li><strong>Issue refund:</strong> reason required; "Full remaining" or "Partial amount"; paid back by "Card via Stripe" or "Cash (manual)" (staff hand the cash back). The window shows how much shop commission is taken back.</li>
   <li><strong>Change payment method:</strong> only after the invoice, while a balance is still due and not yet charged. A reason is required (customer asked for cash or card, card declined, no usable card, shop asked, admin correction, other with a note). Switching to cash cancels the 2-hour card charge and tells the shop to collect cash; switching to card turns the charge back on. An order booked as cash cannot be switched to card. The shop gets a "Payment method changed" notification and the order shows "Admin switched this order to CASH/CARD".</li>
-  <li><strong>Payment card:</strong> amount due, method, rates fixed for this order (minimum, service fee, shop share), and "Who earns what": the shop's total and the platform's total, line by line.</li>
+  <li><strong>Payment card:</strong> amount due, method, rates fixed for this order (minimum, service fee, shop share), and "Who earns what": the shop's total and the platform's total, line by line. The invoice's discount shows as its own "Promotion discount" line between the fees and Amount Due, and Total is after the discount.</li>
   <li><strong>Promotions card:</strong> each offer with its code (or Automatic), status (Holding, Paid, Released, Refunded), amount and the items it reduced, plus customer credit. An offer can be removed from an unpaid order (the reason is optional; "Removed by admin" is saved if blank); paid orders need a refund instead.</li>
-  <li><strong>Recurring card:</strong> plan, next run, Pause / Resume / Turn off.</li>
+  <li><strong>Recurring card:</strong> where the series started (opens the series page), services each time, the tip on each order (Change / Remove), every order of the series, then plan, next run, Pause / Resume / Turn off. See <a href="#recurring">Repeat orders</a>.</li>
 </ul>
 <div class="note soon"><span class="label">Next release</span>A "Customer bill" block on the Payment card: laundry, service fee, total before discount, discount, total after discount, paid at booking, left to pay, and the explanation when a discount was smaller than the offer.</div>
 
@@ -959,7 +1090,8 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Geofence override recorded:</strong> shown when the driver pressed "Proceed anyway" away from the address.</li>
   <li><strong>Shop history:</strong> "Originally assigned" and "Reassigned to", so support can see why an order moved shops.</li>
   <li><strong>Customer review</strong> for the order, and the <strong>Activity timeline</strong> of every status change.</li>
-  <li><strong>Invoice:</strong> view and print as A4 or thermal receipt.</li>
+  <li><strong>Invoice:</strong> "View / Print Invoice" is always there. Until the shop saves the invoice (as a draft or final) it opens "Invoice not created yet" with the reason for the order's stage, for example "The items are still on their way to the shop." or "This order was cancelled before the shop made an invoice, so there is none to show." Once there is an invoice it opens as <strong>"Shop receipt"</strong> (the default: the receipt line for line as the shop app prints it, with the customer's address including postcode or city, and country) or <strong>"A4"</strong>; either can be printed.</li>
+  <li><strong>On-hold items</strong> (card "On-hold items (N)", moved up under Shop and open while the order is on hold): for each held item the photo (click to enlarge), pieces, the customer's answer ("Waiting for customer", "Clean it · customer accepts risk" or "Return uncleaned · off the bill"), Risk, Shop's note, "Why it goes back", Customer's note, and a timeline: Put on hold, Customer answered, Shop resolved. While the customer has not answered, the card also shows the reminders and "Remind customer" (see <a href="#shop-hold-remind">Reminding the customer</a>).</li>
 </ul>
 
 <h4 id="admin-edit-order">Edit order</h4>
@@ -979,7 +1111,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>Overview</td><td>Total orders, lifetime spend, average order, preferred shop, recurring summary, recent orders.</td></tr>
     <tr><td>Orders</td><td>All their orders, filter by shop, assign / view / delete.</td></tr>
     <tr><td>Shops</td><td>Every shop they used: Returning, Preferred, Excluded badges and spend. Buttons: Find &amp; assign shop, Assign, Unlink (fully, or relink to the natural returning shop), Exclude (reason optional), Include. A history of every change. See <a href="#routing">routing</a> for the effects.</td></tr>
-    <tr><td>Recurring</td><td>Their plans with Pause, Resume, Turn off.</td></tr>
+    <tr><td>Recurring</td><td>Their plans with Pause, Resume, Turn off; for each plan the order it started from (opens the series page), services each time, the tip on each order (Change / Remove) and "Latest order".</td></tr>
     <tr><td>Addresses</td><td>Saved addresses.</td></tr>
     <tr><td>Credit</td><td>Credit balance, held amount, expiry, history; Add or Remove credit (up to £1,000, reason required; platform admins only).</td></tr>
     <tr><td>Settings</td><td>Edit details, change password.</td></tr>
@@ -991,7 +1123,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <thead><tr><th>Page</th><th>What it is for</th></tr></thead>
   <tbody>
     <tr><td>Service Dashboard</td><td>The whole catalogue as a tree: service → category → item, with prices, add-ons, preferences and repairs. Drag to sort. Set a different price per zone (used only while "Zone catalog overlays" is on) or hide an item in a zone (applies even when that switch is off).</td></tr>
-    <tr><td>Services</td><td>Name, price, turnaround (in days), image. A service can be <strong>priced by weight</strong>: a base price for a base weight (kg) plus a price per extra kg.</td></tr>
+    <tr><td>Services</td><td>Name, price, turnaround (in days), image, and <strong>"Badge (optional)"</strong> (up to 30 characters, for example "Premium · Eco" on Eco Dry Clean). A service can be <strong>priced by weight</strong>: a base price for a base weight (kg) plus a price per extra kg.</td></tr>
     <tr><td>Categories</td><td>Groups of items, and the add-ons that go with them.</td></tr>
     <tr><td>Items (inside a category)</td><td>Name, price, <strong>Unit count</strong> (how many pieces one item is, for example a 2-piece suit; this decides how many garment tags print) and <strong>Availability</strong> ("Enabled in customer/agent apps").</td></tr>
     <tr><td>Zone scope</td><td>A switch between the Master catalog and one zone. Labels: "Zone override" (this zone has its own price), "Staged" (saved, but used only when Zone catalog overlays is on), "Hidden by parent" (hidden because its category or service is hidden); Reset goes back to the master price. The catalogue can be downloaded as CSV.</td></tr>
@@ -1002,19 +1134,29 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   </tbody>
 </table></div>
 
+<h3 id="admin-premium">Premium services (badge)</h3>
+<ul>
+  <li>A service with a badge is a <strong>premium service</strong> that needs special machines. The badge shows as a green pill with a leaf in the customer app (service cards and the service page), in the shop app (choosing services, the invoice) and in admin (order lists, where premium services are listed first, and the service on the order page). An empty badge means a normal service.</li>
+  <li>When choosing services (at registration and in My Services), shops see "Only select if your shop has the machine for this service".</li>
+  <li>Customers only see a premium service in a zone where at least one active shop offers it, because orders only go to shops that offer every service in the order. Services without a badge are always shown.</li>
+  <li>Admin can search orders by service name (for example "Eco" finds every Eco Dry Clean order).</li>
+</ul>
 <h3 id="admin-shops">Shops</h3>
 <h4>Onboarding requests (Agent Approvals)</h4>
 <ul>
-  <li>New shops wait here after registering. Tabs Pending and Rejected; search, date filter, CSV.</li>
-  <li><strong>Approve:</strong> the shop can log in straight away. <strong>Reject:</strong> optional reason, which the owner sees when trying to log in. <strong>Restore:</strong> approves a rejected shop.</li>
+  <li>Menu <strong>Onboarding Requests</strong> (page "Agent Approvals"). Shops wait here after registering in the shop app, and <strong>every shop admin adds from Add Shop</strong> waits here too. Tabs Pending and Rejected; search, date filter, CSV. A shop that was rejected before and moved back shows "Previously rejected" with the old reason.</li>
+<li><strong>View</strong> opens the full <strong>Registration review</strong>: owner and contact, the shop address with zone (and "Open in Google Maps"), services with their turnaround (switched-off services marked), opening hours per day, machinery with counts, the shop profile, the payout (Stripe) account, and the shop's visit history. A "Review readiness" card checks each part (for example "Address is outside every zone", "2 services without a turnaround", "Not connected yet"). The checks are advice only; they do not block Approve.</li>
+  <li><strong>Approve:</strong> the shop can log in straight away. Nothing is sent to the shop.</li>
+<li><strong>Reject:</strong> choose <strong>at least one reason</strong> from the list: "Business details are incomplete or incorrect", "Shop address could not be verified", "Shop is outside our service areas", "Services offered do not match what we need", "Not enough machinery or capacity", "Working hours do not fit our collection and delivery times", "Turnaround times are too long", "Contact details could not be verified", "Duplicate or existing account" or "Other". A note (up to 400 characters) is optional, but required for "Other". "Reject and email agent" saves it and emails the owner the reasons and the note. The owner also sees them when trying to log in.</li>
+<li><strong>Move back to review</strong> (Rejected tab, or the review page): puts a rejected shop back in Pending. It still cannot log in until someone approves it. The earlier reason stays visible. On the review page a rejected shop can also be approved directly.</li>
   <li>Until approved the owner sees "Your account is under review. Please wait for admin approval." Only approved shops get orders and notifications.</li>
 </ul>
 <h4>Add Shop</h4>
-<p>Four steps: Account (owner, password, status, country, city, zone), Location (address and postcode), Operations (shop name, profile such as "All in house" or "Outsource dry cleaning", services with turnaround 24h / 48h / more, opening hours, machines), Review → "Create shop". Status Active approves the shop at once; Inactive sends it to Onboarding requests.</p>
+<p>Four steps: Account (owner name, email, password, phone, country, city, zone, currency from the zone, number of employees; "Save account"), Location (address search, "Town / City", "County (optional)", "Postcode"; "Save location"), Operations (shop name, profile such as "All in house" or "Outsource dry cleaning", services with turnaround 24h / 48h / more, opening hours, machines; "Review shop"), Review → "Create shop". Address, city and country are found with Google search. In the UK a <strong>full postcode</strong> is required ("Enter a full UK postcode, like EC1A 1BB"). If a step cannot be saved, a message names the fields to fix ("Please fix: …") and the page scrolls to the first one. There is no status choice any more: <strong>every shop added here goes to Onboarding Requests</strong> ("Pending approval — Onboarding Requests"). It goes live, and the owner can sign in, only after an admin approves it there.</p>
 <h4>All Shops and the shop page</h4>
 <ul>
   <li><strong>All Shops list:</strong> search, status and zone filters, CSV, a top-shops strip; View, Edit, Delete.</li>
-  <li><strong>Shop page header:</strong> Call shop (phone or WhatsApp), Cash settlement, Block / Unblock (same rules as customers: no unfinished orders), "Delete &amp; Anonymize".</li>
+  <li><strong>Shop page header:</strong> Call shop ("Direct call", "WhatsApp" opens a chat with the shop's phone number, or the Linphone button), Cash settlement, Block / Unblock (same rules as customers: no unfinished orders), "Delete &amp; Anonymize".</li>
   <li><strong>Delete shop</strong> (Settings → Danger zone) removes the shop for good and cannot be undone. It is refused while the shop has active orders: "Please complete or cancel all bookings first".</li>
 </ul>
 <div class="tbl"><table>
@@ -1030,7 +1172,8 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>Reviews</td><td>Customer reviews and star spread.</td></tr>
     <tr><td>Staff</td><td>The shop's employees and their permissions.</td></tr>
     <tr><td>Documents</td><td>Uploaded verification documents.</td></tr>
-    <tr><td>Settings</td><td>Shop details, Star printer (with test print), and the Order routing card (see <a href="#gaps">Not finished yet</a>: several other fields on this tab are not saved): "Eligible for preferred routing", "Receive new marketplace offers", "Custom slot capacity for this shop" (used only while slot capacity is on for all shops), reason and optional expiry for restrictions.</td></tr>
+<tr><td>Registration</td><td>What the shop registered with (the same view as the Registration review), "Open approval review", and the shop's visit history with "Record visit".</td></tr>
+    <tr><td>Settings</td><td>Shop details, Star printer (with test print), the "On-hold reminders" card ("Remind customers automatically for this shop"), and the Order routing card (see <a href="#gaps">Not finished yet</a>: several other fields on this tab are not saved): "Eligible for preferred routing", "Receive new marketplace offers", "Custom slot capacity for this shop" (used only while slot capacity is on for all shops), reason and optional expiry for restrictions.</td></tr>
     <tr><td>Services</td><td>Which services the shop offers.</td></tr>
   </tbody>
 </table></div>
@@ -1051,9 +1194,19 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>Double clicks and two admins at once cannot record or pay the same money twice.</li>
 </ul>
 
+<h3 id="admin-visits">Shop visits</h3>
+<p>Optional. A team member can visit a shop in person and record what they found. This works before approval (from the Registration review) or at any time later (shop page → Registration tab → "Record visit"). A visit does not approve or reject the shop; admin still decides.</p>
+<ul>
+  <li><strong>Visit:</strong> "Date and time of visit" (not in the future) and "Visited by". The admin who saved it and when are recorded too.</li>
+  <li><strong>Checklist</strong> (12 questions, each Good, Needs work, Poor or N/A): Premises (at the registered address; clean and organised; customer area presentable), Handling (clean and dirty garments kept apart; items tagged and tracked; finished items packed properly), Machinery (good working condition; matches what was given at registration; pressing and finishing equipment suitable), People (enough trained staff; opening hours match registration), Safety (fire safety and chemical storage). Needs work or Poor needs a remark.</li>
+  <li><strong>Machinery against registration:</strong> for each machine type the shop registered, its registered count, whether it matches (Yes, Partly, No), what was seen and a remark. All optional.</li>
+  <li><strong>"Can the shop provide its services?"</strong> Every service the shop switched on must be answered Yes, Partly or No; Partly or No needs a remark.</li>
+  <li><strong>Overall:</strong> rating 1–5 stars (optional), a recommendation ("Recommend approval", "Needs changes", "Recommend rejection"), and overall feedback, required unless the recommendation is approval. Then "Save visit report".</li>
+  <li><strong>Visit history</strong> lists every visit, newest first, with its recommendation, how many checks need work and which services cannot be offered ("All checks good" when none). The review page shows the number of visits and the last one ("Not visited yet" otherwise).</li>
+</ul>
 <h3 id="admin-zones">Zones, countries and cities</h3>
 <ul>
-  <li><strong>Zones:</strong> city, postcodes (paste or draw the area on the map), zone name, minimum order, service fee, shop share % ("Agent commission %"), currency, and payment methods allowed (cash, card). A zone needs a city and at least one postcode; the shop share is 0–100%.</li>
+  <li><strong>Zones:</strong> city, postcodes (paste or draw the area on the map), zone name, minimum order, service fee, shop share % ("Agent commission %"), currency, and payment methods allowed (cash, card). A zone needs a city, at least one postcode and a <strong>currency chosen by admin</strong> ("Please select the zone currency."); it is not guessed from the country. The shop share is 0–100%.</li>
   <li>In the zones list, "Assigned / Unassigned" means whether a Zone Manager is attached to the zone, not whether the zone is live.</li>
   <li>Zone changes apply to new orders; orders already accepted keep the rates they were accepted with.</li>
   <li><strong>Countries and Cities:</strong> added by Google search; used to map shops and zones. A city must exist before a zone can use it.</li>
@@ -1075,7 +1228,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <tbody>
     <tr><td>Overall Policies</td><td>Read-only list of each zone's fees and minimum order.</td></tr>
     <tr><td>Cancellation Policy</td><td>Free window before collection, the fee before collection and after collection started (Fee type: a fixed amount or a percentage of what was paid at booking), "Allow cancel unprocessed" (whether customers may cancel after collection, until the invoice), first-cancellation leniency, courtesy (number of courtesy cancellations, window in days, fee cap), the cancel reasons customers pick, start dates.</td></tr>
-    <tr><td>No Show Policy</td><td>Collection and delivery no-show fees, grace minutes on site, waiver when the driver was late (on by default; optional tolerance in minutes), waiting time for call / SMS, forgiveness (how many no-shows are forgiven per period, default 1 in 30 days, when switched on), and a per-customer cap (after that many paid no-show fees in the window, default 90 days, further no-shows are free).</td></tr>
+    <tr><td>No Show Policy</td><td>Collection and delivery no-show fees, grace minutes on site, waiver when the driver was late (on by default; optional tolerance in minutes), waiting time for call / SMS, forgiveness (how many no-shows are forgiven per period, default 1 in 30 days, when switched on), and a per-customer cap (after that many failed attempts in the window, default 3 in 90 days, further no-shows are charged and not forgiven while "Require Payment After Cap" is on, the default; free when it is off). Fee settings cannot be saved with a percentage over 100, a negative amount or a count or time that is not a whole number.</td></tr>
     <tr><td>Reschedule Policy</td><td>Fees to move a collection or a delivery (fixed or %), per zone, and how many are free.</td></tr>
     <tr><td>Fail attempt settings</td><td>The checklist a driver goes through before marking a failed attempt (separately for collection and delivery, per zone if needed), and the fail reasons. Each reason says whether it may charge a no-show fee, needs the checklist and needs a note. Drivers only pick the reason; they do not see the fee.</td></tr>
     <tr><td>Location compliance</td><td>A report of how often drivers override the "you are not at the address" check, by driver and shop.</td></tr>
@@ -1091,7 +1244,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <div class="tbl"><table>
   <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
   <tbody>
-    <tr><td>Bypass driver geofence</td><td>Off</td><td>Switches off every distance check: arriving and marking a failed attempt. For testing only; keep off on live.</td></tr>
+    <tr><td>Bypass driver geofence ("Bypass geofence distance check")</td><td>Off</td><td>Switches off every distance check: arriving and marking a failed attempt. On the live system it also shows the shop app's <strong>"Start demo tracking"</strong> button (shop apps pick up the change within about 20 seconds). That button moves a pretend driver on the customer's live map, so testers can check tracking without driving. For testing only; keep off on live.</td></tr>
     <tr><td>Invoice auto-charge</td><td>On</td><td>Charges the card balance by itself after the invoice. Off: collect manually.</td></tr>
     <tr><td>Delay / retries / gap</td><td>2 h · 3 tries · 30 min</td><td>How long after the invoice the first charge is tried, how many tries, and the wait between them. Only temporary declines are retried; a hard decline, or the last try, sends the order to Payment failures.</td></tr>
     <tr><td>Preferred shop head-start</td><td>On · 10 min</td><td>The returning customer's shop gets new orders first for this many minutes (1–60). Off: every order goes to everyone at once.</td></tr>
@@ -1099,43 +1252,116 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>Zone catalog overlays</td><td>Off</td><td>On: each zone uses its own prices. Items hidden in a zone stay hidden either way.</td></tr>
     <tr><td>Recurring auto-create</td><td>On</td><td>Repeat orders are created by themselves. Pauses a plan after 3 failures in a row (1–10).</td></tr>
     <tr><td>Recurring test mode</td><td>Off</td><td>Minutes instead of weeks between repeat orders. For testing only.</td></tr>
+    <tr><td>On-hold reminders to customers</td><td>On · 6 h · 3</td><td>"Send reminders automatically", "Hours before each reminder" (1–168) and "Most reminders per hold" (1–10); saved with "Save on-hold reminders". Off: the shop app and the order page show "Remind customer" for every shop. See <a href="#shop-hold-remind">Reminding the customer</a>.</td></tr>
   </tbody>
 </table></div>
 
+<h3 id="admin-whatsapp">WhatsApp messages to customers</h3>
+<p>The platform can send customers automatic WhatsApp updates through Twilio, from its own WhatsApp business number. Each message is a fixed template that Meta must approve first. Customers cannot chat on this number. Set up in Policies → Runtime checks, card "WhatsApp messages to customers".</p>
+<div class="tbl"><table>
+  <thead><tr><th>Message</th><th>Sent when</th><th>What the customer reads</th></tr></thead>
+  <tbody>
+    <tr><td>Driver on the way to collect</td><td>The driver taps "I'm on the way" to collect</td><td>The driver is on the way for order #…, with the collection day and time; follow them live in the app</td></tr>
+    <tr><td>Items on hold: answer needed</td><td>The shop puts items on hold (once per round of held items)</td><td>Your answer is needed about N items on order #…; open the app to see the photo and choose</td></tr>
+    <tr><td>Payment failed</td><td>The card balance could not be charged and the order waits for admin (at most once a day per order)</td><td>We could not take the payment for order #… (amount); update your card in the app or contact us</td></tr>
+    <tr><td>Out for delivery</td><td>The order goes out for delivery</td><td>Order #… is out for delivery, with the delivery day and time; follow your driver live</td></tr>
+    <tr><td>Delivered</td><td>The driver marks the order delivered</td><td>Order #… has been delivered; rate your shop in the app</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li><strong>Switches:</strong> a main switch "Send WhatsApp messages" (<strong>off by default</strong>) and one switch per message (on by default). They only work while the main switch is on. Save with "Save WhatsApp settings".</li>
+  <li>The card shows whether Twilio and the WhatsApp sender are set up on the server, "Template set up" or "No template" for each message, and "Show template text to submit to Meta". A message without an approved template is not sent.</li>
+  <li><strong>Auto-reply</strong> ("Auto-reply to customer messages", on by default, needs the main switch): a customer who writes to the WhatsApp number gets one reply, at most once every 12 hours. The reply says the number only sends order updates and replies are not read, and asks them to call the support phone (with the support hours) or use Help in the app. The card shows a preview of the reply. The number and hours come from Communications → Customer Support ("Support Phone", "Support Hours"); without a support phone the reply has no number and the card warns. The card also shows the web address to enter in Twilio for incoming messages.</li>
+  <li>The same message is never sent twice for one order. Customers who turned WhatsApp updates off get none (see <a href="#gaps">Not finished yet</a>). "Latest messages" lists the last 25 with order, message, masked number, status (for example sent, delivered, read, failed) and time.</li>
+</ul>
+
+<h3 id="admin-ramp">New-shop revenue ramp</h3>
+<p>Policies → Runtime checks, card "New-shop order revenue". It changes what a newly joined shop earns on its first three orders.</p>
+<ul>
+  <li><strong>Switches:</strong> "Use the new-shop revenue ramp" (off by default) and "Apply in all zones", or tick the zones it applies to (at least one). "Save new-shop ramp" applies at once.</li>
+  <li><strong>Who joins:</strong> only shops whose address is created while the ramp is on for their zone (registered in the shop app or added by admin). Shops that already exist stay on the normal zone share.</li>
+  <li><strong>The split</strong>, on the laundry after discount: 1st order 0% shop / 100% platform, 2nd 50% / 50%, 3rd 100% shop / 0% platform. 4th onward: the zone's normal shop share, worked out as usual on the price before discount. Tips always go to the shop and the service fee to the platform.</li>
+  <li><strong>When it counts:</strong> an order takes the next step when a shop accepts it or admin assigns it, and the split is fixed on the order then, like the other rates. A step that is used is not given back if the order is later cancelled. While the ramp is switched off (or the zone is left out), the shop's orders use the normal share and do not use up steps; they continue when it is switched on again.</li>
+  <li>The order page (Payment card) says "New-shop ramp, order N of this shop" with that order's split.</li>
+</ul>
 <h3 id="admin-promotions">Promotions, Campaigns, Banners</h3>
+<p>Menu: Promotion → Promotions, Campaigns, Banners &amp; Offers.</p>
 <h4>Promotions list</h4>
 <ul>
-  <li>Columns: name and type, status, discount ("20% (max £5.00)"), Auto or Coupon, usage, codes.</li>
-  <li><strong>Simulate:</strong> try a basket (zone, customer, amount, code) and see which offers apply and why others do not, with reasons such as "Spend £5.00 more" or "Only for your first order".</li>
-  <li>Row buttons: View, Report, Edit (draft or paused only), Publish / Resume, Pause, Clone, Archive (cannot be undone).</li>
+  <li>Opens on <strong>Live</strong> promotions. The status filter shows the others (Draft, Scheduled, Paused, Ended, Archived or All statuses); a second filter picks a campaign. After "Save as draft" the list switches to drafts; an empty list says which filter is on.</li>
+  <li>Columns: <strong>Promotion</strong> (name, value such as "20% (max £5.00)" or "10 for £30.00", what it is on such as "on 2 services", and who: "Everyone", "First order", "Code SAVE10", "· only with chosen items"), <strong>Status</strong>, <strong>Budget</strong> ("£12.00 of £100.00", "Campaign · name" or "No limit") and <strong>Orders</strong> ("3 booked · 5 paid", plus "of 50 allowed" when there is a total limit). Booked means holding the offer, not paid yet; a booked order whose invoice gave £0 is not counted.</li>
+  <li>A live promotion stopped by its budget or campaign shows the reason instead of Live: "Budget used up", "Campaign is a draft", "Campaign is paused", "Campaign has not started", "Campaign has ended" or "Campaign budget used up". New orders cannot use it; booked orders keep the full discount.</li>
+  <li>Row buttons: View, Report, Edit, Publish, Pause ("stops new orders only"), Clone, Archive (cannot be undone). Edit on a Draft or Paused promotion opens the full form; on a Live or Scheduled one it opens "Edit live promotion".</li>
+  <li><strong>View</strong> shows the value, uses, per-customer limit, codes (with how often each was used), campaign and its state, activation, visibility, zones, currency, what it applies to (services, categories or items by name), rules and dates.</li>
+  <li><strong>Clone</strong> makes a draft named "… (Copy)" ("(Copy 2)" and so on) without coupon codes, so a code promotion's copy starts as Automatic.</li>
+  <li><strong>Simulate:</strong> choose a zone, and optionally a customer ID and a coupon code, then add items and quantities (priced for that zone like checkout) or type a basket subtotal. It shows the saving, which promotions apply and why others do not, with reasons such as "Spend £5.00 more" or "Only for your first order". Without items only whole-order promotions can match.</li>
 </ul>
-<h4>Creating a promotion: six steps</h4>
-<p>A line at the top of every step says the promotion "in plain words", for example "New customers get 20% (max £10.00) off their first order · Applied automatically · All zones · Once per customer". Each field has a short explanation under it.</p>
+<h4>Create promotion (one screen)</h4>
+<p>"Create promotion" asks four questions on one screen, with the result in plain words underneath, for example "10% off the whole order (up to £15) when the laundry total is over £20 for everyone, starting today. Each customer can use it once." It always covers all zones, does not combine with other offers and has priority 50. "More options…" opens the full form with the answers filled in, and "← Back to simple form" returns with them kept.</p>
+<div class="tbl"><table>
+  <thead><tr><th>Question</th><th>What you choose</th><th>Rules built in</th></tr></thead>
+  <tbody>
+    <tr><td>Promotion name</td><td>The name customers see on their order</td><td>Must be different from every promotion that is not archived (capitals ignored).</td></tr>
+    <tr><td>1. What do customers get?</td><td>On what? <strong>Whole order</strong>, <strong>Specific services</strong> or <strong>Specific items</strong>. Then "% off" (with an optional "Up to" cap) or an amount off the order / off each item, and an optional "Laundry total over" (service fee not included). Specific items also offers <strong>Bulk price</strong>.</td><td>A service offer covers every item in those services, add-ons not included. The currency is the one all zones use; a Currency field appears only when zones use different currencies.</td></tr>
+    <tr><td>Only if the order includes…</td><td>Whole order only: tick it, choose services, and optionally items in them</td><td>Decides who gets the offer; the discount still covers the whole order. Checked on the invoice.</td></tr>
+    <tr><td>2. Who gets it?</td><td>Everyone, Customers with a code, New customers (first order)</td><td>One code here; more codes in More options.</td></tr>
+    <tr><td>3. When? (UK time, 24-hour)</td><td>Starts (today by default), Start time, Ends, End time</td><td>Empty start time = 00:00, empty end time = 23:59, no end date = runs until paused. The end must be after the start.</td></tr>
+    <tr><td>4. Limits (optional)</td><td>Uses per customer, Total orders, Budget</td><td>Uses per customer starts at 1; a bulk price starts with no per-customer limit. "Orders booked while the promotion is on always get the full discount."</td></tr>
+  </tbody>
+</table></div>
+<p>Finish with "Save as draft" or "Save &amp; go live" (Live now, or Scheduled when the start is later). Closing with unsaved answers asks "Discard this promotion?".</p>
+<h4>Bulk price deals</h4>
+<ul>
+  <li>Each deal: <strong>Services</strong> first, then <strong>Items</strong> (only that service's items), <strong>Pieces</strong> (2–1000) and the price ("For"). The form shows "Normally £45 · saves £15".</li>
+  <li>"+ Add another deal" puts up to 20 deals in one promotion. An item can be in only one deal; each deal counts only its own items, cleaned in its own service(s).</li>
+  <li>The deal price must be below the normal price of those pieces (worked out on the cheapest chosen item). In the full form an optional Max Discount Cap limits what all deals take off one order.</li>
+  <li>Customers see each deal, for example "10 T-Shirt (Wash &amp; Iron) for £30.00".</li>
+</ul>
+<h4>Full form (More options… and Edit): six steps</h4>
+<p>A line at the top of every step says the promotion "In plain words", for example "New customers get 20% (max £10.00) off their first order · Applied automatically · All zones · Once per customer". Each field has a short explanation under it. Moving to a later step checks the steps in between.</p>
 <div class="tbl"><table>
   <thead><tr><th>Step</th><th>What you set</th><th>Rules built in</th></tr></thead>
   <tbody>
-    <tr><td>Benefit</td><td>Name, description, campaign, Automatic or Coupon, type, % or £, value, cap (Bulk Price: pieces in the deal and their price)</td><td>The type cannot be changed after the first publish (orders may already hold it); create a new promotion instead.</td></tr>
-    <tr><td>Geography</td><td>All zones, selected zones or all except selected; per-zone value, cap or minimum; who can see it</td><td>"Private — code only" needs a coupon. Blank zone fields use the main settings.</td></tr>
-    <tr><td>Audience</td><td>Extra conditions (payment method, collection or delivery day, what is in the basket, customer type…) and coupon codes</td><td>Zone, minimum spend, days and times and codes have their own step, so they are not offered here again. First-order types do not take order-history conditions. A warning appears when a basket-wide offer uses "Basket contains…".</td></tr>
-    <tr><td>Limits</td><td>Total uses, uses per customer, per day / week, minimum and maximum spend, minimum items, priority, stackable</td><td>First Order: 1 use per customer, fixed. First X Orders: uses follow N. Item, Category, Service Discounts and Bulk Price measure spend and items on their own items only.</td></tr>
-    <tr><td>Schedule</td><td>Start and end date, days and hours</td><td>UK time. End date runs to the end of that day.</td></tr>
-    <tr><td>Review</td><td>Everything at a glance</td><td>Saved as a draft; Publish asks to confirm.</td></tr>
+    <tr><td>Benefit</td><td>Promotion Name, Description, Campaign, Benefit Type, Discount Mode (% or amount), value, Max Discount Cap, Targets (Bulk Price: the deal editor; Fixed Price: "Only for baskets up to")</td><td>The type cannot be changed after the first publish (orders may already hold it); create a new promotion instead. Only campaigns that are not Completed or Archived are listed; a stopped campaign shows a warning that the promotion will not run until the campaign runs.</td></tr>
+    <tr><td>Geography</td><td>Zone Scope (All Zones, Selected Zones, All Except Selected), Currency, Zone Overrides (value, cap or "Laundry total over" per zone)</td><td>Blank zone fields use the main settings. The currency is the one the zones share; if they share none, admin chooses one. A currency different from the zones' warns that amounts are applied without conversion. Zones in different time zones cannot share one promotion.</td></tr>
+    <tr><td>Audience</td><td>Activation (Automatic or Coupon Code Required) with the Coupon Codes right under it, Customer Visibility, Eligibility Conditions</td><td>"Private — code only" needs a coupon; a new coupon promotion starts as Private. Zone, minimum spend, days and times have their own step, so they are not offered here again. First-order types do not take order-history conditions. A warning appears when a whole-order offer uses "Basket contains…".</td></tr>
+    <tr><td>Limits</td><td>Total Uses, Budget, Uses per Customer (starts at 1), per Day / Week, Laundry total over (or Selected items total over), Maximum Subtotal, Minimum Quantity, Priority (0–1000), Stackable, Stack Group</td><td>Budget is switched off when a Campaign is chosen (the campaign's budget is used). First Order: 1 use per customer, fixed. First X Orders: uses follow N. Item, Category, Service Discounts and Bulk Price measure spend and items on their own items only.</td></tr>
+    <tr><td>Schedule</td><td>Start Date and Start time, End Date and End time (24-hour), Recurring Window (Days, From, To), Internal Notes</td><td>UK time. Empty start time = 00:00, empty end time = 23:59. Recurring days and times are when the booking is placed, not the collection day; overnight windows such as 22:00 → 02:00 work.</td></tr>
+    <tr><td>Review</td><td>Everything at a glance</td><td>"Save as draft" ("Save changes" when editing) or "Save &amp; go live".</td></tr>
   </tbody>
 </table></div>
+<h4>Coupon codes</h4>
+<ul>
+  <li>Saved in capitals. Spaces and symbols are ignored while typing (only letters, numbers, - and _), 3–30 characters; a shorter code is stopped at Add ("A code needs at least 3 letters or numbers").</li>
+  <li>Each code can have its own <strong>Max uses</strong> (all customers together; blank = no limit) and shows how many times it was used.</li>
+  <li>A code can belong to only one promotion that is not archived, and cannot repeat a code from the old (legacy) coupons. Removing a code that was already used switches it off instead of deleting it.</li>
+</ul>
+<h4>Changing a live promotion</h4>
+<ul>
+  <li><strong>Edit live promotion</strong> (Live or Scheduled): name, end date and end time, Budget, Total orders and Uses per customer. It stays live ("It stayed live."). Total orders cannot go below the orders that already hold it, and an end date in the past is refused ("To stop the offer now, pause it"). To change the discount, who gets it or what it is on, pause it first.</li>
+  <li><strong>Pause</strong> and <strong>Archive</strong> stop new orders only: orders that already hold the promotion keep the discount ("Promotion paused — orders that already have it keep the discount"). A paused promotion can be edited in the full form and published again. An archived one cannot come back; its codes are freed for other promotions. Clone it to run it again.</li>
+</ul>
 <div class="tbl"><table>
   <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
   <tbody>
     <tr><td><span class="chip">Draft</span></td><td>Not live; can be edited.</td></tr>
-    <tr><td><span class="chip blue">Scheduled</span></td><td>Published, waiting for its start date.</td></tr>
-    <tr><td><span class="chip ok">Active</span></td><td>Live. Pause it to edit.</td></tr>
-    <tr><td><span class="chip warn">Paused</span></td><td>Stopped; unpaid orders holding it lose it on their next invoice. Edit, then Publish to resume.</td></tr>
-    <tr><td><span class="chip">Expired</span> / <span class="chip">Archived</span></td><td>Ended by date / retired for good. Clone to run again.</td></tr>
+    <tr><td><span class="chip blue">Scheduled</span></td><td>Published, waiting for its start date and time.</td></tr>
+    <tr><td><span class="chip ok">Live</span></td><td>New orders can use it. Small changes with Edit live promotion; pause it to change anything else.</td></tr>
+    <tr><td><span class="chip warn">Paused</span></td><td>No new orders; orders already holding it keep the discount. Edit, then Publish to resume.</td></tr>
+    <tr><td><span class="chip">Ended</span> / <span class="chip">Archived</span></td><td>Ended by date (a paused one too) / retired for good. Orders already holding it keep the discount. Clone to run again.</td></tr>
   </tbody>
 </table></div>
-<h4>Campaigns and banners</h4>
+<h4>Campaigns</h4>
 <ul>
-  <li><strong>Campaign:</strong> name, objective (acquisition, retention, win-back, brand awareness, seasonal, new zone launch), channel, budget, status, dates. Its report shows budget used, spent in a period, by promotion and by zone, with CSV. Name is required, the budget cannot be negative and the end date must be after the start date. Deleting a campaign that still has promotions archives it instead.</li>
-  <li><strong>Banner:</strong> title, image (up to 5 MB), zones, dates, order, and either a linked promotion (the badge follows it and the banner hides when it stops) or its own offer text (display only). Deleting a banner cannot be undone.</li>
+  <li>Only needed when several promotions share one budget, one set of dates and one on/off switch. For a single promotion, set Budget on the promotion.</li>
+  <li><strong>New Campaign:</strong> Campaign Name, Description, Budget, Budget currency (required with a budget; its promotions must be in this currency), Status (Draft, Active, Paused, Completed, Archived), Start Date, End Date. The name is required, the budget cannot be negative and the end date must be on or after the start date. Objective and channel are no longer asked.</li>
+  <li>Only an Active campaign runs its promotions, inside its dates and until the budget is used. Changing the status asks first: "Start this campaign's promotions?" or "Stop this campaign's promotions?".</li>
+  <li>The list shows status, budget ("£X of £Y"), promotions ("3 (2 running)" or "(none running)") and dates, and under the name "Running" or why not. Opening a campaign shows Running / Not running with the reason, the budget bar (Budget, Spent (paid), Held (unpaid), Left), "Promotions in this campaign" with "Add promotion", and its report (budget used, spent in a period, by promotion and by zone, with CSV).</li>
+  <li>Deleting a campaign that still has promotions archives it instead. A Completed or Archived campaign takes no new promotions.</li>
+</ul>
+<h4>Banners</h4>
+<ul>
+  <li><strong>Banner:</strong> title, where it shows (Mobile app, Website or Both, with one image each: app 1080 × 480 px, website 1920 × 640 px, up to 5 MB; a different shape is cropped as the preview shows), zones, dates, display order, and either a linked promotion (the badge follows it and the banner hides when it stops) or its own offer text (display only). Deleting a banner cannot be undone.</li>
 </ul>
 
 <h3 id="admin-reports">Reports</h3>
@@ -1166,11 +1392,34 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <h3 id="admin-comms">Communications</h3>
 <ul>
   <li><strong>Customer Support:</strong> the support email, phone and hours that customers see in the app. (Not an inbox.)</li>
+  <li><strong>Calling from admin:</strong> the call windows on orders, customers and shops have a Linphone button that opens the number in the Linphone app on the computer. If Linphone is not installed it says so and offers "Download Linphone".</li>
   <li><strong>Notify / Call Logs:</strong> every notification, SMS and call about collections and deliveries, with outcome and duration. Filters: order, shop, collection or delivery, channel, call session status (Active, Closed, Expired) and dates.</li>
   <li><strong>Send Notifications:</strong> write a push message (title up to 120 characters, text up to 500) to customers, shops or everyone, or one person. Preview the audience, then "Confirm &amp; send". Only active users and approved shops with the app installed receive it.</li>
   <li><strong>Alert Settings:</strong> each admin chooses which alerts they get in their own browser: late collection or delivery, payment failed, manual assignment needed, order on hold, refund or issue, shop approval pending, collection failed, collection cancelled, delivery failed, order cancelled and agent assistance (on by default), and new order and driver arrived (off by default). A Demo button sends a test.</li>
 </ul>
 
+<h3 id="admin-app-updates">App Updates</h3>
+<p>Communications → <strong>"App Updates"</strong>. After a new app version goes live on Google Play or the App Store, admin enters it here so people on older versions are asked to update. There are four cards, because Android and iPhone have their own version numbers: Customer app (Android · Google Play, iOS · App Store) and Shop (agent) app (Android, iOS). Each card shows "Live v…" (or "Not set") and, if a minimum is set, "Forced below v…".</p>
+<div class="tbl"><table>
+  <thead><tr><th>Field or button</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Latest version in store</td><td>The version now live in that store (for example 5.0.9). Phones with a <strong>lower</strong> version see "Update available".</td></tr>
+    <tr><td>Minimum version (optional)</td><td>Phones below it cannot use the app until they update. Leave empty for none; use it only for changes that break older apps. It cannot be newer than the latest version, and the latest version must be set first.</td></tr>
+    <tr><td>Message (optional)</td><td>Up to 300 characters. Shown in the push and in both app prompts; when empty, a standard text is used.</td></tr>
+    <tr><td>Store link</td><td>Already filled in. Must be the app's Google Play or App Store page.</td></tr>
+    <tr><td>Save</td><td>Saves the card. Nothing is sent.</td></tr>
+    <tr><td>Publish &amp; notify / Notify again</td><td>Only after saving. Asks "Send update notice?" then "Send to all", and pushes "Just Drycleans update available" (shop app: "Just Drycleans Agent update available") with the message, or "Version X is ready. Update now for the latest fixes and features." The page then shows Targeted, Delivered, No token and Failed. The card shows "Last notified: v… · date"; for the same version the button reads "Notify again".</td></tr>
+    <tr><td>In use (last 30 days)</td><td>The versions the installed apps on that platform reported, with how many times each was opened (top 6).</td></tr>
+    <tr><td>Warning</td><td>When "Latest version in store" is older than a version already installed: "…nobody will see the update. Enter the version shown in Google Play Console / App Store Connect…".</td></tr>
+  </tbody>
+</table></div>
+<h4>What the apps show</h4>
+<ul>
+  <li><strong>"Update available"</strong> (both apps): a card with "Version X on Google Play / the App Store", <strong>Update now</strong> (opens the store) and <strong>Later</strong>. Later hides it on that phone until admin enters a newer latest version. The app checks 3 seconds after opening and again when it comes back to the front (at most every 30 minutes).</li>
+  <li><strong>"Time to update"</strong> (below the minimum): a full screen with only <strong>Update now</strong> and "Your account and orders stay as they are." (shop app: "Your shop, orders and earnings stay as they are."). It stays until the app is updated, or until admin lowers or clears the minimum.</li>
+  <li><strong>The push</strong> opens the app and shows "Update available" even if the person chose Later, or "You have the latest version of the app." when they are up to date.</li>
+</ul>
+<div class="note rule"><span class="label">Who sees what</span>The prompt only appears on phones whose installed version is <strong>lower than "Latest version in store"</strong> for their platform. The push from "Publish &amp; notify" goes to <strong>everyone</strong> using that app (all customers, or all approved shop accounts; same rule as Send Notifications: active accounts with the app installed), on Android <strong>and</strong> iPhone, whatever version they have. Someone already up to date who taps it just sees "You have the latest version of the app." So set the version first, check "In use", and send the push only when the new version is live on both platforms or the message says which one.</div>
 <h3 id="admin-system">System lists</h3>
 <ul>
   <li><strong>Delete Account Reasons:</strong> the choices for a customer deleting their own account, in order, with an optional "Other". The server supports self-deletion (the customer retypes their email; blocked while any order is unfinished), but the customer app has no delete button yet; customers can delete their account on the website's profile page.</li>
@@ -1225,7 +1474,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <h3 id="routing-admin-move">Admin assigns or moves an order</h3>
 <ul>
   <li>Possible until the driver sets off to collect, while the invoice is not final and the order is not completed, cancelled or refunded.</li>
-  <li>Admin can choose any active shop in the order's zone, even one that is closed, full, on hold or excluded (an excluded shop asks "Assign anyway?" first).</li>
+  <li>Admin can choose any active shop in the order's zone that <strong>offers every service on the order</strong>, even one that is closed, full, on hold or excluded (an excluded shop asks "Assign anyway?" first). A shop missing a service cannot be picked and the server refuses it too: "<em>Shop</em> doesn't offer Eco Dry Clean. Choose a shop that offers every service on this order." This is the same rule shops are offered orders by.</li>
   <li>The order goes straight to "Awaiting Collection" at the new shop; it does not have to accept. The new shop's auto-assign rules give the collection to a driver, and any delivery driver chosen by the old shop is cleared.</li>
   <li>Notifications: the new shop's app shows "Order assigned to your shop by admin"; other shops still holding the offer see "This order was assigned by admin to another shop"; the old shop gets "Order #X was reassigned to another shop by admin."; the customer gets "Shop updated — Your order #X has been assigned to a new laundry shop." (or "Shop assigned" the first time).</li>
   <li>Earlier declines on that order are cleared.</li>
@@ -1451,31 +1700,31 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <h3>The four building blocks</h3>
 <div class="cols">
   <div class="card"><h4>Promotion</h4><p>The offer: what the customer gets, where, for whom, when, and whether it is automatic or needs a code.</p></div>
-  <div class="card"><h4>Campaign</h4><p>A folder with a budget for several promotions (for example "Autumn 2026, £500"). When the budget is used up, its promotions stop.</p></div>
-  <div class="card"><h4>Coupon code</h4><p>Unlocks a "Coupon Code Required" promotion. One code per booking. Codes are unique across the whole system. Code checks are limited to 10 tries in 10 minutes on the code-check service, but the checkout's "apply coupon" step has no limit yet.</p></div>
+  <div class="card"><h4>Campaign</h4><p>A folder with a budget for several promotions (for example "Autumn 2026, £500"). Its promotions run only while it is Active and inside its dates, and stop for new orders when the budget cannot cover one more order. Orders already booked keep their offer. A single promotion can have its own Budget instead.</p></div>
+  <div class="card"><h4>Coupon code</h4><p>Unlocks a "Coupon Code Required" promotion. One code per booking. A code belongs to one promotion at a time; when that promotion is archived, its codes are freed for new promotions (a paused promotion keeps its codes). Codes are 3–30 letters, numbers, - or _. Code checks are limited to 10 tries in 10 minutes on the code-check service, but the checkout's "apply coupon" step has no limit yet.</p></div>
   <div class="card"><h4>Banner</h4><p>Home screen advert. A banner linked to a promotion shows the offer text and hides itself when the promotion stops.</p></div>
 </div>
 
 <h3>How a promotion reaches the bill</h3>
 <ol class="journey">
-  <li><div><h4>Published</h4><p>Admin creates it as a draft and publishes it. It becomes Active (or Scheduled until its start date). Dates and times are UK time.</p></div></li>
+  <li><div><h4>Published</h4><p>Admin creates it as a draft and publishes it. It becomes Live (or Scheduled until its start date and time). Dates and times are UK time, 24-hour.</p></div></li>
   <li><div><h4>Seen</h4><p>Automatic public offers appear under "Offers for you" on the home screen and "Offers on this order" at checkout. Code offers are never listed; the customer must know the code.</p></div></li>
-  <li><div><h4>Held at booking</h4><p>Checked when the customer books: zone, day and time, first order, order count, customer type, payment method, limits, campaign budget and the code. Every promotion that passes is held on the order. "Pay now" does not change.</p></div></li>
-  <li><div><h4>Priced on the invoice</h4><p>When the shop prices the items: minimum spend, items, caps and stacking are applied. The customer's history and the clock are taken from booking time, so an offer that ended after booking is still honoured. One that admin paused is dropped.</p></div></li>
-  <li><div><h4>Locked when paid</h4><p>Paid orders keep their discount for good; later invoice edits never change it. Uses and campaign budget are counted now. Holds that gave nothing are released and do not count.</p></div></li>
+  <li><div><h4>Held at booking</h4><p>Checked when the customer books: zone, day and time, first order, order count, customer type, payment method, limits, campaign budget and the code. Every promotion that passes is held on the order, and an estimate (the offer on a minimum-size order) is set aside in its budget. "Only if the order includes…" offers are checked later, on the invoice, when the items are known. "Pay now" does not change.</p></div></li>
+  <li><div><h4>Priced on the invoice</h4><p>When the shop prices the items: minimum spend, items, caps and stacking are applied. The customer's history and the clock are taken from booking time, so an offer is honoured in full even if, after booking, it ended, was paused or archived, or its campaign was stopped or ran out of budget. Those changes stop new orders only.</p></div></li>
+  <li><div><h4>Locked when paid</h4><p>Paid orders keep their discount for good; later invoice edits never change it. Uses and budget are counted now. A hold that gave nothing is released and does not count, except when the offer was cut only because the order was already paid at booking: then it counts, and the part that could not come off goes to the customer's credit when the order is completed.</p></div></li>
 </ol>
 
 <h3>The rules that decide the amount</h3>
 <ul>
-  <li><strong>Never more than is still to pay.</strong> A discount cannot exceed what is left after "Pay now". Nothing paid at booking is refunded. See the bill example in <a href="#money">Money</a>.</li>
+  <li><strong>Never more than is still to pay.</strong> A discount cannot exceed what is left after "Pay now". Nothing paid at booking is refunded. Instead, the part of the offer that could not come off goes to the customer's credit when the order is completed (push "Discount added to your credit"), and the bill says so: "The other £20.00 goes to your credit when the order is completed." See the bill example in <a href="#money">Money</a>.</li>
   <li><strong>A discount on an item can never exceed the item's price.</strong> "£50 off each item" on a £20 item takes £20 off.</li>
   <li><strong>Cap:</strong> a percentage offer can have a "Max Discount Cap". 20% up to £10: a £30 basket saves £6, an £80 basket saves £10. Customers see "20% OFF (up to £10.00)".</li>
   <li><strong>"£ off each item" is per piece, not per order.</strong> £30 off each item on £2.95 shirts makes every shirt free. To give a fixed amount in total (for example £30 off Dry Clean and Wash &amp; Iron altogether), also set Max Discount Cap to £30. The wizard shows the cap for item, category and service discounts in £ too, and says "off every single item … at most £30.00 in total".</li>
-  <li><strong>Minimum / maximum spend and minimum items depend on the type.</strong> Item, Category and Service Discounts count only the items they target: a Wash &amp; Iron + Dry Clean offer with "£40 – £100" looks at those two services only, so adding Alteration or Wash items does not push it over £100. Basket-wide offers (Basket Discount, % off the order, First Order and so on) count the whole laundry, Alteration included. The wizard hints and the summary ("On selected items of £40.00 or more, up to £100.00") say which applies.</li>
-  <li><strong>Alteration and other services</strong> are discounted only by offers that cover them: a Service Discount on Wash &amp; Iron + Dry Clean never touches Alteration, while a Basket Discount covers the whole laundry, Alteration included.</li>
+  <li><strong>Minimum / maximum spend and minimum items depend on the type.</strong> Item, Category and Service Discounts count only the items they target: a Wash &amp; Iron + Dry Clean offer with "£40 – £100" looks at those two services only, so adding Alteration or Wash items does not push it over £100. Whole-order offers (Whole Order Discount, First Order and so on) count the whole laundry, Alteration included. The wizard hints and the summary ("On selected items of £40.00 or more, up to £100.00") say which applies.</li>
+  <li><strong>Alteration and other services</strong> are discounted only by offers that cover them: a Service Discount on Wash &amp; Iron + Dry Clean never touches Alteration, while a Whole Order Discount covers the whole laundry, Alteration included.</li>
   <li><strong>"First order only" in Audience</strong> means each customer can get the offer once, on their first order (no earlier order that was not cancelled), whatever "Uses per Customer", "per Day" or "per Week" say. The wizard summary shows "First order only · Once per customer (their first order)" and warns on the Limits step.</li>
   <li><strong>Service fee is never discounted.</strong> Delivery is free today, so Free Delivery and Delivery Discount offers save £0 for now.</li>
-  <li><strong>Stacking:</strong> one delivery offer; item offers in priority order; then one basket offer on what is left, unless all basket offers are marked "Stackable"; one cashback. Higher priority wins; equal priority goes to the older promotion. Offers in the same "Stack Group" never combine.</li>
+  <li><strong>Stacking:</strong> one delivery offer; item offers in priority order; then one basket offer on what is left, unless all basket offers are marked "Stackable"; one cashback. An offer that does not combine (Stackable off, the default) is used on its own: the customer gets whichever saves more, that offer alone or all the combining offers together, and the others show "A better offer was used on this order". Priority only breaks a tie: higher wins, then the older promotion. Offers in the same "Stack Group" never combine.</li>
   <li><strong>Basket offers cover the whole basket.</strong> A "Basket contains service" condition only decides who gets the offer. To discount only some services, use Service Discount, Category Discount or Item Discount.</li>
   <li><strong>The platform pays for discounts.</strong> The shop's share is on the price before discount.</li>
 </ul>
@@ -1484,52 +1733,63 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <div class="tbl"><table>
   <thead><tr><th>Type</th><th>What the customer gets</th><th>Good for</th></tr></thead>
   <tbody>
-    <tr><td>Basket Discount</td><td>% or £ off the whole laundry</td><td>"10% off this week"</td></tr>
+    <tr><td>Whole Order Discount</td><td>% or £ off the whole laundry (all services and add-ons, never the service fee). Was called Basket Discount.</td><td>"10% off this week"</td></tr>
     <tr><td>Item / Category / Service Discount</td><td>% or £ off chosen items, categories or services only (£ is per item)</td><td>"Duvets 20% off", "10% off Dry Clean"</td></tr>
-    <tr><td>Bulk Price</td><td>A set price for a number of pieces of the chosen items. Every full group costs the deal price; extra pieces pay the normal price. Example with a £2.90 shirt and "10 for £25": 10 shirts = £25, 12 shirts = £25 + 2 × £2.90 = £30.80, 20 shirts = £50, 9 shirts = £26.10 (no deal).</td><td>"10 shirts for £25"</td></tr>
+    <tr><td>Bulk Price</td><td>A set price for a number of pieces of chosen items. One promotion can hold up to 20 deals, for example 10 T-shirts for £30 and 5 Trousers for £25. Each deal names its service(s) and items; an item can be in only one deal, and a piece counts only when it is cleaned in that deal's service. Every full group costs the deal price; extra pieces pay the normal price. Example with a £2.90 shirt and "10 for £25": 10 shirts = £25, 12 shirts = £25 + 2 × £2.90 = £30.80, 20 shirts = £50, 9 shirts = £26.10 (no deal).</td><td>"10 shirts for £25"</td></tr>
     <tr><td>First Order Discount</td><td>% off a customer's very first order (any earlier order that was not cancelled counts). Used once per customer.</td><td>Welcome offer</td></tr>
     <tr><td>First X Orders Discount</td><td>% off each of a customer's first N orders</td><td>Building a habit</td></tr>
-    <tr><td>Fixed Price Offer</td><td>The qualifying basket for a set price</td><td>Bundles</td></tr>
-    <tr><td>Free Delivery / Delivery Discount</td><td>Off the delivery fee (saves £0 today)</td><td>Future use</td></tr>
+    <tr><td>Fixed Price Offer</td><td>The laundry for one set price, only for baskets up to a limit admin must set ("Only for baskets up to", above the price). Larger baskets get no offer.</td><td>Bundles</td></tr>
+    <tr><td>Free Delivery / Delivery Discount</td><td>Off the delivery fee (saves £0 today). Not offered for new promotions while delivery is free; older ones still show.</td><td>Future use</td></tr>
     <tr><td>Cashback</td><td>% or £ back as credit after delivery; this bill stays the same</td><td>Bringing customers back</td></tr>
   </tbody>
 </table></div>
 
 <h3>Cashback and customer credit</h3>
 <ul>
-  <li>Cashback is added to the customer's credit once the order is paid and delivered. The customer gets a "Cashback added" notification.</li>
+  <li>Cashback is added to the customer's credit once the order is paid and delivered. The same happens to the part of a discount that could not come off because the order was already paid at booking ("Discount added to your credit"). The customer gets a "Cashback added" notification.</li>
   <li>Credit is used automatically on the next invoice, after promotions, never more than is left to pay. Credit bigger than the bill leaves the rest in the balance.</li>
-  <li>Credit expires 365 days after it was earned; the oldest is used first. It is never paid out as cash.</li>
+  <li>Credit expires 365 days after it was earned; the oldest is used first. It is never paid out as cash. Credit is kept per currency: it only pays orders in the currency it was earned in.</li>
   <li>Admin can add or remove credit (up to £1,000 at a time, with a reason) from the customer's Credit tab.</li>
   <li>Cancelled order: credit used on it goes back. Full refund: unspent cashback from it is taken back, credit spent on it is returned. Partial refund: credit does not change.</li>
 </ul>
 
-<h3>Campaign budgets</h3>
+<h3>Budgets and campaigns</h3>
 <ul>
-  <li>The budget counts discounts and cashback on paid orders. When it reaches 100% the campaign's promotions stop ("This offer is no longer available"). A refund gives the budget back.</li>
-  <li>The last order before the limit can take the budget slightly over, because spend is counted when orders are paid.</li>
-  <li>Pausing or completing a campaign stops all its promotions. A draft campaign does not stop them.</li>
-  <li>The budget is checked again when the invoice is priced. An offer held at booking is dropped if the budget ran out in between.</li>
+  <li>A budget sits either on one promotion (its own <strong>Budget</strong>, set in Create promotion or on the Limits step) or on a <strong>campaign</strong> shared by several promotions. A promotion has one or the other, never both.</li>
+  <li>The budget counts discounts and cashback on paid orders, plus what unpaid orders hold: their real discount once the invoice is priced, and until then an estimate (the offer on a minimum-size order). A campaign shows Budget, Spent (paid), Held (unpaid) and Left.</li>
+  <li>A new order gets the offer only if the budget still has room for its estimate; otherwise the customer sees "This offer is no longer available". Orders already booked always get their full offer, so the budget can finish a little over. A refund gives the budget back.</li>
+  <li>Only an <strong>Active</strong> campaign runs its promotions, and only from its start date to its end date (both days included). Draft, Paused, Completed and Archived stop them for new orders. A new campaign starts as Draft, so its promotions do not run until it is set to Active.</li>
+  <li>Stopping a campaign (pausing, completing or archiving it, its end date passing, its budget running out) never takes the discount away from orders already booked.</li>
+  <li>The day after its end date a campaign becomes Completed by itself. A campaign whose end date has passed cannot be set to Active until the end date is changed.</li>
+  <li>A budget needs a currency, chosen by admin. Every promotion in that campaign must be in the same currency.</li>
 </ul>
 
 <h3>What customers are told about codes</h3>
 <div class="tbl"><table>
   <thead><tr><th>Case</th><th>Message</th></tr></thead>
   <tbody>
-    <tr><td>Valid code</td><td>Offer text + "Discount applies on your invoice after inspection". Pay now stays the same.</td></tr>
+    <tr><td>Valid code</td><td>Offer text + "Promo saved. Your discount applies when the invoice is ready after inspection — Pay Now is unchanged." A cashback code says "…Your cashback is added to your credit after delivery…". Pay now stays the same.</td></tr>
     <tr><td>Unknown code</td><td>"Coupon code is invalid or inactive"</td></tr>
     <tr><td>Offer ended, not started or paused, or outside its days and times</td><td>"…not available" / "Not available at this time"</td></tr>
     <tr><td>Wrong area</td><td>"…not valid in your area"</td></tr>
     <tr><td>Already used</td><td>"You have already used this offer"</td></tr>
-    <tr><td>All uses gone</td><td>"This offer has been fully redeemed"</td></tr>
+    <tr><td>All uses gone</td><td>"This offer has been fully redeemed"; when only that code's own Max uses is reached: "Coupon "SAVE10" has been fully redeemed"</td></tr>
     <tr><td>Campaign budget used up</td><td>"This offer is no longer available"</td></tr>
     <tr><td>First-order code, returning customer</td><td>"Only for your first order"</td></tr>
     <tr><td>Card-only code on a cash booking</td><td>"This offer is only for card payments."</td></tr>
     <tr><td>Below minimum spend (on the invoice)</td><td>"Spend £3.00 more to use this offer" (item, category and service offers: "Spend £3.00 more on the items in this offer to use this offer")</td></tr>
     <tr><td>Above maximum spend</td><td>"Order above £100.00 is not eligible" (item, category and service offers: "Items in this offer above £100.00 are not eligible")</td></tr>
     <tr><td>Bulk Price, not enough pieces (on the invoice)</td><td>"Add 3 more items from this offer to get 10 for £25.00"</td></tr>
+    <tr><td>Campaign not active, not started or ended</td><td>"Coupon "SAVE10": this offer is not available right now" / "…has not started yet" / "…has ended"</td></tr>
+    <tr><td>Code typed with a space or symbol</td><td>"Coupon code is invalid or inactive". Small letters are fine; spaces are not removed for the customer.</td></tr>
+    <tr><td>"Only if the order includes…" item missing (on the invoice)</td><td>"Not applied: no Duvet in this order."</td></tr>
+    <tr><td>Offer already covered by "Pay now" (on the invoice)</td><td>"Already covered by the amount paid at booking. The offer is added as credit when the order is completed."</td></tr>
+    <tr><td>Another offer saved more (on the invoice)</td><td>"A better offer was used on this order"</td></tr>
+    <tr><td>Nothing left for the offer to discount (on the invoice)</td><td>"This offer doesn't apply to the items left on this order"</td></tr>
   </tbody>
 </table></div>
+<h3>When a held offer gives nothing</h3>
+<p>Once the shop prices the invoice, an offer that took nothing off shows <span class="chip">Not applied</span> with its reason (from the table above) in the customer app's order, the shop app's Promotions card ("Not applied: …") and admin's Promotions card on the order. Offers that need certain items say so up front, for example "10% OFF when your order includes Duvet", and minimums read "on laundry over £20.00" (the service fee does not count).</p>
 </section>
 
 <section id="recurring" data-title="Repeat (recurring) orders">
@@ -1537,7 +1797,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <ul>
   <li>At checkout the customer picks Just once, Weekly (every 7 days), Every two weeks (14) or Every four weeks (28).</li>
   <li>The plan starts only after the first booking succeeds (a declined card leaves no plan).</li>
-  <li>The next order is created by itself one interval after the previous order was placed: same addresses, slot times, services (priced from today's catalogue), preferences, payment method, instructions and driver tip. If that date has already passed, it moves forward to the next free interval.</li>
+  <li>The next order is created by itself one interval after the previous order was placed: same addresses, slot times, services (priced from today's catalogue), preferences, payment method and instructions, and the <strong>series tip</strong> (see "Tip on each order" below). If that date has already passed, it moves forward to the next free interval.</li>
   <li>It is offered to shops like any new order (preferred shop first). The customer gets "Next order booked — Your Weekly order is booked for pickup Wed 14 Oct at 10:00. You can change or skip it in your orders."</li>
   <li>The customer can pause, resume or turn off the plan in the app. Admin can do the same and is the only one who can change the frequency. Cancelling one order does not stop the plan; the app says so.</li>
   <li>After 3 failed attempts in a row (Runtime checks, 1–10) the plan pauses itself. After a failure the next try is a full interval later, so 3 failures can mean 3 missed cycles. A blocked customer or a missing source order pauses the plan at once.</li>
@@ -1551,14 +1811,51 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td><span class="chip stop">Off</span></td><td>Stopped for good; a new recurring order starts a new plan. (If admin later changes the frequency on an order from that plan, the old plan comes back.)</td><td>—</td><td>—</td></tr>
   </tbody>
 </table></div>
+
+<h3>Tip on each order</h3>
+<p>Every repeat plan has one tip that each new order of the series carries. The customer (in the app) or admin can change it or remove it at any time.</p>
+<ul>
+  <li><strong>Until someone changes it,</strong> each new order copies the tip given at booking on the order before it. A tip added after delivery ("Add extra tip") is never copied.</li>
+  <li><strong>Amount:</strong> from 0 to 100 in the zone's currency (for example £0–£100), at most 2 decimals. 0 means no tip ("Remove tip").</li>
+  <li><strong>Which orders change:</strong> every order the plan creates from now on, and the plan's next order if it is not yet paid or invoiced. A card order counts as paid once the driver taps "I'm on the way" to collect. If the next order is already paid or invoiced, the customer or admin is told "The next order is already paid or invoiced, so it starts from the order after." The order that started the plan and orders already finished never change.</li>
+  <li>Changing the tip updates that order's tip, its "Pay now" tip and its total straight away. The shop is not notified.</li>
+  <li>The tip can be changed on an active or paused plan, not on a plan that is turned off.</li>
+  <li>All tips go to the shop.</li>
+</ul>
+<div class="tbl"><table>
+  <thead><tr><th>Where</th><th>What it looks like</th></tr></thead>
+  <tbody>
+    <tr><td>Customer app: the order's recurring card and Profile → Recurring service</td><td>"Tip on each order: £2.00" (or "No tip") with "Change tip" / "Add tip" and "Remove tip". The sheet offers No tip, £1, £2, £3, £5 or "Other amount", then "Save tip". It says: "Goes to your laundry shop with every recurring order. Your next order is updated if it has not been paid yet."</td></tr>
+    <tr><td>Admin: order page Recurring card, customer page Recurring tab, series page</td><td>"Tip on each order: £2.00 · set by customer" (or "set by admin") with "Change tip" and "Remove tip". Note under it: "Applies to the next order (if not paid or invoiced yet) and every order after it." Hidden when the plan is off.</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Where a series started, and every order in it</h3>
+<ul>
+  <li><strong>Started from:</strong> the order that started the plan, with when it was placed and its first pickup window.</li>
+  <li><strong>Services each time:</strong> the services the series picks up (those on its latest order).</li>
+  <li><strong>Every order of the series</strong>, oldest first, with its pickup and delivery windows, services and status. The start order is marked "Start"; the order being viewed is marked "This order".</li>
+</ul>
+<div class="tbl"><table>
+  <thead><tr><th>Where</th><th>What it shows</th></tr></thead>
+  <tbody>
+    <tr><td>Customer app: order details</td><td>"All orders in this recurring service" opens the "Recurring orders" screen: STARTED FROM (order number, placed, first pickup), how often, "Services each time" and ORDERS (N). Tapping an order opens it.</td></tr>
+    <tr><td>Customer app: Profile → Recurring service</td><td>Each plan shows "Services: …", "Started from #… · date, time" and "All orders".</td></tr>
+    <tr><td>Admin: order page, Recurring card</td><td>A highlighted "STARTED FROM" box ("THIS ORDER STARTED THE SERIES" on the start order) whose order number opens the series page, "Services each time", the tip, and "Orders in this series (N)" with "Open series page →". Below it the plan, status, next run and Pause / Resume / Turn off as before.</td></tr>
+    <tr><td>Admin: customer page, Recurring tab</td><td>Each plan shows the "Started from" order (opens the series page), "Services each time" and the tip. "Latest order" opens the plan's newest order.</td></tr>
+    <tr><td>Admin: Recurring series page</td><td>Opened from any order of the series. Shows how often and how many orders so far, STARTED FROM (opens that order), CUSTOMER, PLAN (Active, Paused or Off, next run), SERVICES EACH TIME, the tip, and a table of every order: Order (tags "Start", "Auto-created"), Placed, Pickup, Delivery, Services, Status. Anyone who can open order details can open it.</td></tr>
+  </tbody>
+</table></div>
 </section>
 
 <section id="printing" data-title="Garment tags and receipts">
 <h2>Garment tags and receipts</h2>
 <ul>
   <li>Each shop has a Star receipt printer (SP742 or SP700) on its Wi-Fi. The shop app prints straight to it; the phone or tablet must be on the same Wi-Fi.</li>
-  <li><strong>One tag per piece:</strong> quantity × pieces per item (a 2-piece suit gives 2 tags each). Each tag shows the order date, order number and customer, the service and item with price, the date in, add-ons, "Piece 16/17" and a barcode.</li>
-  <li><strong>Receipt:</strong> shop name, PAID or BALANCE DUE, order and slot details, every item and add-on, subtotal, minimum top-up, service fee, tip, discount, total, what was paid, and the balance.</li>
+<li><strong>Portable printer:</strong> a driver can also pair a portable Bluetooth Star printer (SM-T300i) in Me → "Portable Printer (Bluetooth)" (Bluetooth check, pairing help, paper size, test print). It has a tear bar instead of a cutter.</li>
+<li><strong>Bag tags at collection:</strong> one tag per bag with "JUST DRY CLEANS", the order number and "BAG 1/3" in large white-on-black print, the date, and the customer's name and address. They print on the portable printer if one is set up, otherwise the shop printer, otherwise the phone's print dialog. On the portable printer they print one per tap ("Print tag 1/3" … "Done"); one tag can be reprinted.</li>
+  <li><strong>One garment tag per piece:</strong> quantity × pieces per item (a 2-piece suit gives 2 tags each). Each tag shows the order number and ready day in large print, the customer's name, the garment, each add-on on its own line, and on the last line the piece number ("1 of 2") and the date in. No price, phone number or barcode. "Test tags (3 samples)" in Printer Settings checks the spacing.</li>
+  <li><strong>Receipt:</strong> the Just Dry Cleans logo (not the shop name), PAID or BALANCE DUE, invoice number, customer, "Total Items", pickup and delivery slots, every item and add-on, services subtotal, minimum top-up, service fee, tip, total before and after discount, payments received, and the balance; it ends "Thank you for choosing Just Dry Cleans". The customer's phone and email are not printed. "Print Receipt" asks where to print: the shop printer or the portable printer.</li>
   <li>The printer is set once per shop (by the owner or a manager, or by admin on the shop's Settings tab) and every device of the shop picks it up.</li>
   <li>Admin can send "Print tags (shop)" from an order page and a test print from the shop page; the shop app prints it and admin sees "Printed on the shop's Star printer" or the reason it failed.</li>
 </ul>
@@ -1573,16 +1870,10 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <div class="tbl"><table>
   <thead><tr><th>Feature</th><th>What is planned</th><th>Today</th></tr></thead>
   <tbody>
-    <tr><td><span class="chip warn">Pending</span><br>1. Order-based revenue distribution</td><td>Split of the amount after discount by the customer's order number:
-      <ul>
-        <li>1st order: 100% to Admin.</li>
-        <li>2nd order: 50% to Admin and 50% to Agent.</li>
-        <li>3rd order: 100% to Shop.</li>
-        <li>4th order onwards: normal commission rates.</li>
-      </ul></td><td>Every order uses the zone's normal shop share (see <a href="#money">Who earns what</a>).</td></tr>
+    <tr><td><span class="chip ok">Built</span><br>1. Order-based revenue distribution</td><td>Split of the amount after discount: 1st order 100% Admin, 2nd 50% Admin and 50% Agent, 3rd 100% Shop, 4th onwards normal commission.</td><td>Built as the <strong>new-shop revenue ramp</strong> (Policies → Runtime checks, off by default): it counts a <strong>new shop's</strong> first three orders, not each customer's first three. See <a href="#admin-ramp">New-shop revenue ramp</a>.</td></tr>
     <tr><td><span class="chip ok">Built</span><br>2. Quantity-based pricing / bulk discount</td><td>A lower price when more of the same item is ordered. Example: 1 shirt = £2.90, 10 shirts = £25 instead of £29.</td><td>Built as the <strong>Bulk Price</strong> promotion type (Admin → Promotions). Catalogue prices stay per item; the deal comes off the invoice like any other promotion. See <a href="#promotions">Promotions</a>.</td></tr>
     <tr><td><span class="chip warn">Pending</span><br>3. Itemization</td><td>Listed as pending; scope to be confirmed.</td><td>The customer chooses services and the number of bags and items; the shop counts and prices each item on the invoice.</td></tr>
-    <tr><td><span class="chip warn">Pending</span><br>4. On-hold functionality</td><td>Listed as pending; scope to be confirmed.</td><td>The current on-hold flow is described in <a href="#shop-hold">When an item has a problem</a> and in the customer app section.</td></tr>
+    <tr><td><span class="chip warn">Pending</span><br>4. On-hold functionality</td><td>Listed as pending; scope to be confirmed.</td><td>Much of it is built: a risk and note per item, customer email and push, clean-or-return answers with a reason, answering several items at once, automatic and manual reminders, and the admin On-hold items card. See <a href="#shop-hold">When an item has a problem</a>. Whether this covers the planned scope is still to be confirmed.</td></tr>
     <tr><td><span class="chip warn">Pending</span><br>5. Referral code</td><td>Customers invite friends with a referral code.</td><td>"Invite Friends" in the customer app is a placeholder (fixed code, dollar wording, share button not finished).</td></tr>
   </tbody>
 </table></div>
@@ -1592,10 +1883,9 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <thead><tr><th>Where</th><th>Issue</th><th>Effect</th></tr></thead>
   <tbody>
     <tr><td><span class="chip stop">Security</span> Sign-up and password reset</td><td>A built-in testing shortcut for verification codes still works on the live system, for customers, shops and drivers.</td><td>Someone could verify or reset an account that is not theirs. Limit the shortcut to test systems before launch.</td></tr>
-    <tr><td><span class="chip stop">Security</span> Codes</td><td>Verification codes are 4 digits with no limit on wrong tries or resends.</td><td>Easier to guess. Add attempt limits.</td></tr>
+    <tr><td><span class="chip ok">Fixed</span> Codes</td><td>Verification codes are still 4 digits, but now limited: 5 wrong tries per code, at most 5 new codes an hour and 10 a day per account, a growing wait (15 minutes up to 24 hours) after repeated wrong guesses, and limits per device address. A sign-up code only works for sign-up and a reset code only for password reset. The shop app says how many tries are left.</td><td>Guessing a code is no longer practical. Someone who knows an account's email can still use up its codes and delay that person's password reset for a while.</td></tr>
     <tr><td>Shop "cancel order" function (server)</td><td>An old shop cancel function marks the order "Out for Delivery" instead of Cancelled, does not check that the order belongs to that shop, and refunds nothing. The shop app does not use it.</td><td>Remove it or make it a real cancel.</td></tr>
-    <tr><td>Shop app</td><td>A "Start demo tracking" test button shows on real orders. It moves a pretend driver on the customer's map.</td><td>Customers can see a fake driver position. Hide it outside testing.</td></tr>
-    <tr><td>Shop app, delivery screen</td><td>Fixed sample text on every order: "Entrance / Staircase: 2" and "Name / Number on door: Marco".</td><td>Drivers see wrong door details.</td></tr>
+    <tr><td>Admin → Runtime checks → Bypass geofence</td><td>On the live system, "Start demo tracking" (a pretend driver on the customer's live map) is hidden unless this testing switch is on. The same switch also turns off every driver distance check.</td><td>While it is on, any driver can show real customers a fake position and mark arrivals or failed attempts from anywhere. Turn it on only briefly for a test, then off again.</td></tr>
     <tr><td>Customer app</td><td>No "Delete account" option in the app (customers can only delete on the website's profile page).</td><td>Apple requires account deletion inside the app; the App Store can reject the app.</td></tr>
     <tr><td>Admin → Shop → Settings</td><td>Status, WhatsApp, opening hours, the "Finance &amp; commission" fields (commission, payout schedule, minimum order, cancellation fee) and six switches (Shop visible, Accepting orders, Featured, Same-day, Email notifications, SMS alerts) look editable but are not saved. "Default lead time" and "Max active orders" are saved but not used anywhere.</td><td>Admin thinks a setting changed when it did not.</td></tr>
     <tr><td>Customer app, Manage Order</td><td>The button also shows after delivery, Out for Delivery and on refunded orders. The server still blocks what is not allowed.</td><td>Confusing; customers try actions that then fail.</td></tr>
@@ -1612,8 +1902,10 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <h3>Waiting for the next release</h3>
 <ul>
   <li><span class="chip warn">Next release</span> The same bill in all three apps (total before and after discount, paid at booking, left to pay, and why a discount was smaller than the offer). The customer and shop apps need a new store version.</li>
-  <li><span class="chip warn">Next release</span> Explanations under the zone-override fields, and the warning for basket offers that use "Basket contains…".</li>
   <li><span class="chip warn">New app version needed</span> The printer fixes (no more "true/false" on tags, correct £ and # signs) and the newest slot-capacity banner are in the shop app code; shops see them after updating the app.</li>
+  <li><span class="chip warn">Not tested</span> The iPhone parts of the calendar work (customer "Add to calendar" writing the event itself, the shop app's phone calendar and its background updates) have not been tried on a real iPhone yet.</li>
+  <li><span class="chip warn">New app version needed</span> On Android, the customer app writes calendar events itself only from version 5.0.9 (build 15); 5.0.7 and 5.0.8 always open the calendar app's own screen. The shop app's "Keep my jobs in this phone's calendar" works on Android only from 5.0.12 (build 37): 5.0.10 and 5.0.11 made a new "… jobs" calendar on every update (up to six seen). 5.0.12 deletes the extra copies on its next update.</li>
+  <li><span class="chip warn">New app version needed</span> Recurring tip (customer app 5.0.5 and later), the series screen and answering several on-hold items with reasons (customer app 5.0.6 and later), and "Remind customer", return reasons and the new after-accept sheet (shop app 5.0.9 and later). Older customer app versions can still return an item without a reason; older shop app versions see the reason only inside the item's text.</li>
 </ul>
 <h3>Customer app</h3>
 <ul>
@@ -1631,22 +1923,28 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>The booking tip has no upper limit (the extra tip is capped at £200).</li>
   <li>"How charges work?" says the minimum and service fee are paid at booking even for cash orders, and leaves out the tip.</li>
   <li>Switching to an address in another zone silently drops services that zone does not offer; the Services tab shows prices without a zone.</li>
-  <li>On-hold answers are worded Yes/No where "Yes" means remove the item, which is easy to misread.</li>
   <li>Rescheduling sends the wrong time zone in one place (to be fixed by the developers).</li>
   <li>Repeat orders: the checkout text says the next order is made "after this order is completed"; it is actually made one interval after the order was placed. Customers cannot change the frequency themselves.</li>
+  <li>The calendar update email still tells customers who added the order from the app to "tap Add to calendar on the order again"; with app 5.0.9 or later events the app wrote move by themselves.</li>
+  <li><strong>WhatsApp on/off for customers:</strong> the server and the admin card support a customer turning WhatsApp updates off, but the customer app has no such setting yet. So today every customer gets them once admin switches WhatsApp on.</li>
+  <li>Customers must type a code without spaces: the checkout keeps a space typed inside a code and refuses it as invalid.</li>
 </ul>
 <h3>Shop app</h3>
 <ul>
   <li><strong>Need Help</strong> closes without sending the message.</li>
   <li><strong>Bank Details</strong> save shows "Work in progress" (payouts go through Stripe instead).</li>
-  <li><strong>Language</strong> does nothing; tapping a notification opens nothing.</li>
+  <li><strong>Language</strong> does nothing; tapping a notification opens nothing (only the app update notice does: it shows the update prompt).</li>
   <li>Photo proof for unattended collection or drop-off exists but cannot be opened yet. The same for a driver reschedule screen.</li>
-  <li>A screen for ticking each staff member's permissions exists but nothing opens it; staff get a role (Manager or Driver) instead.</li>
   <li>Service sub-categories cannot be reached and say "Work in progress".</li>
   <li>The "⋮" menus on the performance dashboard do nothing.</li>
   <li>Deactivating a staff member does not send their open jobs back to the owner, and they are told "You are blocked from admin".</li>
   <li>The owner cannot reset a staff member's password in the app.</li>
   <li>The shop cannot call the customer from the app while invoicing or during an on-hold question.</li>
+  <li>Google Calendar refreshes a subscribed link slowly (often several hours, sometimes about a day), so a changed or new job can show late there. The phone calendar switch is faster.</li>
+  <li>Shop calendar links keep working after an owner deactivates a staff member; only deleting the account, or the person tapping "Make a new link", stops them. A deactivated driver's link still shows the jobs still assigned to them, and a deactivated manager's the whole shop.</li>
+  <li>On Android phones that limit background activity, the shop's phone calendar only updates when the app is opened, until background activity is allowed in the app's battery settings.</li>
+  <li><strong>Rejected shops:</strong> the rejection email asks the shop to update its details in the shop app and reply, but a rejected (or pending) shop cannot sign in. In practice it can only reply to the email; admin then uses "Move back to review".</li>
+  <li><strong>Approval is silent:</strong> approving a shop sends no email or push, although the "Account Under Review" screen says "You will be notified once your account has been approved".</li>
 </ul>
 <h3>Admin panel and money</h3>
 <ul>
@@ -1662,8 +1960,6 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>After-hours orders: the expiry can only roll over one day, and orders older than 24 hours never show in New lists.</li>
   <li>The "no agent offers all selected services" alert is also sent when the real reason is declines, holds or exclusions.</li>
   <li>The checkout's apply-coupon step has no limit on tries.</li>
-  <li>A paused promotion whose end date passes becomes "Expired" and is honoured again on orders still holding it.</li>
-  <li>Resolving an on-hold issue writes a "Cancelled" entry into the order's history even though the order continues.</li>
   <li>A shop with any Refunded order can never be deleted (refunded counts as active).</li>
   <li>Changing the frequency of an order from a turned-off repeat plan brings the old plan back.</li>
   <li>Customer phone rules differ: sign-up accepts 10 digits or 11 starting with 0; My Account accepts exactly 10.</li>
@@ -1674,6 +1970,20 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>Dashboard, Top Shops and Settlement use slightly different revenue definitions.</li>
   <li>Editing a paid order, or refunding after a payout, does not adjust the shop's wallet automatically.</li>
   <li>The reason no preferred shop was offered an order is saved but not shown to admin yet.</li>
+  <li>Only app versions that have the update check show the update prompt: customer app 5.0.5 and later, shop app 5.0.8 and later. Older installs never see it; tapping the update push only opens the app.</li>
+  <li>The "Publish &amp; notify" push cannot be limited to Android or iPhone, or to people on an old version: everyone with the app gets it.</li>
+  <li>On-hold reminders: the WhatsApp part goes out only when WhatsApp messages and the on-hold message are switched on and set up; otherwise the reminder is a push only (it is still recorded and counted).</li>
+  <li>The series tip does not change the order that started the plan, and nobody tells the shop when the tip changes. The series tip is capped at 100; the booking tip still has no upper limit.</li>
+  <li>Admin order page: the postcode, city and country of the customer's address are printed on the Shop receipt; the address card on the order page itself still leaves them out.</li>
+  <li><strong>WhatsApp on the live system:</strong> messages need the Twilio WhatsApp sender and a Meta-approved template for each message. The Runtime checks card shows what is set up; this check could not see the live server.</li>
+  <li>The Registration review's "Phone verified" check actually shows whether the owner entered the sign-up code, which is sent by email.</li>
+  <li><strong>Add Shop:</strong> "Save account" (step 1) already creates the owner account. If admin stops before "Create shop", a pending owner without a shop is left in Onboarding Requests.</li>
+  <li>Shop visit reports cannot be edited or deleted once saved.</li>
+  <li><strong>New-shop ramp:</strong> admin cannot see which shops are on the ramp or how many of their three orders are used, except order by order on the order page.</li>
+  <li><strong>No-show cap wording:</strong> the No Show Policy form still describes the cap as "The maximum number of no-show fees that can be charged", but with "Require Payment After Cap" on (the default) reaching the cap means every later no-show is charged.</li>
+  <li>Campaigns screen wording does not match what happens: the Paused and Archived hints and the archive warning say they stop promotions "including for orders already booked", but booked orders keep their discount. Only new orders are stopped.</li>
+  <li>A promotion's View shows Starts 00:00 and Ends 23:59 even when a start or end time was set (the time is saved and used; only the View is wrong).</li>
+  <li>Admin promotion and campaign screens say "UK time". The server uses each zone's own time zone, so for a zone outside the UK the times are that zone's local time.</li>
 </ul>
 </section>
 
@@ -1683,11 +1993,11 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <details><summary>"I entered a coupon code but it was not applied."</summary><p>Most often the customer set or changed the driver tip after entering the code: changing the tip removes the code without a message. Check the order's Promotions card; if no code is there, it was not saved at booking.</p></details>
 <details><summary>"You promised 20% but I got £10 off."</summary><p>The offer had a cap and said so: "20% OFF (up to £10.00)". 20% of that basket was more than £10, so £10 was taken off.</p></details>
 <details><summary>Adding another service stopped a service offer with a £100 maximum.</summary><p>Service, Category and Item Discounts now measure their minimum and maximum spend on their own items only, so other services (Alteration, Wash) no longer push the order over the maximum. Basket-wide offers still use the whole laundry.</p></details>
-<details><summary>How do I set "10 shirts for £25"?</summary><p>Admin → Promotions → New Promotion → type <strong>Bulk Price</strong>. Pieces in the deal: 10. Price for these pieces: £25. Targets: the shirt item(s). Every full 10 costs £25 and extra shirts pay the normal price. Several chosen items count together (5 folded + 5 on hanger = one group); if their prices differ, the cheapest are grouped first. A group never costs more than its normal price. The customer sees "10 for £25.00 on selected items"; Simulate shows £0 because it has no items, the deal is worked out on the invoice.</p></details>
+<details><summary>How do I set "10 shirts for £25"?</summary><p>Admin → Promotions → <strong>Create promotion</strong> → On what? <strong>Specific items</strong> → <strong>Bulk price</strong>. Choose the service, then the shirt item(s), Pieces 10, For £25. Every full 10 costs £25 and extra shirts pay the normal price. Several chosen items in one deal count together (5 folded + 5 on hanger = one group); if their prices differ, the cheapest are grouped first. A group never costs more than its normal price. "+ Add another deal" adds more deals (for example 5 Trousers for £25) to the same promotion. To test it, use Simulate with items.</p></details>
 <details><summary>"£30 off" on two services took off more than £30.</summary><p>The offer was "£ off each item", which is per piece: every cheap item became free, limited only by what was still to pay. For £30 in total, set Max Discount Cap to £30 (or use 100% with a £30 cap).</p></details>
 <details><summary>"£50 off each item" but the items do not show £0.</summary><p>Each item can only lose its own price, and the whole discount can only take off what was still to pay after "Pay now" (minimum order + service fee + tip). The allowed discount is shared across the items, so each shows a small remaining amount. Together those amounts equal what was paid at booking.</p></details>
 <details><summary>A first-order offer did not apply.</summary><p>The customer already had an earlier order that was not cancelled (any status counts), or the order was placed before the offer was published, or outside its zone, days or times.</p></details>
-<details><summary>A basket offer limited to two services discounted everything.</summary><p>"Basket contains service" only decides who qualifies; Basket Discount always covers the whole basket. Use Service Discount with those two services as the targets.</p></details>
+<details><summary>A basket offer limited to two services discounted everything.</summary><p>"Basket contains service" only decides who qualifies; Whole Order Discount always covers the whole basket. Use Service Discount with those two services as the targets.</p></details>
 <details><summary>A customer gave a shop 1 star. Will their next order still go to that shop?</summary><p>Yes, until admin acts. A bad review only notifies the shop and shows in the Shop Ratings report. To stop it, admin excludes that shop for the customer (Customer → Shops → Exclude). The orders then go to the preferred shop, the next shop in the customer's history, or everyone else in the zone. See <a href="#routing-review">Bad review or bad experience</a>.</p></details>
 <details><summary>Why does the old shop no longer get this customer's orders first?</summary><p>Admin gave the customer a preferred shop. From then on only that shop gets the head-start; the old shop competes with every other shop. See <a href="#routing-move">Moving a customer to another shop</a>.</p></details>
 <details><summary>When is a customer "returning"?</summary><p>For the head-start, after a shop completes 1 order for them in the zone. The "Returning" badge in admin needs 2 completed orders at that shop. See <a href="#routing-returning">When a customer becomes "returning"</a>.</p></details>
@@ -1701,13 +2011,16 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <details><summary>The card balance did not go through.</summary><p>Temporary declines are retried (up to 3 tries); a hard decline such as an expired card goes straight to Orders → Payment failures. Admin can switch the balance to cash, let the order continue to delivery anyway, or keep waiting (which stops the automatic retries). Often the quickest fix is the customer adding a new card in the app: every open order moves to it and is charged again straight away, as long as not all 3 automatic tries are used up.</p></details>
 <details><summary>A customer missed three collections. Do they get their money back?</summary><p>Not automatically. After 3 failed collections the order is cancelled and the "Pay now" amount stays charged (plus any no-show fees). Admin decides whether to refund from the order page.</p></details>
 <details><summary>Why can't the customer cancel any more?</summary><p>Customers can cancel only until the invoice is generated. After that, support can help (for example a refund from the order page).</p></details>
-<details><summary>How do we stop all promotions quickly?</summary><p>Pause the promotion, or pause its campaign. For an emergency stop of every promotion at checkout, the technical team can switch the promotions feature off; bills then go back to the old behaviour.</p></details>
+<details><summary>How do we stop all promotions quickly?</summary><p>Pause the promotion, or pause its campaign. This stops new orders straight away; orders already booked keep their discount. For an emergency stop of every promotion at checkout, the technical team can switch the promotions feature off; bills then go back to the old behaviour.</p></details>
 <details><summary>Can a customer change how often a repeat order comes?</summary><p>Not in the app. They can pause or turn it off; admin changes the frequency by editing the order.</p></details>
 <details><summary>How do we say sorry to one customer?</summary><p>Customer page → Credit tab → Add credit with a reason. It is used on their next invoice.</p></details>
+<details><summary>A promotion in a campaign does not apply to any order.</summary><p>Check the Status column in Promotions: it shows why, for example "Campaign is a draft", "Campaign has not started" or "Campaign budget used up". A new campaign starts as Draft; set it to Active on the Campaigns page.</p></details>
+<details><summary>The discount was smaller than the offer. Where did the rest go?</summary><p>A discount can only take off what is still to pay after "Pay now". The rest goes to the customer's credit when the order is completed, they get "Discount added to your credit", and it is used automatically on their next order.</p></details>
+<details><summary>Can I change a promotion while it is live?</summary><p>Yes for its name, end date and time, budget, total orders and uses per customer: use Edit on the row ("Edit live promotion"). To change the discount, who gets it or what it is on, pause it, edit it, then Publish.</p></details>
 </section>
 
 <footer>
-  <p>Just Dry Cleaners business handbook · October 2026. Written from the live platform and the technical system documentation. Items marked <span class="chip warn">Next release</span> are built and tested but not yet live, or need a new app version.</p>
+  <p>Just Dry Cleaners business handbook · 2 December 2026. Written from the live platform and the technical system documentation. Items marked <span class="chip warn">Next release</span> are built and tested but not yet live, or need a new app version.</p>
 </footer>
 </main>
 <aside class="otp" aria-label="On this page">
