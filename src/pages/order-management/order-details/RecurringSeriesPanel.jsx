@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import ActionLink from "../../../components/shared/ActionLink";
 import { Badge } from "../../../design-system";
 import useToaster from "../../../components/ui/Toaster";
 import {
@@ -55,9 +56,9 @@ export default function RecurringSeriesPanel({ orderId, currencySymbol }) {
             {thisIsStart ? "THIS ORDER STARTED THE SERIES" : "STARTED FROM"}
           </div>
           <div style={{ fontSize: 15, fontWeight: 700 }}>
-            <Link to={`/orders/recurring/${orderId}`} title="Open the recurring series">
+            <ActionLink to={`/orders/recurring/${orderId}`} title="Open the recurring series">
               Order #{start.orderTrackId || start.id}
-            </Link>
+            </ActionLink>
           </div>
           <div style={{ fontSize: 13, color: "var(--ink-2)" }}>
             Placed {start.placedAt ? formatDate(start.placedAt, "DD MMM YYYY, HH:mm") : "—"}

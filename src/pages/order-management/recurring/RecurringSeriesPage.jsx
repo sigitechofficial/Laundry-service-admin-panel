@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { Badge, PageHeader, Table } from "../../../design-system";
 import { Delay } from "../../../components/shared/Loaders";
+import ActionLink from "../../../components/shared/ActionLink";
 import useToaster from "../../../components/ui/Toaster";
 import {
   useGetOrderRecurringSeriesQuery,
@@ -127,7 +128,9 @@ export default function RecurringSeriesPage() {
         >
           <div style={{ ...LABEL, color: "var(--accent)" }}>STARTED FROM</div>
           <div style={{ fontSize: 18, fontWeight: 800 }}>
-            <Link to={`/orders/details/${start.id}`}>Order #{start.orderTrackId || start.id}</Link>
+            <ActionLink to={`/orders/details/${start.id}`} title="Open this order">
+              Order #{start.orderTrackId || start.id}
+            </ActionLink>
           </div>
           <div style={{ fontSize: 14, color: "var(--ink-2)" }}>
             Placed {start.placedAt ? formatDate(start.placedAt, "DD MMM YYYY, HH:mm") : "—"}

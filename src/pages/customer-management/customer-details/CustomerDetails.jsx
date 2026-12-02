@@ -15,6 +15,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useEditCustomerMutation, useGetCustomerByIdQuery, useExcludeCustomerFromShopMutation, useIncludeCustomerForShopMutation, useGetCustomerRecurringPlansQuery, useUpdateCustomerRecurringPlanMutation, useSetCustomerRecurringTipMutation, useGetCustomerRoutingEventsQuery, useAssignCustomerToShopMutation } from "../../../store/services/api";
 import { Delay } from "../../../components/shared/Loaders";
 import LinphoneCallButton from "../../../components/shared/LinphoneCallButton";
+import ActionLink from "../../../components/shared/ActionLink";
 import useToaster from "../../../components/ui/Toaster";
 import { openOrdersNotice } from "../openOrdersNotice";
 import { getApiErrorMessage } from "../../../store/services/apiErrors";
@@ -934,16 +935,12 @@ export default function CustomerDetails() {
                       >
                         <span>
                           <strong>Started from </strong>
-                          <a
-                            href={`/orders/recurring/${plan.startedFrom.id}`}
+                          <ActionLink
+                            to={`/orders/recurring/${plan.startedFrom.id}`}
                             title="Open the recurring series: every order created from it"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              navigate(`/orders/recurring/${plan.startedFrom.id}`);
-                            }}
                           >
                             order #{plan.startedFrom.orderTrackId || plan.startedFrom.id}
-                          </a>
+                          </ActionLink>
                         </span>
                         <span style={{ color: "var(--ink-2)" }}>
                           Placed{" "}
