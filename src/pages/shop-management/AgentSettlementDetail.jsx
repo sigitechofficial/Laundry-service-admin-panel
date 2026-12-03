@@ -30,6 +30,7 @@ import {
   AlreadySubmittedNotice,
   DisabledReason,
   RealMoneyCheck,
+  PayoutDestination,
   SettlementFigures,
 } from "./settlementActionParts";
 import {
@@ -1736,12 +1737,15 @@ export default function AgentSettlementDetail() {
           )}
           {!isCashAction ? (
             stripeReady ? (
-              <RealMoneyCheck
-                id="settle-real-money"
-                checked={action.confirmedReal}
-                disabled={acting}
-                onChange={(checked) => setAction((prev) => ({ ...prev, confirmedReal: checked }))}
-              />
+              <>
+                <PayoutDestination shopId={canonicalShopId} />
+                <RealMoneyCheck
+                  id="settle-real-money"
+                  checked={action.confirmedReal}
+                  disabled={acting}
+                  onChange={(checked) => setAction((prev) => ({ ...prev, confirmedReal: checked }))}
+                />
+              </>
             ) : (
               <AlreadySubmittedNotice>{NO_STRIPE_REASON}.</AlreadySubmittedNotice>
             )

@@ -55,6 +55,7 @@ import {
   AlreadySubmittedNotice,
   DisabledReason,
   RealMoneyCheck,
+  PayoutDestination,
   RemittanceNotes,
   SettlementFigures,
 } from "./settlementActionParts";
@@ -1592,6 +1593,9 @@ export default function AgentSettlement() {
               />
             </Field>
           )}
+          {modalSendsRealMoney && actionModal.connectReady ? (
+            <PayoutDestination shopId={actionModal.shopId} />
+          ) : null}
           {modalSendsRealMoney && actionModal.connectReady ? (
             <RealMoneyCheck
               id="settlement-real-money"

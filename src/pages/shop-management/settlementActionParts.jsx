@@ -1,3 +1,5 @@
+import { useGetShopPayoutBankQuery } from "../../store/services/api";
+
 /**
  * Shared pieces for the money-moving settlement modals (Cash Settlement list
  * and the shop settlement detail page), so both screens explain an action the
@@ -145,6 +147,65 @@ export function RemittanceNotes({ row, formatReviewed }) {
       {row?.reviewedAt ? (
         <div style={{ color: "#6b7280" }}>Reviewed {formatReviewed(row.reviewedAt)}</div>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * Where a Stripe payout or approved withdrawal lands: the bank the shop added
+ * in Stripe Connect (read-only, last 4 digits only). Shown above the
+ * "real money" tick so the admin sees the destination before sending.
+ */
+export function PayoutDestination({ shopId }) {
+  const { data, isFetching, isError, refetch } = useGetShopPayoutBankQuery(shopId, {
+    skip: !shopId,
+  });
+  if (!shopId) return null;
+  const bank = data?.data?.bank;
+  const primary = bank?.primary;
+  const box = {
+    padding: "10px 12px",
+    borderRadius: 12,
+    border: `1px solid ${primary?.problem ? "#fecaca" : "#e5e7eb"}`,
+    background: primary?.problem ? "#fef2f2" : "#f9fafb",
+    fontSize: 13,
+    color: "#111827",
+    lineHeight: 1.5,
+  };
+  let body;
+  if (isFetching && !data) body = <span style={{ color: "#6b7280" }}>Loading the shop's bank…</span>;
+  else if (isError || bank?.error)
+    body = (
+      <span style={{ color: "#6b7280" }}>
+        Could not read the bank from Stripe.{" "}
+        <button type="button" onClick={refetch} style={{ color: "#2563eb", textDecoration: "underline" }}>
+          Retry
+        </button>
+      </span>
+    );
+  else if (!primary)
+    body = <span style={{ color: "#b91c1c" }}>No bank account in Stripe yet: Stripe will hold the money until the shop adds one.</span>;
+  else
+    body = (
+      <>
+        <div style={{ fontWeight: 600 }}>
+          {primary.bankName || "Bank"} •••• {primary.last4 || "—"}
+          {primary.sortCode ? ` · ${primary.sortCode}` : ""}
+          {primary.currency ? ` · ${primary.currency}` : ""}
+        </div>
+        <div style={{ color: primary.problem ? "#b91c1c" : "#6b7280" }}>
+          {primary.accountHolderName ? `${primary.accountHolderName} · ` : ""}
+          {primary.statusLabel || primary.status || ""}
+          {primary.problem ? " — Stripe cannot pay into this bank; ask the shop to change it." : ""}
+        </div>
+      </>
+    );
+  return (
+    <div style={box}>
+      <div style={{ fontSize: 11, letterSpacing: 0.4, textTransform: "uppercase", color: "#6b7280", marginBottom: 2 }}>
+        Paid out by Stripe to
+      </div>
+      {body}
     </div>
   );
 }

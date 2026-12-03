@@ -1130,6 +1130,15 @@ export const api = createApi({
       providesTags: ["AgentSettlement"],
     }),
 
+    // Read-only: the bank the shop added in Stripe onboarding (name, sort code, last 4).
+    getShopPayoutBank: builder.query({
+      query: (shopId) => ({
+        url: `admin/shops/${shopId}/payout-account/bank`,
+        method: "GET",
+      }),
+      providesTags: ["AgentSettlement"],
+    }),
+
     ensureShopPayoutAccount: builder.mutation({
       query: (shopId) => ({
         url: `admin/shops/${shopId}/payout-account/ensure`,
@@ -2939,6 +2948,7 @@ export const {
   useApproveWithdrawalMutation,
   useRejectWithdrawalMutation,
   useGetShopPayoutAccountQuery,
+  useGetShopPayoutBankQuery,
   useEnsureShopPayoutAccountMutation,
   useCreateShopPayoutOnboardingLinkMutation,
   useGetAgentSettlementQuery,
