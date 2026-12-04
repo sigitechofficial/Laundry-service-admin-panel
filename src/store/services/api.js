@@ -1793,6 +1793,14 @@ export const api = createApi({
       query: (orderId) => ({ url: `admin/orders/${orderId}/on-hold/remind`, method: "POST" }),
       invalidatesTags: (_r, _e, orderId) => [{ type: "Orders", id: `onhold-reminder-${orderId}` }],
     }),
+    // Which invoice line an on-hold item is about (and add-ons to drop with it).
+    setOnHoldLine: builder.mutation({
+      query: ({ onHoldId, ...body }) => ({
+        url: `admin/onHoldLine/${onHoldId}`,
+        method: "PATCH",
+        body,
+      }),
+    }),
     getShopOnHoldReminder: builder.query({
       query: (businessId) => ({ url: `admin/shops/business/${businessId}/on-hold-reminder`, method: "GET" }),
       providesTags: (_r, _e, businessId) => [{ type: "Shops", id: `onhold-reminder-${businessId}` }],
@@ -3101,6 +3109,7 @@ export const {
   useUpdateOrderRecurringPlanMutation,
   useGetOrderOnHoldReminderQuery,
   useSendOrderOnHoldReminderMutation,
+  useSetOnHoldLineMutation,
   useGetShopOnHoldReminderQuery,
   useSetShopOnHoldReminderMutation,
   useGetOrderRecurringSeriesQuery,

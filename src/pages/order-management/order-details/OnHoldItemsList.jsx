@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Badge, Modal } from "../../../design-system";
+import { Badge, Button, Modal } from "../../../design-system";
+import useToaster from "../../../components/ui/Toaster";
+import { useSetOnHoldLineMutation } from "../../../store/services/api";
 import { formatDate, joinMediaUrl } from "../../../utilities/formatters";
 
 const WHEN = "DD MMM YYYY · HH:mm";
@@ -35,12 +37,178 @@ function Step({ label, at, done }) {
   );
 }
 
+const CHOSEN_BY = { auto: "automatic", shop: "the shop", customer: "the customer", admin: "an admin" };
+
+/** Add-on names of a line for the given add-on service ids. */
+function addOnNames(option, ids) {
+  const list = Array.isArray(option?.addOns) ? option.addOns : [];
+  return (Array.isArray(ids) ? ids : [])
+    .map((id) => list.find((a) => Number(a.addOnServiceId) === Number(id))?.name || `Add-on #${id}`);
+}
+
+/** Which invoice line the hold is about, who chose it and add-ons to remove. */
+function LineInfo({ line, canChange, onChange }) {
+  const target = line.target;
+  const removing = addOnNames(target, line.removeAddOnIds);
+  return (
+    <div style={{ marginTop: 6, display: "grid", gap: 4 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+        <p style={{ margin: 0, fontSize: 13, color: "#334155", minWidth: 0 }}>
+          <strong>Line:</strong> {target?.label || "Not chosen"}
+          {target && line.targetChosenBy ? (
+            <span style={{ color: "#64748B" }}> · chosen by {CHOSEN_BY[line.targetChosenBy] || line.targetChosenBy}</span>
+          ) : null}
+        </p>
+        {line.needsLineChoice ? (
+          <Badge tone="danger">Line changed / not chosen — choose before the shop can finish</Badge>
+        ) : null}
+        {canChange ? (
+          <Button size="sm" variant="secondary" onClick={onChange}>
+            Change line
+          </Button>
+        ) : null}
+      </div>
+      {removing.length ? (
+        <p style={{ margin: 0, fontSize: 13, color: "#B91C1C" }}>
+          <strong>Also remove:</strong> {removing.join(", ")}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Pick the invoice line (and add-ons to drop) an on-hold item is about. */
+function ChangeLineModal({ item, onClose, onChanged }) {
+  const { success, error: showError } = useToaster();
+  const [save, { isLoading: saving }] = useSetOnHoldLineMutation();
+  const line = item?.line || {};
+  const options = Array.isArray(line.lineOptions) ? line.lineOptions : [];
+  const [optionId, setOptionId] = useState(() => line.target?.optionId || "");
+  const [removeIds, setRemoveIds] = useState(() =>
+    (Array.isArray(line.removeAddOnIds) ? line.removeAddOnIds : []).map(Number)
+  );
+  const [repairTicked, setRepairTicked] = useState(() => Boolean(line.targetRepairItemId));
+  const chosen = options.find((o) => o.optionId === optionId) || null;
+  const removable = (chosen?.addOns || []).filter((a) => a.removable);
+  const oneRepair = chosen?.repairItems?.length === 1 ? chosen.repairItems[0] : null;
+
+  const pick = (option) => {
+    setOptionId(option.optionId);
+    const ids = new Set((option.addOns || []).filter((a) => a.removable).map((a) => Number(a.addOnServiceId)));
+    setRemoveIds((prev) => prev.filter((id) => ids.has(id)));
+    setRepairTicked(
+      option.repairItems?.length === 1 && Number(option.repairItems[0].id) === Number(line.targetRepairItemId)
+    );
+  };
+
+  const toggleRemove = (id) =>
+    setRemoveIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+
+  const onSave = async () => {
+    if (!chosen) return;
+    const body = {
+      onHoldId: item.id,
+      targetServiceRowId: chosen.targetServiceRowId,
+      targetLineNum: chosen.targetLineNum,
+      removeAddOnIds: removeIds,
+    };
+    if (oneRepair && repairTicked) body.targetRepairItemId = oneRepair.id;
+    try {
+      const res = await save(body).unwrap();
+      success(res?.message || "On-hold line updated");
+      onClose();
+      if (onChanged) onChanged();
+    } catch (err) {
+      showError(err?.data?.message || "Could not change the line");
+    }
+  };
+
+  return (
+    <Modal
+      open={Boolean(item)}
+      title="Change line"
+      description={`Which invoice line is "${[item?.serviceName, item?.itemName].filter(Boolean).join(" · ") || "this item"}" about?`}
+      onClose={onClose}
+      primaryLabel={saving ? "Saving…" : "Save line"}
+      onPrimary={onSave}
+      primaryDisabled={saving || !chosen || !chosen.canHold}
+      secondaryDisabled={saving}
+    >
+      <div style={{ display: "grid", gap: 8 }}>
+        {options.map((o) => (
+          <label
+            key={o.optionId}
+            style={{
+              display: "flex",
+              gap: 10,
+              alignItems: "flex-start",
+              padding: 10,
+              borderRadius: 8,
+              border: `1px solid ${o.optionId === optionId ? "#2563EB" : "#E5E7EB"}`,
+              opacity: o.canHold ? 1 : 0.55,
+              cursor: o.canHold ? "pointer" : "not-allowed",
+            }}
+          >
+            <input
+              type="radio"
+              name={`onhold-line-${item?.id}`}
+              checked={o.optionId === optionId}
+              disabled={!o.canHold}
+              onChange={() => pick(o)}
+              style={{ marginTop: 3 }}
+            />
+            <span style={{ display: "grid", gap: 2, fontSize: 13, minWidth: 0 }}>
+              <strong style={{ color: "#0F172A" }}>{o.label}</strong>
+              {o.addOns?.length ? (
+                <span style={{ color: "#475569" }}>
+                  Add-ons: {o.addOns.map((a) => `${a.name} ×${a.items}`).join(", ")}
+                </span>
+              ) : null}
+              {o.repairItems?.length ? (
+                <span style={{ color: "#475569" }}>
+                  Repairs:{" "}
+                  {o.repairItems
+                    .map((r) => [r.garmentName, (r.options || []).join(", ")].filter(Boolean).join(" – "))
+                    .join("; ")}
+                </span>
+              ) : null}
+              {!o.canHold ? <span style={{ color: "#B91C1C" }}>Not enough pieces on this line</span> : null}
+            </span>
+          </label>
+        ))}
+        {oneRepair ? (
+          <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}>
+            <input type="checkbox" checked={repairTicked} onChange={(e) => setRepairTicked(e.target.checked)} />
+            The held piece is the repaired one ({oneRepair.garmentName})
+          </label>
+        ) : null}
+        {removable.length ? (
+          <div style={{ display: "grid", gap: 4, marginTop: 4 }}>
+            <strong style={{ fontSize: 13 }}>Also remove</strong>
+            {removable.map((a) => (
+              <label key={a.addOnServiceId} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}>
+                <input
+                  type="checkbox"
+                  checked={removeIds.includes(Number(a.addOnServiceId))}
+                  onChange={() => toggleRemove(Number(a.addOnServiceId))}
+                />
+                {a.name} ×{a.items}
+              </label>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </Modal>
+  );
+}
+
 /**
  * The shop's on-hold items for one order: what was found, the customer's
  * answer and when each step happened.
  */
-export default function OnHoldItemsList({ items }) {
+export default function OnHoldItemsList({ items, onChanged }) {
   const [preview, setPreview] = useState(null);
+  const [lineItem, setLineItem] = useState(null);
   const list = Array.isArray(items) ? items : [];
   if (!list.length) {
     return (
@@ -72,6 +240,9 @@ export default function OnHoldItemsList({ items }) {
           </div>
         ) : null}
       </Modal>
+      {lineItem ? (
+        <ChangeLineModal key={lineItem.id} item={lineItem} onClose={() => setLineItem(null)} onChanged={onChanged} />
+      ) : null}
       {list.map((item) => {
         const name = [item.serviceName, item.itemName].filter(Boolean).join(" · ") || "Item";
         const photo = item.photo ? joinMediaUrl(item.photo) : null;
@@ -112,6 +283,13 @@ export default function OnHoldItemsList({ items }) {
                   </p>
                   {answerBadge(item)}
                 </div>
+                {item.line ? (
+                  <LineInfo
+                    line={item.line}
+                    canChange={(item.line.hasChoice || item.line.needsLineChoice) && !item.handledByShop}
+                    onChange={() => setLineItem(item)}
+                  />
+                ) : null}
                 {item.risk ? (
                   <p style={{ margin: "6px 0 0", fontSize: 13, color: "#92400E" }}>
                     <strong>Risk:</strong> {item.risk}

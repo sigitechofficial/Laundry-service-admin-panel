@@ -442,7 +442,7 @@ export default function OrderDetailsPage() {
     >
       <div style={{ padding: 20 }}>
         <OnHoldReminderBar orderId={orderData?.id || id} />
-        <OnHoldItemsList items={onHoldItems} />
+        <OnHoldItemsList items={onHoldItems} onChanged={refetchOrder} />
       </div>
     </CollapsibleCard>
   );
