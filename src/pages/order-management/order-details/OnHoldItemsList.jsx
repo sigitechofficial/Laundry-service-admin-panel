@@ -39,9 +39,9 @@ function Step({ label, at, done }) {
 
 const CHOSEN_BY = { auto: "automatic", shop: "the shop", customer: "the customer", admin: "an admin" };
 
-/** Add-on names of a line for the given add-on service ids. */
-function addOnNames(option, ids) {
-  const list = Array.isArray(option?.addOns) ? option.addOns : [];
+/** Add-on names for the given add-on service ids (current line first, then as chosen). */
+function addOnNames(options, ids) {
+  const list = options.flatMap((o) => (Array.isArray(o?.addOns) ? o.addOns : []));
   return (Array.isArray(ids) ? ids : [])
     .map((id) => list.find((a) => Number(a.addOnServiceId) === Number(id))?.name || `Add-on #${id}`);
 }
@@ -49,7 +49,12 @@ function addOnNames(option, ids) {
 /** Which invoice line the hold is about, who chose it and add-ons to remove. */
 function LineInfo({ line, canChange, onChange }) {
   const target = line.target;
-  const removing = addOnNames(target, line.removeAddOnIds);
+  // A hold dealt with before its line was saved: nothing useful to show.
+  if (line.lineStatus === "done" && !target?.label) return null;
+  const removing = addOnNames([target, line.chosen], line.removeAddOnIds);
+  // The invoice changed after the line was chosen: show what was chosen too.
+  const chosenLabel =
+    line.chosen?.label && line.chosen.label !== target?.label ? line.chosen.label : null;
   return (
     <div style={{ marginTop: 6, display: "grid", gap: 4 }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
@@ -68,6 +73,11 @@ function LineInfo({ line, canChange, onChange }) {
           </Button>
         ) : null}
       </div>
+      {chosenLabel ? (
+        <p style={{ margin: 0, fontSize: 13, color: "#64748B" }}>
+          <strong>When put on hold:</strong> {chosenLabel}
+        </p>
+      ) : null}
       {removing.length ? (
         <p style={{ margin: 0, fontSize: 13, color: "#B91C1C" }}>
           <strong>Also remove:</strong> {removing.join(", ")}
