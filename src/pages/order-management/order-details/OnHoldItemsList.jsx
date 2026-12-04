@@ -220,6 +220,17 @@ export default function OnHoldItemsList({ items, onChanged }) {
   const [preview, setPreview] = useState(null);
   const [lineItem, setLineItem] = useState(null);
   const list = Array.isArray(items) ? items : [];
+  // "Piece k of n": several pieces of the same item (same line and note) put on
+  // hold together, one photo and one answer each.
+  const pieceOf = {};
+  const groups = {};
+  list.forEach((it) => {
+    const key = [it.serviceName, it.itemName, it.line?.target?.optionId || "", it.risk || "", it.shopNote || it.description || ""].join("|");
+    (groups[key] = groups[key] || []).push(it.id);
+  });
+  Object.values(groups).forEach((ids) => {
+    if (ids.length > 1) ids.forEach((id, i) => { pieceOf[id] = `Piece ${i + 1} of ${ids.length}`; });
+  });
   if (!list.length) {
     return (
       <p style={{ margin: 0, color: "#64748B", fontSize: 13 }}>
@@ -289,6 +300,9 @@ export default function OnHoldItemsList({ items, onChanged }) {
                     {name}
                     {item.pieces > 1 ? (
                       <span style={{ fontWeight: 500, color: "#64748B" }}> · {item.pieces} pieces</span>
+                    ) : null}
+                    {pieceOf[item.id] ? (
+                      <span style={{ fontWeight: 600, color: "#2563EB" }}> · {pieceOf[item.id]}</span>
                     ) : null}
                   </p>
                   {answerBadge(item)}
