@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { Button, Field, Input, Modal, PageHeader, Table, Textarea } from "../../design-system";
 import { Delay } from "../../components/shared/Loaders";
 import useToaster from "../../components/ui/Toaster";
@@ -77,7 +77,21 @@ const LEDGER_TONE = {
   agent_withdrawal: "warning",
   payout: "neutral",
   customer_refund: "info",
+  outstanding_fee_credit: "success",
+  outstanding_fee_collected: "warning",
+  policy_fee_credit: "success",
 };
+
+/** Readable names for ledger types the API may label tersely. */
+const LEDGER_LABELS = {
+  outstanding_fee_credit: "Customer unpaid fee owed to this shop",
+  outstanding_fee_collected: "Customer unpaid fee collected for another shop",
+  policy_fee_credit: "Customer fee for this shop's order (admin owes the shop)",
+};
+
+function ledgerLabel(row) {
+  return LEDGER_LABELS[row?.referenceType] || row?.label || row?.referenceType || "";
+}
 
 const STATUS_TONE = {
   completed: "success",
@@ -98,7 +112,7 @@ const ORDERS_EXPORT_PAGE_SIZE = 100;
 
 const LEDGER_CSV_COLUMNS = [
   { header: "Date", value: (r) => csvFormat.dateTime(r.createdAt) },
-  { header: "Type", value: (r) => r.label || r.referenceType || "" },
+  { header: "Type", value: (r) => ledgerLabel(r) },
   { header: "Description", value: (r) => r.description || "" },
   { header: "Order", value: (r) => (r.bookingId ? r.orderTrackId || r.bookingId : "") },
   { header: "Money in", value: (r) => csvFormat.money(r.moneyIn) },
@@ -723,7 +737,7 @@ export default function AgentSettlementDetail() {
         render: (row) => (
           <div>
             <DirectoryDotPill tone={LEDGER_TONE[row.referenceType] || "neutral"}>
-              {row.label}
+              {ledgerLabel(row)}
             </DirectoryDotPill>
             {row.description ? (
               <div style={{ marginTop: 4, fontSize: 11, color: "#6b7280" }}>{row.description}</div>
@@ -829,6 +843,20 @@ export default function AgentSettlementDetail() {
   const pendingCash = Number(summary.pendingCashRemittance || 0);
   const cashToRecord = cashStillToRecord(cashDue, pendingCash);
   const payable = Number(summary.platformOwesAgent || 0);
+  const shopFees = detail?.outstandingFees || {};
+  const feesCollectedForAdmin = Number(
+    summary.outstandingFeesCollectedForAdmin ?? shopFees.cashCollectedForAdmin ?? 0
+  );
+  // All customer fees admin owes this shop: unpaid fees collected later + fees charged at the time.
+  const feesOwedToShop = Number(
+    summary.customerFeesOwedToShop ??
+      summary.outstandingFeesOwedToShop ??
+      shopFees.owedToShopCollected ??
+      0
+  );
+  const policyFeesOwedToShop = Number(summary.policyFeesOwedToShop || 0);
+  const feesChargedByCard = Number(shopFees.chargedByCardAtTheTime || 0);
+  const feesAwaitingCustomer = Number(shopFees.owedToShopAwaitingCustomer || 0);
   const stripeReady = Boolean(shop.connectAccountConnected);
   const shopLabel = shop.name || agent.name || "This shop";
 
@@ -1056,6 +1084,43 @@ export default function AgentSettlementDetail() {
               : `${NO_STRIPE_REASON} — Pay to Stripe Connect stays off until it does.`
           }
         />
+        {feesCollectedForAdmin > 0 ? (
+          <OweLine
+            tone="warning"
+            title={`${money(feesCollectedForAdmin, summary)} customer fees collected for other shops`}
+            text="Customers' unpaid fees from other shops' orders that this shop collected in cash — included in the cash due above."
+          />
+        ) : null}
+        {feesOwedToShop > 0 || feesAwaitingCustomer > 0 ? (
+          <OweLine
+            tone="success"
+            title={`${money(feesOwedToShop, summary)} customer fees owed to this shop`}
+            text="Cancellation, no-show, reschedule and storage fees for this shop's orders (this shop's share) — included in what the platform still pays."
+            extra={
+              [
+                policyFeesOwedToShop > 0
+                  ? `${money(policyFeesOwedToShop, summary)} of it was charged to customers' cards at the time.`
+                  : null,
+                feesChargedByCard > 0
+                  ? `Customer fees charged by card at the time: ${money(feesChargedByCard, summary)}.`
+                  : null,
+                feesAwaitingCustomer > 0
+                  ? `${money(feesAwaitingCustomer, summary)} more is still unpaid by customers; it is added when they pay.`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" ") || null
+            }
+          />
+        ) : null}
+        {formulas.outstandingFees && (feesCollectedForAdmin > 0 || feesOwedToShop > 0 || feesAwaitingCustomer > 0) ? (
+          <p style={{ gridColumn: "1 / -1", margin: 0, fontSize: 12, color: "#6b7280", lineHeight: 1.5 }}>
+            {formulas.outstandingFees}{" "}
+            <Link to="/customer-management/unpaid-fees" style={{ color: "#2c3ba0", fontWeight: 600 }}>
+              Customer Fees
+            </Link>
+          </p>
+        ) : null}
       </div>
 
       <div style={{ ...CARD, marginBottom: 16, display: "flex", flexWrap: "wrap", gap: 24, justifyContent: "space-between" }}>
@@ -1550,7 +1615,7 @@ export default function AgentSettlementDetail() {
                 >
                   <div>
                     <DirectoryDotPill tone={LEDGER_TONE[row.referenceType] || "neutral"}>
-                      {row.label}
+                      {ledgerLabel(row)}
                     </DirectoryDotPill>
                     <div style={{ marginTop: 6, fontSize: 12, color: "#6b7280" }}>
                       {formatDate(row.createdAt, DATE_TIME_FORMAT)}

@@ -7,7 +7,7 @@ export const api = createApi({
   baseQuery: baseQueryWithReauth,
   // setupListeners(store.dispatch) + window "online" → refetch subscribed queries.
   refetchOnReconnect: true,
-  tagTypes: ["ServiceConfig", "SupportContact", "PlatformOperationalHours", "RuntimeSettings", "RevenueRampPolicy", "Orders", "Coupons", "Banners", "AccountDeletionReasons", "ReviewReasonCodes", "ShopReviews", "ShopRatingsReport", "PendingAgents", "RejectedAgents", "AgentRegistration", "ShopVisits", "AgentSettlement", "NotifyLogs", "PaymentFailures", "AdminNotificationPreferences", "ActionRequiredOrders", "RepairGarments", "RepairOptions", "Zones", "ZoneCatalog", "FailAttemptInstructions", "FailAttemptReasons", "Shops", "ShopAssignmentPolicy", "ShopPrinter", "ComplianceReport", "ComplianceEvents", "Customers", "ServiceDiscounts", "Campaigns", "Promotions", "CustomerCredit", "AppReleases"],
+  tagTypes: ["ServiceConfig", "SupportContact", "PlatformOperationalHours", "RuntimeSettings", "RevenueRampPolicy", "Orders", "Coupons", "Banners", "AccountDeletionReasons", "ReviewReasonCodes", "ShopReviews", "ShopRatingsReport", "PendingAgents", "RejectedAgents", "AgentRegistration", "ShopVisits", "AgentSettlement", "NotifyLogs", "PaymentFailures", "AdminNotificationPreferences", "ActionRequiredOrders", "RepairGarments", "RepairOptions", "Zones", "ZoneCatalog", "FailAttemptInstructions", "FailAttemptReasons", "Shops", "ShopAssignmentPolicy", "ShopPrinter", "ComplianceReport", "ComplianceEvents", "Customers", "ServiceDiscounts", "Campaigns", "Promotions", "CustomerCredit", "AppReleases", "OutstandingFees", "StorageFeePolicies"],
 
   endpoints: (builder) => {
     const reportQueryString = (params = {}) => {
@@ -2776,6 +2776,52 @@ export const api = createApi({
       }),
       invalidatesTags: ["CustomerCredit"],
     }),
+    /** Customer unpaid fees ledger. params: { status, feeType, customerId, shopId, search, page, limit, export } */
+    getOutstandingFees: builder.query({
+      query: (params = {}) => ({
+        url: "admin/outstandingFees",
+        method: "GET",
+        params: listQueryParams(params),
+      }),
+      providesTags: ["OutstandingFees"],
+    }),
+    getOutstandingFeeEvents: builder.query({
+      query: (feeId) => ({ url: `admin/outstandingFees/${feeId}/events`, method: "GET" }),
+      providesTags: (_r, _e, feeId) => [{ type: "OutstandingFees", id: `events-${feeId}` }],
+    }),
+    getCustomerOutstandingFees: builder.query({
+      query: ({ customerId, page = 1, limit = 10 }) => ({
+        url: `admin/outstandingFees/customer/${customerId}`,
+        method: "GET",
+        params: { page, limit },
+      }),
+      providesTags: ["OutstandingFees"],
+    }),
+    waiveOutstandingFee: builder.mutation({
+      query: ({ feeId, reason }) => ({
+        url: `admin/outstandingFees/${feeId}/waive`,
+        method: "POST",
+        body: { reason },
+      }),
+      invalidatesTags: ["OutstandingFees", "Orders", "AgentSettlement"],
+    }),
+    backfillOutstandingFees: builder.mutation({
+      query: () => ({ url: "admin/outstandingFees/backfill", method: "POST" }),
+      invalidatesTags: ["OutstandingFees", "Orders", "AgentSettlement"],
+    }),
+    getStorageFeePolicies: builder.query({
+      query: () => ({ url: "admin/storageFeePolicies", method: "GET" }),
+      providesTags: ["StorageFeePolicies"],
+    }),
+    /** body: { zoneId (null = default), isActive, freeDays, dailyFee, maxFee, reminderDaysBefore, unclaimedAlertDays } */
+    saveStorageFeePolicy: builder.mutation({
+      query: (body) => ({ url: "admin/storageFeePolicies", method: "PUT", body }),
+      invalidatesTags: ["StorageFeePolicies"],
+    }),
+    deleteStorageFeePolicy: builder.mutation({
+      query: (id) => ({ url: `admin/storageFeePolicies/${id}`, method: "DELETE" }),
+      invalidatesTags: ["StorageFeePolicies"],
+    }),
     getOrderPromotions: builder.query({
       query: (bookingId) => ({ url: `admin/orderPromotions/${bookingId}`, method: "GET" }),
       providesTags: ["Promotions"],
@@ -3167,6 +3213,15 @@ export const {
   useGetOrderPromotionsQuery,
   useGetCustomerCreditQuery,
   useAdjustCustomerCreditMutation,
+  useGetOutstandingFeesQuery,
+  useLazyGetOutstandingFeesQuery,
+  useGetOutstandingFeeEventsQuery,
+  useGetCustomerOutstandingFeesQuery,
+  useWaiveOutstandingFeeMutation,
+  useBackfillOutstandingFeesMutation,
+  useGetStorageFeePoliciesQuery,
+  useSaveStorageFeePolicyMutation,
+  useDeleteStorageFeePolicyMutation,
   useRemoveOrderPromotionMutation,
   useGetPromotionConflictsQuery,
   useSimulatePromotionMutation,

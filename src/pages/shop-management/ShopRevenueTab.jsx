@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Table } from "../../design-system";
 import { Delay } from "../../components/shared/Loaders";
-import { useGetShopRevenueQuery } from "../../store/services/api";
+import { useGetAgentSettlementDetailQuery, useGetShopRevenueQuery } from "../../store/services/api";
 import { getApiErrorMessage } from "../../store/services/apiErrors";
 import {
   DATE_TIME_FORMAT,
@@ -183,6 +183,19 @@ export default function ShopRevenueTab({ shopId, fallbackSymbol = "" }) {
     queryArgs,
     { skip: !shopId || skipCustom }
   );
+
+  // Customer unpaid fees live on the settlement summary (smallest pages: only the summary is used).
+  const { data: settlementData } = useGetAgentSettlementDetailQuery(
+    { shopId, ordersLimit: 1, ledgerLimit: 1 },
+    { skip: !shopId }
+  );
+  const settlementSummary = settlementData?.data?.summary || {};
+  const feesOwedToShop = Number(
+    settlementSummary.customerFeesOwedToShop ?? settlementSummary.outstandingFeesOwedToShop ?? 0
+  );
+  const policyFeesOwedToShop = Number(settlementSummary.policyFeesOwedToShop || 0);
+  const feesChargedByCard = Number(settlementData?.data?.outstandingFees?.chargedByCardAtTheTime || 0);
+  const feesCollectedForAdmin = Number(settlementSummary.outstandingFeesCollectedForAdmin || 0);
 
   const payload = data?.data || {};
   const symbol = payload.currency?.symbol || fallbackSymbol;
@@ -602,6 +615,26 @@ export default function ShopRevenueTab({ shopId, fallbackSymbol = "" }) {
                 hint="Card earnings not released to the wallet yet"
                 tone="out"
               />
+              {feesOwedToShop > 0 ? (
+                <Line
+                  label="Customer fees owed to this shop"
+                  value={money(feesOwedToShop, symbol)}
+                  hint="This shop's share of cancellation, no-show, reschedule and storage fees — included in what the platform owes"
+                  tone="in"
+                />
+              ) : null}
+              {policyFeesOwedToShop > 0 ? (
+                <Line
+                  label="Of which charged to cards at the time"
+                  value={money(policyFeesOwedToShop, symbol)}
+                />
+              ) : null}
+              {feesChargedByCard > 0 ? (
+                <Line
+                  label="Customer fees charged by card at the time"
+                  value={money(feesChargedByCard, symbol)}
+                />
+              ) : null}
               <Line
                 label="Released to wallet"
                 value={money(balances.releasedToWallet, symbol)}
@@ -634,6 +667,13 @@ export default function ShopRevenueTab({ shopId, fallbackSymbol = "" }) {
                 value={money(balances.cashPendingRemittance, symbol)}
               />
               <Line label="Cash in till" value={money(balances.cashInTill, symbol)} />
+              {feesCollectedForAdmin > 0 ? (
+                <Line
+                  label="Customer fees collected for other shops"
+                  value={money(feesCollectedForAdmin, symbol)}
+                  hint="Included in the cash due to platform"
+                />
+              ) : null}
 
               <SectionTitle title="Payout account" />
               <Line

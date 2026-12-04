@@ -55,6 +55,10 @@ export const CustomerDetails = lazy(() =>
   import("../pages/customer-management/customer-details/CustomerDetails")
 );
 
+export const UnpaidFeesPage = lazy(() =>
+  import("../pages/customer-management/unpaid-fees/UnpaidFeesPage")
+);
+
 export const EditCustomer = lazy(() =>
   import("../pages/customer-management/edit-customer/EditCustomer")
 );
@@ -231,6 +235,10 @@ export const ReschedulePolicy = lazy(() =>
 
 export const PlatformOperationalHours = lazy(() =>
   import("../pages/policies-management/PlatformOperationalHours")
+);
+
+export const StorageFeePolicyPage = lazy(() =>
+  import("../pages/policies-management/StorageFeePolicyPage")
 );
 
 export const RuntimeChecks = lazy(() =>

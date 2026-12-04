@@ -31,7 +31,16 @@ export const DS_NAV = [
           { label: "Payment Failures", path: "/orders/payment-failures", dot: "red", countKey: "paymentFailuresCount" },
         ],
       },
-      { label: "Customer Management", icon: "users", path: "/customer-management" },
+      {
+        label: "Customer Management",
+        icon: "users",
+        path: "/customer-management",
+        children: [
+          // `except`: the parent path is a prefix of its sibling, so keep "Customers" unlit there.
+          { label: "Customers", path: "/customer-management", icon: "users", except: ["/customer-management/unpaid-fees"] },
+          { label: "Customer Fees", path: "/customer-management/unpaid-fees", icon: "ticket" },
+        ],
+      },
     ],
   },
   {
@@ -105,6 +114,7 @@ export const DS_NAV = [
           { label: "Fail attempt settings", path: "/policies-management/fail-attempt-instructions" },
           { label: "Location compliance", path: "/policies-management/location-compliance" },
           { label: "Reschedule Policy", path: "/policies-management/reschedule-policy" },
+          { label: "Storage Fee", path: "/policies-management/storage-fee" },
           { label: "Operational Hours", path: "/policies-management/platform-operational-hours" },
           { label: "Runtime checks", path: "/policies-management/runtime-checks" },
         ],
@@ -172,6 +182,9 @@ export function itemMatchesPath(item, pathname) {
 /** Child route or a nested detail under that child (e.g. /orders/all-orders/123). */
 export function childMatchesPath(child, pathname) {
   if (!child?.path) return false;
+  if (Array.isArray(child.except) && child.except.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    return false;
+  }
   if (pathname === child.path) return true;
   if (child.path !== "/" && pathname.startsWith(`${child.path}/`)) return true;
   return false;

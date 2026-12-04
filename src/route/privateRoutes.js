@@ -15,6 +15,7 @@ import {
   ReviewReasonCodes,
   ShopReviewsInbox,
   CustomerDetails,
+  UnpaidFeesPage,
   DriverManagement,
   DriverDetails,
   ZoneManagement,
@@ -46,6 +47,7 @@ import {
   ReschedulePolicy,
   PlatformOperationalHours,
   RuntimeChecks,
+  StorageFeePolicyPage,
   FailAttemptInstructionsPage,
   LocationCompliancePage,
   BannersPage,
@@ -156,6 +158,11 @@ export const privateRoutes = [
     path: "/shop-reviews",
     element: ShopReviewsInbox,
     resourceKey: "shop_reviews_page",
+  },
+  {
+    path: "/customer-management/unpaid-fees",
+    element: UnpaidFeesPage,
+    resourceKey: "customer_unpaid_fees_Page",
   },
   {
     path: "/customer-management/details/:id",
@@ -311,6 +318,11 @@ export const privateRoutes = [
     path: "/policies-management/platform-operational-hours",
     element: PlatformOperationalHours,
     resourceKey: "platform_operational_hours_page",
+  },
+  {
+    path: "/policies-management/storage-fee",
+    element: StorageFeePolicyPage,
+    resourceKey: "storage_fee_policy_page",
   },
   {
     path: "/policies-management/runtime-checks",

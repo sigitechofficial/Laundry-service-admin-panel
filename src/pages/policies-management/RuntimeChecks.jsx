@@ -260,6 +260,9 @@ export default function RuntimeChecks() {
     useState("3");
   const [recurringTestMinutesEveryFourWeeks, setRecurringTestMinutesEveryFourWeeks] =
     useState("3");
+  const [outstandingFeesEnabled, setOutstandingFeesEnabled] = useState(true);
+  const [outstandingFeesCashBlockOrders, setOutstandingFeesCashBlockOrders] = useState("2");
+  const [policyFeePlatformSharePercent, setPolicyFeePlatformSharePercent] = useState("0");
 
   useEffect(() => {
     const next = data?.data?.settings;
@@ -308,6 +311,15 @@ export default function RuntimeChecks() {
     }
     if (next.recurringTestModeEnabled != null) {
       setRecurringTestMode(Boolean(next.recurringTestModeEnabled.value));
+    }
+    if (next.outstandingFeesEnabled != null) {
+      setOutstandingFeesEnabled(Boolean(next.outstandingFeesEnabled.value));
+    }
+    if (next.outstandingFeesCashBlockOrders != null) {
+      setOutstandingFeesCashBlockOrders(String(next.outstandingFeesCashBlockOrders.value ?? 2));
+    }
+    if (next.policyFeePlatformSharePercent != null) {
+      setPolicyFeePlatformSharePercent(String(next.policyFeePlatformSharePercent.value ?? 0));
     }
     // Prefer per-frequency values; fall back to the legacy shared interval so
     // older DB rows still populate the new fields on first load.
@@ -373,6 +385,19 @@ export default function RuntimeChecks() {
       return;
     }
 
+    const feeBlockRaw = String(outstandingFeesCashBlockOrders).trim();
+    const feeBlockOrders = feeBlockRaw === "" ? 2 : Number(feeBlockRaw);
+    if (!Number.isInteger(feeBlockOrders) || feeBlockOrders < 0 || feeBlockOrders > 20) {
+      showError("Unpaid fees: block cash after must be a whole number from 0 to 20");
+      return;
+    }
+    const shareRaw = String(policyFeePlatformSharePercent).trim();
+    const feeSharePercent = shareRaw === "" ? 0 : Number(shareRaw);
+    if (!Number.isInteger(feeSharePercent) || feeSharePercent < 0 || feeSharePercent > 100) {
+      showError("Customer fees: platform share must be a whole number from 0 to 100");
+      return;
+    }
+
     const parseTestMinutes = (raw, label) => {
       const n = Number(raw);
       if (!Number.isInteger(n) || n < 1) {
@@ -419,6 +444,9 @@ export default function RuntimeChecks() {
         recurringAutoCreateEnabled: recurringAutoCreate,
         recurringMaxFailuresBeforePause: recurringFailures,
         recurringTestModeEnabled: recurringTestMode,
+        outstandingFeesEnabled,
+        outstandingFeesCashBlockOrders: feeBlockOrders,
+        policyFeePlatformSharePercent: feeSharePercent,
         ...(recurringTestMode
           ? {
               recurringTestIntervalMinutesWeekly: weeklyMins,
@@ -761,6 +789,53 @@ export default function RuntimeChecks() {
                   </Field>
                 </div>
               )}
+            </div>
+          </DirectoryFormCard>
+
+          <DirectoryFormCard
+            title="Customer fees"
+            hint="Cancellation, no-show, reschedule and storage fees. A fee the customer did not pay at the time (cash order, no card or card declined) is kept as an unpaid fee for the shop of that order and added to the customer's next bill."
+          >
+            <Toggle
+              checked={outstandingFeesEnabled}
+              onChange={(e) => setOutstandingFeesEnabled(e.target.checked)}
+              label="Add unpaid fees to the customer's next bill"
+            />
+            <div style={{ marginTop: 16 }}>
+              <Field
+                label="Block cash orders after unpaid fees from this many orders"
+                htmlFor="rc-outstanding-fees-block"
+                hint="A customer with unpaid fees from this many orders or more must pay by card. 0 = never block cash. Min 0, max 20."
+              >
+                <Input
+                  id="rc-outstanding-fees-block"
+                  type="number"
+                  min={0}
+                  max={20}
+                  step={1}
+                  value={outstandingFeesCashBlockOrders}
+                  onChange={(e) => setOutstandingFeesCashBlockOrders(e.target.value)}
+                  style={{ maxWidth: 120 }}
+                />
+              </Field>
+            </div>
+            <div style={{ marginTop: 16 }}>
+              <Field
+                label="Platform share of customer fees (%)"
+                htmlFor="rc-policy-fee-share"
+                hint="The platform keeps this percentage of every customer fee (cancellation, no-show, reschedule, storage); the rest goes to the shop of the order. 0 = the shop gets the whole fee. Min 0, max 100."
+              >
+                <Input
+                  id="rc-policy-fee-share"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={policyFeePlatformSharePercent}
+                  onChange={(e) => setPolicyFeePlatformSharePercent(e.target.value)}
+                  style={{ maxWidth: 120 }}
+                />
+              </Field>
             </div>
           </DirectoryFormCard>
 

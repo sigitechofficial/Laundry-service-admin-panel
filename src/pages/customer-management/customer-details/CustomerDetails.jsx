@@ -49,6 +49,7 @@ import ExcludeCustomerShopModal from "../ExcludeCustomerShopModal";
 import ConfirmAssignShopModal from "../ConfirmAssignShopModal";
 import CustomerRoutingEventsPanel from "../CustomerRoutingEventsPanel";
 import CustomerCreditPanel from "../CustomerCreditPanel";
+import CustomerUnpaidFeesPanel from "../unpaid-fees/CustomerUnpaidFeesPanel";
 
 const PANEL = {
   padding: 16,
@@ -357,7 +358,7 @@ export default function CustomerDetails() {
     [orderColumns]
   );
 
-  const handleCustomerRecurringAction = async (planId, action) => {
+  const handleCustomerRecurringAction = async (planId, action, paymentType) => {
     const customerId = user?.id || userDetails?.userId || id;
     if (!customerId || !planId) return;
     if (action === "cancel") {
@@ -370,7 +371,7 @@ export default function CustomerDetails() {
       const res = await updateCustomerRecurringPlan({
         customerId,
         planId,
-        body: { action },
+        body: paymentType ? { action, paymentType } : { action },
       }).unwrap();
       success(res?.message || "Recurring service updated");
       refetchRecurringPlans();
@@ -482,6 +483,7 @@ export default function CustomerDetails() {
     { id: "shops", label: "Shops" },
     { id: "recurring", label: "Recurring" },
     { id: "credit", label: "Credit" },
+    { id: "unpaidFees", label: "Unpaid fees" },
     { id: "addresses", label: "Addresses" },
     { id: "settings", label: "Settings" },
   ];
@@ -805,6 +807,8 @@ export default function CustomerDetails() {
 
       {activeTab === "credit" && <CustomerCreditPanel customerId={id} />}
 
+      {activeTab === "unpaidFees" && <CustomerUnpaidFeesPanel customerId={id} />}
+
       {activeTab === "addresses" && (
         <div style={PANEL}>
           <h2 style={{ margin: "0 0 12px", fontSize: 16, fontWeight: 700 }}>Saved address</h2>
@@ -920,7 +924,28 @@ export default function CustomerDetails() {
                           : "—"}
                       </span>
                       <span>Plan ID: {plan.id}</span>
+                      {plan.paymentType ? (
+                        <span>
+                          Pays by {String(plan.paymentType).toLowerCase() === "cash" ? "cash" : "card"}
+                        </span>
+                      ) : null}
                     </div>
+                    {plan.pausedForUnpaidFees ? (
+                      <div
+                        style={{
+                          padding: "10px 12px",
+                          borderRadius: 10,
+                          background: "#FFFBEB",
+                          border: "1px solid #FDE68A",
+                          fontSize: 13,
+                          color: "#92400E",
+                        }}
+                      >
+                        <strong>Paused for unpaid fees. </strong>
+                        {plan.unpaidFees?.message ||
+                          "The customer has unpaid fees, so cash orders are blocked."}
+                      </div>
+                    ) : null}
                     {plan.startedFrom ? (
                       <div
                         style={{
@@ -972,7 +997,7 @@ export default function CustomerDetails() {
                       busy={isSettingRecurringTip}
                       onSave={(amount) => handleCustomerRecurringTip(plan.id, amount)}
                     />
-                    {(plan.canPause || plan.canResume || plan.canCancel) && (
+                    {(plan.canPause || plan.canResume || plan.pausedForUnpaidFees || plan.canCancel) && (
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                         {plan.canPause ? (
                           <Button
@@ -986,7 +1011,8 @@ export default function CustomerDetails() {
                             Pause (temp off)
                           </Button>
                         ) : null}
-                        {plan.canResume ? (
+                        {plan.canResume &&
+                        !(plan.pausedForUnpaidFees && plan.canResumeWithCash === false) ? (
                           <Button
                             size="sm"
                             variant="primary"
@@ -996,6 +1022,18 @@ export default function CustomerDetails() {
                             }
                           >
                             Resume
+                          </Button>
+                        ) : null}
+                        {plan.pausedForUnpaidFees ? (
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            disabled={isUpdatingRecurring}
+                            onClick={() =>
+                              handleCustomerRecurringAction(plan.id, "resume", "card")
+                            }
+                          >
+                            Resume with card
                           </Button>
                         ) : null}
                         {plan.canCancel ? (

@@ -58,6 +58,8 @@ import IssueRefundModal from "./IssueRefundModal";
 import OrderPromotionsCard from "./OrderPromotionsCard";
 import RecurringSeriesPanel from "./RecurringSeriesPanel";
 import CustomerBill from "./CustomerBill";
+import OrderUnpaidFeesCard from "./OrderUnpaidFeesCard";
+import OrderStorageFeeCard from "./OrderStorageFeeCard";
 import PrintTagsToShopButton from "./PrintTagsToShopButton";
 import ChangePaymentMethodModal from "./ChangePaymentMethodModal";
 import {
@@ -364,6 +366,21 @@ function formatAddress(address) {
 function toNumber(value, fallback = 0) {
   const parsed = Number.parseFloat(value);
   return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+/** Where an uncollected cancellation fee now stands in the Customer Fees ledger. */
+function cancellationUnpaidFeeNote(fromThisOrder) {
+  const fee = (Array.isArray(fromThisOrder) ? fromThisOrder : []).find(
+    (f) => f?.feeType === "cancellation"
+  );
+  if (!fee) return "See Customer Fees for this customer.";
+  if (fee.status === "collected") {
+    return `It has since been collected ${fee.collectedVia === "cash" ? "in cash" : "by card"}${
+      fee.collectedOrderTrackId ? ` with order #${fee.collectedOrderTrackId}` : ""
+    } (Customer Fees: Collected).`;
+  }
+  if (fee.status === "waived") return "It was later waived by admin (Customer Fees: Waived).";
+  return "It is in Customer Fees as unpaid and will be added to the customer's next bill.";
 }
 
 export default function OrderDetailsPage() {
@@ -845,7 +862,7 @@ export default function OrderDetailsPage() {
     isRecurringAutoCreated ||
     Boolean(recurringPlan);
 
-  const handleRecurringPlanAction = async (action) => {
+  const handleRecurringPlanAction = async (action, paymentType) => {
     if (!orderId) return;
     const labels = {
       pause: "pause",
@@ -861,7 +878,7 @@ export default function OrderDetailsPage() {
     try {
       const res = await updateRecurringPlan({
         orderId,
-        body: { action },
+        body: paymentType ? { action, paymentType } : { action },
       }).unwrap();
       success(res?.message || `Recurring service ${labels[action] || "updated"}`);
       refetchOrder();
@@ -912,6 +929,14 @@ export default function OrderDetailsPage() {
 
   const orderTotal = totalAmount.toFixed(2);
   const paymentSummary = orderData?.paymentSummary;
+  // Earlier unpaid fees collected with this bill: they belong to another order's shop.
+  const billCollectedFees = (
+    Array.isArray(orderData?.outstandingFees?.onThisBill) ? orderData.outstandingFees.onThisBill : []
+  ).filter((fee) => fee?.status === "collected");
+  // This order's own fees that were collected: credited to this order's shop.
+  const ownCollectedFees = (
+    Array.isArray(orderData?.outstandingFees?.fromThisOrder) ? orderData.outstandingFees.fromThisOrder : []
+  ).filter((fee) => fee?.status === "collected" && fee?.sourceShopId != null);
   const refundSummary = orderData?.refundSummary || orderData?.refunds || null;
   const totalRefunded = toNumber(
     refundSummary?.totalRefunded ?? orderData?.refunds?.totalRefunded
@@ -1475,10 +1500,25 @@ export default function OrderDetailsPage() {
                     retained: "Kept from what the customer paid at booking.",
                     owed: `${formatMoney(orderData.cancellationFee.feeOwed, paymentCurrencySymbol)} is still owed by the customer${orderData.cancellationFee.feeError ? ` (${orderData.cancellationFee.feeError})` : ""}.`,
                   }[orderData.cancellationFee.feeStatus] || ""}
+                  {orderData.cancellationFee.feeStatus === "owed"
+                    ? ` ${cancellationUnpaidFeeNote(orderData?.outstandingFees?.fromThisOrder)}`
+                    : ""}
                 </p>
               </div>
             </OdCard>
           ) : null}
+
+          <OrderStorageFeeCard
+            storageFee={paymentSummary?.storageFee}
+            formatTotal={(amount) => formatMoney(amount, paymentCurrencySymbol)}
+          />
+
+          <OrderUnpaidFeesCard
+            outstandingFees={orderData?.outstandingFees}
+            formatTotal={(amount) => formatMoney(amount, paymentCurrencySymbol)}
+            thisShopName={shopName}
+            onChanged={refetchOrder}
+          />
 
           {hasRefund ? (
             <OdCard>
@@ -2651,6 +2691,23 @@ export default function OrderDetailsPage() {
                       : "N/A"
                 }
               />
+              {recurringPlan?.paymentType ? (
+                <OdMetaRow
+                  label="Pays by"
+                  value={String(recurringPlan.paymentType).toLowerCase() === "cash" ? "Cash" : "Card"}
+                />
+              ) : null}
+              {recurringPlan?.pausedForUnpaidFees ? (
+                <div style={{ padding: 10, borderRadius: 6, background: "#FFFBEB", border: "1px solid #FDE68A" }}>
+                  <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: "#92400E" }}>
+                    Paused for unpaid fees
+                  </p>
+                  <p style={{ margin: "4px 0 0", fontSize: 13, color: "#92400E" }}>
+                    {recurringPlan.unpaidFees?.message ||
+                      "The customer has unpaid fees, so cash orders are blocked."}
+                  </p>
+                </div>
+              ) : null}
               <OdMetaRow
                 label="Next run"
                 value={
@@ -2688,6 +2745,7 @@ export default function OrderDetailsPage() {
               {recurringPlan &&
                 (recurringPlan.canPause ||
                   recurringPlan.canResume ||
+                  recurringPlan.pausedForUnpaidFees ||
                   recurringPlan.canCancel) && (
                   <div
                     style={{
@@ -2709,7 +2767,8 @@ export default function OrderDetailsPage() {
                         Pause (temp off)
                       </Button>
                     ) : null}
-                    {recurringPlan.canResume ? (
+                    {recurringPlan.canResume &&
+                    !(recurringPlan.pausedForUnpaidFees && recurringPlan.canResumeWithCash === false) ? (
                       <Button
                         type="button"
                         size="sm"
@@ -2718,6 +2777,17 @@ export default function OrderDetailsPage() {
                         onClick={() => handleRecurringPlanAction("resume")}
                       >
                         Resume
+                      </Button>
+                    ) : null}
+                    {recurringPlan.pausedForUnpaidFees ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="primary"
+                        disabled={isUpdatingRecurring}
+                        onClick={() => handleRecurringPlanAction("resume", "card")}
+                      >
+                        Resume with card
                       </Button>
                     ) : null}
                     {recurringPlan.canCancel ? (
@@ -2953,6 +3023,52 @@ export default function OrderDetailsPage() {
                     </strong>
                   </div>
                 </div>
+
+                {ownCollectedFees.length ? (
+                  <div className={styles.earningsBlock}>
+                    <p className={styles.earningsBlockTitle}>Customer fees for this shop</p>
+                    {ownCollectedFees.map((fee) => (
+                      <div key={fee.id} className={styles.earningsRow}>
+                        <span>
+                          {fee.feeTypeLabel || "Customer fee"}{" "}
+                          {formatMoney(fee.amount, paymentCurrencySymbol)}
+                          {fee.chargedAtTheTime ? " (card at the time)" : ""}
+                          {Number(fee.platformShareAmount) > 0
+                            ? ` — platform keeps ${formatMoney(fee.platformShareAmount, paymentCurrencySymbol)}`
+                            : ""}
+                        </span>
+                        <strong>
+                          {formatMoney(fee.shopShareAmount ?? fee.amount, paymentCurrencySymbol)}
+                        </strong>
+                      </div>
+                    ))}
+                    <p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748B" }}>
+                      Shop share credited to this order&apos;s shop (admin owes it, added to its payout). Not part of the invoice split above.
+                    </p>
+                  </div>
+                ) : null}
+
+                {billCollectedFees.length ? (
+                  <div className={styles.earningsBlock}>
+                    <p className={styles.earningsBlockTitle}>Collected for another shop</p>
+                    {billCollectedFees.map((fee) => (
+                      <div key={fee.id} className={styles.earningsRow}>
+                        <span>
+                          Unpaid fee from order #{fee.sourceOrderTrackId || fee.sourceBookingId}
+                          {" — belongs to "}
+                          {fee.sourceShopName || "the platform (no shop)"}
+                          {fee.collectedVia === "cash"
+                            ? "; collected in cash, owed to admin"
+                            : "; paid by card to admin"}
+                        </span>
+                        <strong>{formatMoney(fee.amount, paymentCurrencySymbol)}</strong>
+                      </div>
+                    ))}
+                    <p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748B" }}>
+                      Not part of this order&apos;s split: admin passes it on to the shop it belongs to.
+                    </p>
+                  </div>
+                ) : null}
 
                 <div className={styles.earningsBlock}>
                   <p className={styles.earningsBlockTitle}>Customer bill context</p>

@@ -225,6 +225,11 @@ export const sidebarList = [
         size: "24px",
       },
       {
+        label: "Storage Fee",
+        path: "/policies-management/storage-fee",
+        size: "24px",
+      },
+      {
         label: "Operational Hours",
         path: "/policies-management/platform-operational-hours",
         size: "24px",
