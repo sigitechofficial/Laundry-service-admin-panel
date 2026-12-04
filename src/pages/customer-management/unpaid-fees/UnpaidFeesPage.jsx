@@ -9,7 +9,7 @@ import {
 } from "../../../store/services/api";
 import { useCsvExport } from "../../../hooks/useCsvExport";
 import { csvFormat } from "../../../utilities/csvExport";
-import { DATE_TIME_FORMAT, formatDate } from "../../../utilities/formatters";
+import { DATE_FORMAT, formatDate } from "../../../utilities/formatters";
 import {
   DirectoryClearButton,
   DirectoryError,
@@ -33,7 +33,9 @@ import {
 import {
   FEE_STATUS_OPTIONS,
   FEE_TYPE_OPTIONS,
+  customerContact,
   customerPath,
+  feeReasonText,
   feeStatusMeta,
   feeTypeLabel,
   orderLabel,
@@ -51,7 +53,7 @@ const CSV_COLUMNS = [
   { header: "Customer", value: (f) => f?.customer?.name || "" },
   { header: "Customer ID", value: (f) => f?.customer?.id ?? "" },
   { header: "Customer email", value: (f) => f?.customer?.email || "" },
-  { header: "Customer phone", value: (f) => f?.customer?.phone || "" },
+  { header: "Customer phone", value: (f) => (f?.customer?.phone ? customerContact(f.customer) : "") },
   { header: "Fee type", value: (f) => feeTypeLabel(f) },
   { header: "Reason", value: (f) => f?.reason || "" },
   { header: "Amount", value: (f) => csvFormat.money(f?.amount) },
@@ -79,6 +81,9 @@ function sumByStatus(totals, status, money) {
     count: list.reduce((n, t) => n + (Number(t.count) || 0), 0),
   };
 }
+
+const SUBTLE = { fontSize: 12.5, color: "var(--ink-2)", lineHeight: 1.4 };
+const CLAMP_2 = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" };
 
 const countHint = (n) => `${n} ${n === 1 ? "fee" : "fees"}`;
 
@@ -156,52 +161,65 @@ export default function UnpaidFeesPage() {
     {
       key: "date",
       header: "Date",
-      width: 120,
-      render: (f) => <span style={{ whiteSpace: "nowrap" }}>{formatDate(f.createdAt, DATE_TIME_FORMAT)}</span>,
+      render: (f) => (
+        <div style={{ display: "grid", gap: 2, whiteSpace: "nowrap" }}>
+          <span style={{ fontWeight: 600 }}>{formatDate(f.createdAt, DATE_FORMAT)}</span>
+          <span style={SUBTLE}>{formatDate(f.createdAt, "HH:mm")}</span>
+        </div>
+      ),
     },
     {
       key: "customer",
       header: "Customer",
-      render: (f) => (
-        <div style={{ display: "grid", gap: 2 }}>
-          <SmallLink to={customerPath(f.customer?.id)}>{f.customer?.name || `Customer #${f.customer?.id ?? "?"}`}</SmallLink>
-          {f.customer?.phone || f.customer?.email ? (
-            <span style={{ fontSize: 12, color: "var(--ink-2)" }}>{f.customer?.phone || f.customer?.email}</span>
-          ) : null}
-        </div>
-      ),
+      render: (f) => {
+        const contact = customerContact(f.customer);
+        return (
+          <div style={{ display: "grid", gap: 2, whiteSpace: "nowrap" }}>
+            <SmallLink to={customerPath(f.customer?.id)}>{f.customer?.name || `Customer #${f.customer?.id ?? "?"}`}</SmallLink>
+            {contact ? <span style={SUBTLE}>{contact}</span> : null}
+          </div>
+        );
+      },
     },
     {
       key: "kind",
-      header: "Fee",
-      render: (f) => (
-        <div style={{ display: "grid", gap: 2 }}>
-          <span style={{ fontWeight: 600 }}>{feeTypeLabel(f)}</span>
-          {f.reason ? <span style={{ fontSize: 12, color: "var(--ink-2)" }}>{f.reason}</span> : null}
-        </div>
-      ),
+      header: "Fee type",
+      width: 250,
+      render: (f) => {
+        const reason = feeReasonText(f);
+        return (
+          <div style={{ display: "grid", gap: 2, minWidth: 200 }}>
+            <span style={{ fontWeight: 600 }}>{feeTypeLabel(f)}</span>
+            {reason ? (
+              <span style={{ ...SUBTLE, ...CLAMP_2 }} title={f.reason}>
+                {reason}
+              </span>
+            ) : null}
+          </div>
+        );
+      },
     },
     {
       key: "amount",
       header: "Amount",
       render: (f) => (
         <div>
-          <strong style={{ whiteSpace: "nowrap" }}>{money(f.amount, f.currency)}</strong>
+          <strong>{money(f.amount, f.currency)}</strong>
           <FeeShares fee={f} />
         </div>
       ),
     },
     {
       key: "source",
-      header: "From order / shop owed",
+      header: "Order / shop",
       render: (f) => (
-        <div style={{ display: "grid", gap: 2 }}>
+        <div style={{ display: "grid", gap: 2, whiteSpace: "nowrap" }}>
           <SmallLink to={orderPath(f.sourceBookingId)}>{orderLabel(f.sourceOrderTrackId, f.sourceBookingId) || "—"}</SmallLink>
-          <span style={{ fontSize: 12 }}>
+          <span style={{ fontSize: 12.5 }}>
             {f.sourceShopName ? (
               <SmallLink to={shopSettlementPath(f.sourceShopId)}>{f.sourceShopName}</SmallLink>
             ) : (
-              <span style={{ color: "var(--ink-2)" }}>No shop — platform keeps it</span>
+              <span style={{ color: "var(--ink-2)" }} title="No shop had this order, so the platform keeps the fee">Platform keeps it</span>
             )}
           </span>
         </div>
@@ -214,7 +232,9 @@ export default function UnpaidFeesPage() {
         <div style={{ display: "grid", gap: 4, justifyItems: "start" }}>
           <FeeStatusBadges fee={f} />
           {f.status === "waived" && f.waiveReason ? (
-            <span style={{ fontSize: 12, color: "var(--ink-2)" }}>{f.waiveReason}</span>
+            <span style={{ ...SUBTLE, ...CLAMP_2, width: 120, whiteSpace: "normal" }} title={f.waiveReason}>
+              {f.waiveReason}
+            </span>
           ) : null}
         </div>
       ),
@@ -222,13 +242,21 @@ export default function UnpaidFeesPage() {
     {
       key: "settled",
       header: "Collected",
-      render: (f) => <CollectedWhere fee={f} />,
+      render: (f) => (
+        <div style={{ minWidth: 130, fontSize: 13.5 }}>
+          <CollectedWhere fee={f} />
+        </div>
+      ),
     },
     {
       key: "flow",
       header: "Money flow",
-      width: 280,
-      render: (f) => <span style={{ fontSize: 12.5, color: "var(--ink-2)" }}>{f.moneyFlow || "—"}</span>,
+      width: 210,
+      render: (f) => (
+        <span style={{ ...SUBTLE, ...CLAMP_2, minWidth: 170 }} title={f.moneyFlow || ""}>
+          {f.moneyFlow || "—"}
+        </span>
+      ),
     },
     {
       key: "actions",
@@ -321,6 +349,7 @@ export default function UnpaidFeesPage() {
           columns={columns}
           rows={rows}
           rowKey={(f) => f.id}
+          stickyRight
           empty={isFetching ? "Loading customer fees…" : hasFilters ? "No fees match these filters." : "No customer fees yet."}
         />
       </DirectoryTableWrap>

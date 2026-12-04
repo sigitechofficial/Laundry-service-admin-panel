@@ -76,6 +76,29 @@ export function customerPath(customerId) {
   return customerId != null && customerId !== "" ? `/customer-management/details/${customerId}` : null;
 }
 
+/** "+44 7700 900123" — the customer's phone with its country code (email when there is no phone). */
+export function customerContact(customer) {
+  const phone = String(customer?.phone || "").trim();
+  if (!phone) return customer?.email || "";
+  if (phone.startsWith("+")) return phone;
+  const raw = String(customer?.countryCode || "").trim();
+  if (!raw) return phone;
+  const code = raw.startsWith("+") ? raw : `+${raw}`;
+  return `${code} ${phone.replace(/^0+/, "")}`;
+}
+
+/** The fee's reason without the fee name repeated at the start ("No-show fee — …" → "…"). */
+export function feeReasonText(fee) {
+  const reason = String(fee?.reason || "").trim();
+  const label = feeTypeLabel(fee);
+  const lower = reason.toLowerCase();
+  if (label && lower.startsWith(label.toLowerCase())) {
+    const rest = reason.slice(label.length).replace(/^\s*[—–:-]\s*/, "").trim();
+    if (rest) return rest.charAt(0).toUpperCase() + rest.slice(1);
+  }
+  return reason;
+}
+
 export function orderLabel(trackId, bookingId) {
   if (trackId) return `#${trackId}`;
   if (bookingId != null && bookingId !== "") return `#${bookingId}`;
