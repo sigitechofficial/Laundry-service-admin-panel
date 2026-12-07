@@ -55,6 +55,14 @@ function decodeJwtPayload(token) {
   }
 }
 
+/** Signed-in user's id from the access token (null when it cannot be read). */
+export function getAccessTokenUserId() {
+  const token = readStorage(LS_ACCESS_TOKEN);
+  if (!token) return null;
+  const id = Number(decodeJwtPayload(String(token).trim())?.id);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
 /** Non-empty persisted token; expired JWTs are treated as invalid. */
 export function isAccessTokenValid(token) {
   if (typeof token !== "string") return false;

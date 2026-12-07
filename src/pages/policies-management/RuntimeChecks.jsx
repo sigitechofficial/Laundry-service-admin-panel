@@ -6,6 +6,7 @@ import { DirectoryError, DirectoryFormCard, PageLoading } from "../directory-tab
 import useToaster from "../../components/ui/Toaster";
 import WhatsAppMessagesCard from "./WhatsAppMessagesCard";
 import OnHoldRemindersCard from "./OnHoldRemindersCard";
+import SupportPolicyCard from "./SupportPolicyCard";
 import {
   useGetAllZonesQuery,
   useGetRevenueRampPolicyQuery,
@@ -849,6 +850,10 @@ export default function RuntimeChecks() {
 
           <div style={{ marginTop: 24 }}>
             <WhatsAppMessagesCard settings={settings} />
+          </div>
+
+          <div style={{ marginTop: 24 }}>
+            <SupportPolicyCard settings={settings} />
           </div>
         </>
       )}

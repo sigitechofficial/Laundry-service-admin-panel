@@ -147,6 +147,7 @@ export const DS_NAV = [
     section: "Communications",
     items: [
       { label: "Customer Support", icon: "headset", path: "/customer-support" },
+      { label: "Support Tickets", icon: "ticket", path: "/support-tickets" },
       { label: "Notify / Call Logs", icon: "phone", path: "/notify-logs" },
       { label: "Send Notifications", icon: "send", path: "/send-notifications" },
       { label: "App Updates", icon: "download", path: "/app-updates" },

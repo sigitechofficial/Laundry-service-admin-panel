@@ -47,6 +47,14 @@ export const ShopReviewsInbox = lazy(() =>
   import("../pages/shop-reviews/ShopReviewsInbox")
 );
 
+export const SupportTicketsInbox = lazy(() =>
+  import("../pages/support-tickets/SupportTicketsInbox")
+);
+
+export const SupportTicketPage = lazy(() =>
+  import("../pages/support-tickets/SupportTicketPage")
+);
+
 export const ShopRatingsReport = lazy(() =>
   import("../pages/shop-ratings-report/ShopRatingsReport")
 );

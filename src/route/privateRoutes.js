@@ -14,6 +14,8 @@ import {
   DeleteAccountReasons,
   ReviewReasonCodes,
   ShopReviewsInbox,
+  SupportTicketsInbox,
+  SupportTicketPage,
   CustomerDetails,
   UnpaidFeesPage,
   DriverManagement,
@@ -113,6 +115,16 @@ export const privateRoutes = [
     path: "/customer-support",
     element: CustomerSupport,
     resourceKey: "customer_support_page",
+  },
+  {
+    path: "/support-tickets",
+    element: SupportTicketsInbox,
+    resourceKey: "support_tickets_page",
+  },
+  {
+    path: "/support-tickets/:id",
+    element: SupportTicketPage,
+    resourceKey: "support_ticket_detail_page",
   },
   {
     path: "/notify-logs",

@@ -307,6 +307,12 @@ export const sidebarList = [
     size: "23px",
   },
   {
+    label: "Support Tickets",
+    Icon: BsCardList,
+    path: "/support-tickets",
+    size: "23px",
+  },
+  {
     label: "Notify / Call Logs",
     Icon: MdOutlinePhone,
     path: "/notify-logs",

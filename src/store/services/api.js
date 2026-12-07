@@ -2,12 +2,27 @@ import { createApi } from "@reduxjs/toolkit/query/react";
 import baseQueryWithReauth from "./baseQueryWithReauth";
 import { adminShopBusinessInfoPath } from "../../pages/shop-management/shopBusinessInfo";
 
+/**
+ * Support ticket actions answer with the whole ticket: put it straight into the cached
+ * ticket instead of fetching it again (every admin GET of a ticket is logged as a view).
+ */
+async function putSupportTicketInCache({ id }, { dispatch, queryFulfilled }) {
+  try {
+    const { data } = await queryFulfilled;
+    if (data?.data?.id) {
+      dispatch(api.util.upsertQueryData("getSupportTicket", String(id), data));
+    }
+  } catch {
+    /* the page shows the error from the mutation itself */
+  }
+}
+
 export const api = createApi({
   reducerPath: "api",
   baseQuery: baseQueryWithReauth,
   // setupListeners(store.dispatch) + window "online" → refetch subscribed queries.
   refetchOnReconnect: true,
-  tagTypes: ["ServiceConfig", "SupportContact", "PlatformOperationalHours", "RuntimeSettings", "RevenueRampPolicy", "Orders", "Coupons", "Banners", "AccountDeletionReasons", "ReviewReasonCodes", "ShopReviews", "ShopRatingsReport", "PendingAgents", "RejectedAgents", "AgentRegistration", "ShopVisits", "AgentSettlement", "NotifyLogs", "PaymentFailures", "AdminNotificationPreferences", "ActionRequiredOrders", "RepairGarments", "RepairOptions", "Zones", "ZoneCatalog", "FailAttemptInstructions", "FailAttemptReasons", "Shops", "ShopAssignmentPolicy", "ShopPrinter", "ComplianceReport", "ComplianceEvents", "Customers", "ServiceDiscounts", "Campaigns", "Promotions", "CustomerCredit", "AppReleases", "OutstandingFees", "StorageFeePolicies"],
+  tagTypes: ["ServiceConfig", "SupportContact", "PlatformOperationalHours", "RuntimeSettings", "RevenueRampPolicy", "Orders", "Coupons", "Banners", "AccountDeletionReasons", "ReviewReasonCodes", "ShopReviews", "ShopRatingsReport", "PendingAgents", "RejectedAgents", "AgentRegistration", "ShopVisits", "AgentSettlement", "NotifyLogs", "PaymentFailures", "AdminNotificationPreferences", "ActionRequiredOrders", "RepairGarments", "RepairOptions", "Zones", "ZoneCatalog", "FailAttemptInstructions", "FailAttemptReasons", "Shops", "ShopAssignmentPolicy", "ShopPrinter", "ComplianceReport", "ComplianceEvents", "Customers", "ServiceDiscounts", "Campaigns", "Promotions", "CustomerCredit", "AppReleases", "OutstandingFees", "StorageFeePolicies", "SupportTickets"],
 
   endpoints: (builder) => {
     const reportQueryString = (params = {}) => {
@@ -2171,6 +2186,113 @@ export const api = createApi({
       invalidatesTags: ["ReviewReasonCodes"],
     }),
 
+    // ── Support tickets (admin) ─────────────────────────────────────────
+    getSupportTickets: builder.query({
+      query: (params = {}) => ({
+        url: "admin/supportTickets",
+        method: "GET",
+        params,
+      }),
+      providesTags: [{ type: "SupportTickets", id: "LIST" }],
+    }),
+
+    getSupportTicketMeta: builder.query({
+      query: () => ({ url: "admin/supportTickets/meta", method: "GET" }),
+      providesTags: [{ type: "SupportTickets", id: "META" }],
+    }),
+
+    getSupportTicket: builder.query({
+      query: (id) => ({ url: `admin/supportTickets/${id}`, method: "GET" }),
+      providesTags: (result, error, id) => [{ type: "SupportTickets", id: String(id) }],
+    }),
+
+    // body: FormData with channel, body, photos (repeated), askShop, waitForCustomer
+    sendSupportTicketMessage: builder.mutation({
+      query: ({ id, formData }) => ({
+        url: `admin/supportTickets/${id}/messages`,
+        method: "POST",
+        body: formData,
+        formData: true,
+      }),
+      onQueryStarted: putSupportTicketInCache,
+      invalidatesTags: [{ type: "SupportTickets", id: "LIST" }],
+    }),
+
+    setSupportTicketStatus: builder.mutation({
+      query: ({ id, status, note }) => ({
+        url: `admin/supportTickets/${id}/status`,
+        method: "PATCH",
+        body: { status, ...(note ? { note } : {}) },
+      }),
+      onQueryStarted: putSupportTicketInCache,
+      invalidatesTags: [{ type: "SupportTickets", id: "LIST" }],
+    }),
+
+    assignSupportTicket: builder.mutation({
+      query: ({ id, assigneeId }) => ({
+        url: `admin/supportTickets/${id}/assign`,
+        method: "PATCH",
+        body: { assigneeId: assigneeId ?? null },
+      }),
+      onQueryStarted: putSupportTicketInCache,
+      invalidatesTags: [{ type: "SupportTickets", id: "LIST" }],
+    }),
+
+    setSupportTicketPriority: builder.mutation({
+      query: ({ id, priority }) => ({
+        url: `admin/supportTickets/${id}/priority`,
+        method: "PATCH",
+        body: { priority },
+      }),
+      onQueryStarted: putSupportTicketInCache,
+      invalidatesTags: [{ type: "SupportTickets", id: "LIST" }],
+    }),
+
+    setSupportTicketCategory: builder.mutation({
+      query: ({ id, categoryCode }) => ({
+        url: `admin/supportTickets/${id}/category`,
+        method: "PATCH",
+        body: { categoryCode },
+      }),
+      onQueryStarted: putSupportTicketInCache,
+      invalidatesTags: [{ type: "SupportTickets", id: "LIST" }],
+    }),
+
+    clearSupportTicketManualReview: builder.mutation({
+      query: ({ id, note }) => ({
+        url: `admin/supportTickets/${id}/manualReview`,
+        method: "PATCH",
+        body: { note: note || "" },
+      }),
+      onQueryStarted: putSupportTicketInCache,
+      invalidatesTags: [{ type: "SupportTickets", id: "LIST" }],
+    }),
+
+    // { source: phone|email|admin, customerId, bookingId?, categoryCode, description, priority?, notifyCustomer? }
+    createSupportTicket: builder.mutation({
+      query: (body) => ({
+        url: "admin/supportTickets",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: [{ type: "SupportTickets", id: "LIST" }],
+    }),
+
+    searchSupportTicketCustomers: builder.query({
+      query: (q) => ({
+        url: "admin/supportTickets/customers",
+        method: "GET",
+        params: { q },
+      }),
+    }),
+
+    getSupportTicketCustomerOrders: builder.query({
+      query: (customerId) => ({
+        url: `admin/supportTickets/customers/${customerId}/orders`,
+        method: "GET",
+      }),
+    }),
+
     getShopReviews: builder.query({
       query: (params = {}) => ({
         url: "admin/shopReviews",
@@ -2451,7 +2573,11 @@ export const api = createApi({
         method: "PUT",
         body,
       }),
-      invalidatesTags: ["RuntimeSettings", "ShopAssignmentPolicy"],
+      invalidatesTags: [
+        "RuntimeSettings",
+        "ShopAssignmentPolicy",
+        { type: "SupportTickets", id: "META" },
+      ],
     }),
 
     getRevenueRampPolicy: builder.query({
@@ -3134,6 +3260,18 @@ export const {
   useDeleteReviewReasonCodeMutation,
   useReorderReviewReasonCodesMutation,
   useGetShopReviewsQuery,
+  useGetSupportTicketsQuery,
+  useGetSupportTicketMetaQuery,
+  useGetSupportTicketQuery,
+  useSendSupportTicketMessageMutation,
+  useSetSupportTicketStatusMutation,
+  useAssignSupportTicketMutation,
+  useSetSupportTicketPriorityMutation,
+  useSetSupportTicketCategoryMutation,
+  useClearSupportTicketManualReviewMutation,
+  useCreateSupportTicketMutation,
+  useSearchSupportTicketCustomersQuery,
+  useGetSupportTicketCustomerOrdersQuery,
   useHideShopReviewMutation,
   useUnhideShopReviewMutation,
   useGetShopReviewByBookingQuery,
