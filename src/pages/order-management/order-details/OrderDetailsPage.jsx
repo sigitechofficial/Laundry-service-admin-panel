@@ -55,6 +55,8 @@ import OrderAssignActionButton from "../order-modals/OrderAssignActionButton";
 import { canAdminAssignOrReassignFromBooking } from "../../../shared/adminAssignGate";
 import InvoiceDetailModal from "../invoice/InvoiceDetailModal";
 import IssueRefundModal from "./IssueRefundModal";
+import CashCollectedConfirm from "../CashCollectedConfirm";
+import { cashConfirmForStatus } from "../cashCollectedRule";
 import OrderPromotionsCard from "./OrderPromotionsCard";
 import RecurringSeriesPanel from "./RecurringSeriesPanel";
 import CustomerBill from "./CustomerBill";
@@ -399,6 +401,7 @@ export default function OrderDetailsPage() {
   const [updateRecurringPlan, { isLoading: isUpdatingRecurring }] =
     useUpdateOrderRecurringPlanMutation();
   const [selectedStatusId, setSelectedStatusId] = useState("");
+  const [cashCollected, setCashCollected] = useState(false);
   const orderData = orderResponse?.data;
   const shopName =
     orderData?.laundryShop?.bussinessInformations?.[0]?.shopName ||
@@ -500,6 +503,11 @@ export default function OrderDetailsPage() {
   const statusDirty =
     selectedStatusId !== "" &&
     String(orderData?.bookingStatusId ?? "") !== selectedStatusId;
+  // Delivered / Completed on a cash order with money still due needs the cash confirmed.
+  const cashConfirm = statusDirty
+    ? cashConfirmForStatus(orderData, selectedStatusId)
+    : { required: false };
+  const cashConfirmMissing = cashConfirm.required && !cashCollected;
 
   const handleUpdateStatus = async () => {
     if (!orderId || !selectedStatusId) return;
@@ -507,10 +515,17 @@ export default function OrderDetailsPage() {
       showError("Select a different status to update.");
       return;
     }
+    if (cashConfirmMissing) {
+      showError("Tick \"Cash collected from the customer\" before marking this cash order delivered.");
+      return;
+    }
     try {
       const response = await editOrder({
         orderId,
-        body: { bookingStatusId: Number(selectedStatusId) },
+        body: {
+          bookingStatusId: Number(selectedStatusId),
+          ...(cashConfirm.required && cashCollected ? { cashCollected: true } : {}),
+        },
       }).unwrap();
       if (response?.status === "1" || response?.status === 1) {
         success(response?.message || "Order status updated.");
@@ -1460,7 +1475,10 @@ export default function OrderDetailsPage() {
               <div className={styles.toolbarActions}>
                 <Select
                   value={selectedStatusId}
-                  onChange={(value) => setSelectedStatusId(String(value))}
+                  onChange={(value) => {
+                    setCashCollected(false);
+                    setSelectedStatusId(String(value));
+                  }}
                   disabled={isUpdatingStatus || !orderStatusOptions.length}
                   placeholder="No status available"
                   options={orderStatusOptions.map((option) => ({
@@ -1471,8 +1489,9 @@ export default function OrderDetailsPage() {
                 <Button
                   onClick={handleUpdateStatus}
                   disabled={
-                    isUpdatingStatus || !statusDirty || !selectedStatusId
+                    isUpdatingStatus || !statusDirty || !selectedStatusId || cashConfirmMissing
                   }
+                  title={cashConfirmMissing ? "Tick \"Cash collected from the customer\" first" : undefined}
                 >
                   {isUpdatingStatus ? "Updating..." : "Update"}
                 </Button>
@@ -1483,6 +1502,16 @@ export default function OrderDetailsPage() {
                 />
               </div>
             </div>
+            {cashConfirm.required ? (
+              <div style={{ marginTop: 12 }}>
+                <CashCollectedConfirm
+                  confirm={cashConfirm}
+                  checked={cashCollected}
+                  onChange={setCashCollected}
+                  disabled={isUpdatingStatus}
+                />
+              </div>
+            ) : null}
           </OdCard>
 
           {/* Cancellation fee and whether it was collected. "Owed" = it could not be taken
