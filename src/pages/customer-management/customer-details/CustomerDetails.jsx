@@ -392,7 +392,7 @@ export default function CustomerDetails() {
       const res = await setCustomerRecurringTip({ customerId, planId, amount }).unwrap();
       success(res?.message || "Tip updated");
       refetchRecurringPlans();
-      return true;
+      return res?.message || true;
     } catch (err) {
       showError(getApiErrorMessage(err) || err?.data?.message || "Could not change the tip");
       return false;

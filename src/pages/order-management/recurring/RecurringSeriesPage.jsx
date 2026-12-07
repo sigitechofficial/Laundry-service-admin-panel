@@ -65,7 +65,7 @@ export default function RecurringSeriesPage() {
     try {
       const res = await setTip({ orderId: latest?.id || orderId, amount }).unwrap();
       success(res?.message || "Tip updated");
-      return true;
+      return res?.message || true;
     } catch (err) {
       showError(err?.data?.message || "Could not change the tip");
       return false;
