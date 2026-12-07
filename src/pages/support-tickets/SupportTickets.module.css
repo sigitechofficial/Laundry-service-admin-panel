@@ -708,3 +708,123 @@
   flex: 0 0 auto;
   white-space: nowrap;
 }
+
+/* ── Collection / delivery timing ──────────────────────── */
+
+.timingPair {
+  display: grid;
+  gap: 10px;
+}
+
+.timing {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #e6e9f0;
+  border-radius: 10px;
+}
+
+.timingHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.timingTitle {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* ── Compensation ──────────────────────────────────────── */
+
+.compList {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+}
+
+.compItem {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid #e6e9f0;
+  border-radius: 10px;
+}
+
+.compItemHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--ink);
+}
+
+.compNote {
+  font-size: 13px;
+  color: var(--ink);
+  white-space: pre-line;
+}
+
+.compTotals {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.compForm {
+  display: grid;
+  gap: 14px;
+}
+
+.compGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.compInline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.compInline > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.compPreview {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f5f7fb;
+}
+
+.compMessage {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--accent);
+  background: #fff;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.resolveSummary {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 13.5px;
+}
+
+@media (max-width: 560px) {
+  .compGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -21,7 +21,8 @@ import {
 import useToaster from "../../components/ui/Toaster";
 import { getAccessTokenUserId } from "../../utilities/authStorage";
 import { ManualReviewPill, PriorityPill, StatusPill } from "./supportTicketUi";
-import { STATUS_LABEL, categoryOptions, errorText, payloadOf, when } from "./supportTicketUtils";
+import { STATUS_LABEL, categoryOptions, errorText, money, payloadOf, when } from "./supportTicketUtils";
+import { KIND_LABEL, givenText, payerText, totalsText } from "./compensationForm";
 import TicketConversation from "./TicketConversation";
 import TicketSidePanel from "./TicketSidePanel";
 import styles from "./SupportTickets.module.css";
@@ -40,6 +41,7 @@ const EVENT_LABEL = {
   manual_review_cleared: "Manual review cleared",
   shop_answered: "Shop answered",
   reopened: "Reopened",
+  compensation: "Compensation given",
 };
 
 const CHANNEL_LABEL = { customer: "Customer tab", shop: "Shop tab", internal: "Internal note" };
@@ -66,6 +68,30 @@ function Dl({ rows }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Resolve dialog: what was given on the ticket, before it is closed off. */
+function ResolveCompensationSummary({ compensation }) {
+  const items = compensation?.items || [];
+  return (
+    <div className={styles.resolveSummary}>
+      <p className={styles.subhead} style={{ margin: 0 }}>Compensation given</p>
+      {items.length ? (
+        <ul className={styles.list}>
+          {items.map((c) => (
+            <li key={c.id}>
+              <span>
+                {KIND_LABEL[c.kind] || c.kind}
+                <span className={styles.muted}> · {payerText(c, money)}</span>
+              </span>
+              <strong>{givenText(c, money)}</strong>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <strong>{totalsText(compensation?.totals, money)}</strong>
+    </div>
   );
 }
 
@@ -218,6 +244,7 @@ function TicketActions({ ticket, meta, myId }) {
         primaryDisabled={statusSaving}
         closeOnBackdrop={false}
       >
+        <ResolveCompensationSummary compensation={ticket.compensation} />
         <Field
           label="Resolution note"
           hint="Say what was done, in plain words. Required."
@@ -411,7 +438,7 @@ export default function SupportTicketPage() {
         </div>
         <div className={styles.col}>
           <DirectoryPanel>
-            <TicketSidePanel panel={ticket.panel || {}} />
+            <TicketSidePanel panel={ticket.panel || {}} ticket={ticket} />
           </DirectoryPanel>
         </div>
       </div>

@@ -2,9 +2,13 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Notice } from "../misc-kit";
 import { formatBookingWindow } from "../../utilities/formatters";
+import { Button } from "../../design-system";
+import { DirectoryDotPill } from "../directory-table/directoryTable";
 import { StatusPill } from "./supportTicketUi";
 import { day, money, mediaUrl, when } from "./supportTicketUtils";
+import { KIND_LABEL, RECIPIENT_LABEL, couponDetails, givenText, payerText, totalsText } from "./compensationForm";
 import { PhotoViewer } from "./TicketConversation";
+import GiveCompensationModal from "./GiveCompensationModal";
 import styles from "./SupportTickets.module.css";
 
 function Chevron() {
@@ -67,12 +71,84 @@ function TicketLinks({ tickets, onOpen }) {
   );
 }
 
-function slot(part) {
-  if (!part?.date) return null;
-  const bits = [formatBookingWindow(part.date, part.from, part.to)];
-  if (part.completedAt) bits.push(`done ${when(part.completedAt)}`);
-  if (part.driver) bits.push(part.driver);
-  return bits.filter(Boolean).join(" · ");
+/**
+ * Collection or delivery: status chip (worked out on the server in the order's time zone),
+ * when it should have happened and when it was done, by whom.
+ */
+function TimingBlock({ title, part }) {
+  const t = part?.timing;
+  const shouldBe = t?.shouldBe || (part?.date ? formatBookingWindow(part.date, part.from, part.to) : null);
+  const doneAt = part?.completedAt ? t?.doneAtLabel || when(part.completedAt) : null;
+  return (
+    <div className={styles.timing}>
+      <div className={styles.timingHead}>
+        <span className={styles.timingTitle}>{title}</span>
+        <DirectoryDotPill tone={t?.tone || "neutral"}>{t?.label || (part?.completedAt ? "Done" : part?.date ? "Pending" : "Not scheduled")}</DirectoryDotPill>
+      </div>
+      <dl className={styles.dl}>
+        <div className={styles.dlRow}>
+          <dt>Should be</dt>
+          <dd>{shouldBe || "Not scheduled"}</dd>
+        </div>
+        <div className={styles.dlRow}>
+          <dt>Done at</dt>
+          <dd>{doneAt ? [doneAt, part.driver].filter(Boolean).join(" · ") : "Not done yet"}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+function CompensationSection({ ticket, onGive }) {
+  const items = ticket?.compensation?.items || [];
+  const totals = ticket?.compensation?.totals;
+  const closed = ticket?.status === "closed";
+  return (
+    <Section title="Compensation on this ticket">
+      {items.length ? (
+        <ul className={styles.compList}>
+          {items.map((c) => (
+            <li key={c.id} className={styles.compItem}>
+              <div className={styles.compItemHead}>
+                <strong>{KIND_LABEL[c.kind] || c.kind}</strong>
+                <strong>{givenText(c, money)}</strong>
+              </div>
+              <div className={styles.muted}>
+                To {RECIPIENT_LABEL[c.recipientType]?.toLowerCase() || c.recipientType}
+                {c.recipientName ? ` ${c.recipientName}` : ""} · Paid by: {payerText(c, money)}
+              </div>
+              {c.kind === "coupon" ? <div className={styles.muted}>{couponDetails(c, money)}</div> : null}
+              {c.kind === "coupon" && Number(c.couponShopCostSoFar) > 0 ? (
+                <div className={styles.muted}>Shop charged so far: {money(c.couponShopCostSoFar, c.currency)}</div>
+              ) : null}
+              {c.balancing && String(c.kind).startsWith("refund_") ? (
+                <div className={styles.muted}>
+                  Refund took {money(c.refundServiceShopCost, c.currency)} commission;{" "}
+                  {c.balancing.type === "debit" ? "extra" : "given back"} {money(c.balancing.amount, c.currency)} to match the split
+                </div>
+              ) : null}
+              <div className={styles.muted}>
+                {when(c.createdAt)} · {c.adminName || "Admin"}
+              </div>
+              {c.note ? <div className={styles.compNote}>{c.note}</div> : null}
+              {c.status !== "done" ? (
+                <DirectoryDotPill tone="danger">{c.status === "partial" ? `Partly done: ${c.error || ""}` : c.status}</DirectoryDotPill>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <span className={styles.muted}>Nothing given yet.</span>
+      )}
+      {items.length ? <p className={styles.compTotals}>{totalsText(totals, money)}</p> : null}
+      <div style={{ marginTop: 10 }}>
+        <Button size="sm" onClick={onGive} disabled={closed}>
+          Give compensation
+        </Button>
+        {closed ? <span className={styles.muted}> Reopen the ticket first.</span> : null}
+      </div>
+    </Section>
+  );
 }
 
 function OrderSection({ order, onOpenTicket, onOpenOrder }) {
@@ -112,8 +188,6 @@ function OrderSection({ order, onOpenTicket, onOpenOrder }) {
           },
           { label: "Status", value: order.status },
           { label: "Placed", value: when(order.createdAt) },
-          { label: "Collection", value: slot(order.collection) },
-          { label: "Delivery", value: slot(order.delivery) },
           { label: "Payment", value: order.paymentType },
           { label: "Invoice", value: order.invoiceStatus },
           { label: "Items", value: order.totalItems },
@@ -121,6 +195,11 @@ function OrderSection({ order, onOpenTicket, onOpenOrder }) {
           { label: "Order total", value: money(order.orderAmount) },
         ]}
       />
+
+      <div className={styles.timingPair}>
+        <TimingBlock title="Collection" part={order.collection} />
+        <TimingBlock title="Delivery" part={order.delivery} />
+      </div>
 
       <p className={styles.subhead}>Invoice lines</p>
       {lines.length ? (
@@ -302,8 +381,9 @@ function ShopSection({ shop }) {
   );
 }
 
-export default function TicketSidePanel({ panel }) {
+export default function TicketSidePanel({ panel, ticket }) {
   const navigate = useNavigate();
+  const [giveOpen, setGiveOpen] = useState(false);
   const openTicket = (id) => navigate(`/support-tickets/${id}`);
   return (
     <>
@@ -312,6 +392,12 @@ export default function TicketSidePanel({ panel }) {
         onOpenTicket={openTicket}
         onOpenOrder={(bookingId) => navigate(`/orders/details/${bookingId}`)}
       />
+      {ticket ? (
+        <>
+          <CompensationSection ticket={ticket} onGive={() => setGiveOpen(true)} />
+          <GiveCompensationModal open={giveOpen} ticketId={String(ticket.id)} onClose={() => setGiveOpen(false)} />
+        </>
+      ) : null}
       <CustomerSection
         customer={panel.customer}
         onOpenTicket={openTicket}
