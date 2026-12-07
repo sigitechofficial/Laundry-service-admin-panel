@@ -32,6 +32,8 @@ import {
   invoiceStatusTone,
   printHtmlDocument,
 } from "../invoice/invoiceView";
+import CashCollectedConfirm from "../CashCollectedConfirm";
+import { cashConfirmForStatus } from "../cashCollectedRule";
 import styles from "./editInvoice.module.css";
 
 /** Booking FK `laundryShopId` is authoritative; never use `laundryShop.userId` (agent id) as shop id. */
@@ -242,6 +244,7 @@ export default function EditOrder() {
   const [fetchInvoice, { isFetching: isFetchingInvoice }] = useLazyInvoiceCreationQuery();
   const [editOrder, { isLoading: isSaving }] = useEditOrderMutation();
   const { success, error: showError } = useToaster();
+  const [cashCollected, setCashCollected] = useState(false);
 
   const orderData = orderResponse?.data;
   const shopName =
@@ -486,7 +489,15 @@ export default function EditOrder() {
     }));
   };
 
+  // Delivered / Completed on a cash order with money still due needs the cash confirmed.
+  const cashConfirm = cashConfirmForStatus(orderData, dropdowns.status);
+  const cashConfirmMissing = cashConfirm.required && !cashCollected;
+
   const handleSave = async () => {
+    if (cashConfirmMissing) {
+      showError("Tick \"Cash collected from the customer\" before marking this cash order delivered.");
+      return;
+    }
     try {
       // Format dates and times
       const collectionDate = formData.pickupDate
@@ -659,6 +670,7 @@ export default function EditOrder() {
         ...(dropdowns.status
           ? { bookingStatusId: Number(dropdowns.status) }
           : {}),
+        ...(cashConfirm.required && cashCollected ? { cashCollected: true } : {}),
         ...(dropdowns.collectionDriverId
           ? { driverId: Number(dropdowns.collectionDriverId) }
           : { driverId: null }),
@@ -1222,9 +1234,10 @@ export default function EditOrder() {
                   <Field label="Status">
                     <Select
                       value={dropdowns.status}
-                      onChange={(value) =>
-                        setDropdowns((prev) => ({ ...prev, status: value }))
-                      }
+                      onChange={(value) => {
+                        setCashCollected(false);
+                        setDropdowns((prev) => ({ ...prev, status: value }));
+                      }}
                       placeholder="No status available"
                       options={orderStatusOptions.map((option) => ({
                         value: String(option.id),
@@ -1232,6 +1245,16 @@ export default function EditOrder() {
                       }))}
                     />
                   </Field>
+                  {cashConfirm.required ? (
+                    <div style={{ gridColumn: "1 / -1" }}>
+                      <CashCollectedConfirm
+                        confirm={cashConfirm}
+                        checked={cashCollected}
+                        onChange={setCashCollected}
+                        disabled={isSaving}
+                      />
+                    </div>
+                  ) : null}
                   <Field label="Order Frequency">
                     <Select
                       value={dropdowns.frequency}
@@ -1768,10 +1791,19 @@ export default function EditOrder() {
               </p>
             </div>
             <div className={styles.stickyActions}>
+              {cashConfirmMissing ? (
+                <span className="jd-field__hint" style={{ alignSelf: "center" }}>
+                  Confirm the cash was collected to save
+                </span>
+              ) : null}
               <Button variant="secondary" onClick={handleCancel} disabled={isSaving}>
                 Cancel
               </Button>
-              <Button onClick={handleSave} disabled={isSaving}>
+              <Button
+                onClick={handleSave}
+                disabled={isSaving || cashConfirmMissing}
+                title={cashConfirmMissing ? "Tick \"Cash collected from the customer\" first" : undefined}
+              >
                 {isSaving ? "Saving..." : "Save invoice"}
               </Button>
             </div>

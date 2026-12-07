@@ -35,6 +35,7 @@ import {
   CancelledOrders,
   OnHoldOrders,
   PaymentFailures,
+  MissedPickupRefunds,
   ActionRequiredOrders,
   EditOrder,
   OrderDetails,
@@ -270,6 +271,11 @@ export const privateRoutes = [
     path: "/orders/payment-failures",
     element: PaymentFailures,
     resourceKey: "order_payment-failures_Page",
+  },
+  {
+    path: "/orders/missed-pickup-refunds",
+    element: MissedPickupRefunds,
+    resourceKey: "order_missed-pickup-refunds_Page",
   },
   {
     path: "/orders/edit/:id",

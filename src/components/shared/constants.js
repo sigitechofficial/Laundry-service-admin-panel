@@ -68,6 +68,11 @@ export const sidebarList = [
         path: "/orders/payment-failures",
         size: "24px",
       },
+      {
+        label: "Missed pickup refunds",
+        path: "/orders/missed-pickup-refunds",
+        size: "24px",
+      },
     ],
   },
   {

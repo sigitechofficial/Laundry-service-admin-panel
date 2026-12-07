@@ -185,6 +185,9 @@ export const OnHoldOrders = lazy(() =>
 export const PaymentFailures = lazy(() =>
   import("../pages/order-management/payment-failures/PaymentFailures")
 );
+export const MissedPickupRefunds = lazy(() =>
+  import("../pages/order-management/missed-pickup-refunds/MissedPickupRefunds")
+);
 export const ActionRequiredOrders = lazy(() =>
   import("../pages/order-management/action-required/ActionRequiredOrders")
 );

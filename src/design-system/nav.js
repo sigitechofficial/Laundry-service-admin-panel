@@ -29,6 +29,7 @@ export const DS_NAV = [
           { label: "Cancelled", path: "/orders/cancel-orders", dot: "slate", countKey: "cancelledOrders" },
           { label: "On hold", path: "/orders/on-hold-orders", dot: "violet", countKey: "onHoldOrders" },
           { label: "Payment Failures", path: "/orders/payment-failures", dot: "red", countKey: "paymentFailuresCount" },
+          { label: "Missed pickup refunds", path: "/orders/missed-pickup-refunds", dot: "amber" },
         ],
       },
       {
