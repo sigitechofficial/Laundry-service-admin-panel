@@ -90,7 +90,8 @@ export function money(value, currency) {
 export function categoryOptions(categories = []) {
   return categories.map((c) => ({
     value: c.code,
-    label: c.groupLabel ? `${c.groupLabel} · ${c.label}` : c.label,
+    // "Other" (catch-all) shows as just "Other"; the customer sees the longer wording.
+    label: c.shortLabel || (c.groupLabel ? `${c.groupLabel} · ${c.label}` : c.label),
   }));
 }
 

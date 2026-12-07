@@ -2293,6 +2293,43 @@ export const api = createApi({
       }),
     }),
 
+    // Compensation from a ticket: who can get what, refundable amounts, a suggested coupon code.
+    getSupportTicketCompensationOptions: builder.query({
+      query: (id) => ({ url: `admin/supportTickets/${id}/compensations/options`, method: "GET" }),
+      keepUnusedDataFor: 0,
+    }),
+
+    // body: { recipient, kind, amount?, payer?, shopShare?, platformShare?, shopSharePercent?, coupon?, note }
+    previewSupportTicketCompensation: builder.mutation({
+      query: ({ id, body }) => ({
+        url: `admin/supportTickets/${id}/compensations/preview`,
+        method: "POST",
+        body,
+      }),
+    }),
+
+    // requestId → Idempotency-Key: a double click or a retry gives it once.
+    giveSupportTicketCompensation: builder.mutation({
+      query: ({ id, body, requestId }) => ({
+        url: `admin/supportTickets/${id}/compensations`,
+        method: "POST",
+        body: { ...body, requestId },
+        headers: requestId ? { "Idempotency-Key": requestId } : undefined,
+      }),
+      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          const ticket = data?.data?.ticket;
+          if (ticket?.id) {
+            dispatch(api.util.upsertQueryData("getSupportTicket", String(id), { ...data, data: ticket }));
+          }
+        } catch {
+          /* the dialog shows the error */
+        }
+      },
+      invalidatesTags: [{ type: "SupportTickets", id: "LIST" }],
+    }),
+
     getShopReviews: builder.query({
       query: (params = {}) => ({
         url: "admin/shopReviews",
@@ -3283,6 +3320,9 @@ export const {
   useGetSupportTicketsQuery,
   useGetSupportTicketMetaQuery,
   useGetSupportTicketQuery,
+  useGetSupportTicketCompensationOptionsQuery,
+  usePreviewSupportTicketCompensationMutation,
+  useGiveSupportTicketCompensationMutation,
   useSendSupportTicketMessageMutation,
   useSetSupportTicketStatusMutation,
   useAssignSupportTicketMutation,
