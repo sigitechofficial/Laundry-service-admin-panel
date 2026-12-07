@@ -7,7 +7,7 @@ export const api = createApi({
   baseQuery: baseQueryWithReauth,
   // setupListeners(store.dispatch) + window "online" → refetch subscribed queries.
   refetchOnReconnect: true,
-  tagTypes: ["ServiceConfig", "SupportContact", "PlatformOperationalHours", "RuntimeSettings", "RevenueRampPolicy", "Orders", "Coupons", "Banners", "AccountDeletionReasons", "ReviewReasonCodes", "ShopReviews", "ShopRatingsReport", "PendingAgents", "RejectedAgents", "AgentRegistration", "ShopVisits", "AgentSettlement", "NotifyLogs", "PaymentFailures", "AdminNotificationPreferences", "ActionRequiredOrders", "RepairGarments", "RepairOptions", "Zones", "ZoneCatalog", "FailAttemptInstructions", "FailAttemptReasons", "Shops", "ShopAssignmentPolicy", "ShopPrinter", "ComplianceReport", "ComplianceEvents", "Customers", "ServiceDiscounts", "Campaigns", "Promotions", "CustomerCredit", "AppReleases", "OutstandingFees", "StorageFeePolicies"],
+  tagTypes: ["ServiceConfig", "SupportContact", "PlatformOperationalHours", "RuntimeSettings", "RevenueRampPolicy", "Orders", "Coupons", "Banners", "AccountDeletionReasons", "ReviewReasonCodes", "ShopReviews", "ShopRatingsReport", "PendingAgents", "RejectedAgents", "AgentRegistration", "ShopVisits", "AgentSettlement", "NotifyLogs", "PaymentFailures", "AdminNotificationPreferences", "ActionRequiredOrders", "RepairGarments", "RepairOptions", "Zones", "ZoneCatalog", "FailAttemptInstructions", "FailAttemptReasons", "Shops", "ShopAssignmentPolicy", "ShopPrinter", "ComplianceReport", "ComplianceEvents", "Customers", "ServiceDiscounts", "Campaigns", "Promotions", "CustomerCredit", "AppReleases", "OutstandingFees", "StorageFeePolicies", "MissedPickupRefunds"],
 
   endpoints: (builder) => {
     const reportQueryString = (params = {}) => {
@@ -2813,6 +2813,24 @@ export const api = createApi({
       }),
       invalidatesTags: ["OutstandingFees", "Orders", "AgentSettlement"],
     }),
+    /** Orders cancelled after missed pickups that still hold the customer's money. */
+    getMissedPickupRefunds: builder.query({
+      query: (params = {}) => ({
+        url: "admin/missedPickupRefunds",
+        method: "GET",
+        params: listQueryParams(params),
+      }),
+      providesTags: ["MissedPickupRefunds"],
+    }),
+    /** Refund one order (paid − no-show fee) or release its hold. Body is { confirm: true }. */
+    settleMissedPickupRefund: builder.mutation({
+      query: (bookingId) => ({
+        url: `admin/missedPickupRefunds/${bookingId}/settle`,
+        method: "POST",
+        body: { confirm: true },
+      }),
+      invalidatesTags: ["MissedPickupRefunds", "Orders"],
+    }),
     backfillOutstandingFees: builder.mutation({
       query: () => ({ url: "admin/outstandingFees/backfill", method: "POST" }),
       invalidatesTags: ["OutstandingFees", "Orders", "AgentSettlement"],
@@ -3106,6 +3124,8 @@ export const {
   usePrintBookingTagsStarMutation,
   useLazyGetBookingPrintJobQuery,
   useEditOrderMutation,
+  useGetMissedPickupRefundsQuery,
+  useSettleMissedPickupRefundMutation,
   useUpdateOrderRecurringPlanMutation,
   useGetOrderOnHoldReminderQuery,
   useSendOrderOnHoldReminderMutation,
