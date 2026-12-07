@@ -69,7 +69,7 @@ function Message({ m, onPhoto }) {
         {m.isAuto ? <span>· automatic reply</span> : null}
         <span>· {when(m.createdAt)}</span>
       </div>
-      <div className={bubbleClass}>{m.body}</div>
+      {m.body ? <div className={bubbleClass}>{m.body}</div> : null}
       {m.attachments?.length ? (
         <div className={styles.thumbs}>
           {m.attachments.map((a) => (
