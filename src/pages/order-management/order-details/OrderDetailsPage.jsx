@@ -33,6 +33,7 @@ import {
 } from "../../../utilities/formatters";
 import ServiceBadgePill from "../../../components/shared/ServiceBadgePill";
 import OnHoldItemsList from "./OnHoldItemsList";
+import { piecesLabel } from "../../../shared/addOnPieces";
 import OnHoldReminderBar from "./OnHoldReminderBar";
 import {
   INVOICE_PHASE,
@@ -314,6 +315,8 @@ function normalizeInvoiceAddOn(ad) {
     quantity,
     price: unitPrice,
     name: ad?.addOnService?.name || ad?.name || "Add-on",
+    // Which pieces of the line it is on (newer shop app), e.g. "piece 1".
+    piecesLabel: piecesLabel(ad?.pieces),
     instructions: instructions || null,
   };
 }
@@ -445,7 +448,11 @@ export default function OrderDetailsPage() {
     >
       <div style={{ padding: 20 }}>
         <OnHoldReminderBar orderId={orderData?.id || id} />
-        <OnHoldItemsList items={onHoldItems} onChanged={refetchOrder} />
+        <OnHoldItemsList
+          items={onHoldItems}
+          onChanged={refetchOrder}
+          currencySymbol={resolveDisplayCurrency(orderData).symbol}
+        />
       </div>
     </CollapsibleCard>
   );
@@ -2064,6 +2071,9 @@ export default function OrderDetailsPage() {
                                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                                       <p style={{ margin: 0, fontSize: 13, color: "#0F172A", fontWeight: 500 }}>
                                         + {ad?.name || "Add-on"}
+                                        {ad?.piecesLabel ? (
+                                          <span style={{ color: "#64748B", fontWeight: 400 }}> · {ad.piecesLabel}</span>
+                                        ) : null}
                                       </p>
                                       {adPrice > 0 && (
                                         <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: "#0F172A", whiteSpace: "nowrap" }}>
@@ -2468,7 +2478,7 @@ export default function OrderDetailsPage() {
                                         {svc.addOns.map((ad, ai) => (
                                           <div key={ai} style={{ marginTop: ai === 0 ? 0 : 4 }}>
                                             <p style={{ margin: 0, fontSize: 11, color: "#475569" }}>
-                                              + {ad.items || 1}x {ad.addOnService?.name || ad.name || "Add-on"} ({formatMoney(ad.price, paymentCurrencySymbol)})
+                                              + {ad.items || 1}x {ad.addOnService?.name || ad.name || "Add-on"}{piecesLabel(ad.pieces) ? ` · ${piecesLabel(ad.pieces)}` : ""} ({formatMoney(ad.price, paymentCurrencySymbol)})
                                             </p>
                                             {(ad.instructions || ad.instruction) ? (
                                               <p style={{ margin: 0, marginTop: 2, fontSize: 11, color: "#4F46E5", fontStyle: "italic" }}>

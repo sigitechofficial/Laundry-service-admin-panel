@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Badge, Button, Modal } from "../../../design-system";
 import useToaster from "../../../components/ui/Toaster";
 import { useSetOnHoldLineMutation } from "../../../store/services/api";
-import { formatDate, joinMediaUrl } from "../../../utilities/formatters";
+import { formatDate, formatMoney, joinMediaUrl } from "../../../utilities/formatters";
+import { canChangePiece, changePieceBody, holdPieceSummary, pieceChoices } from "../../../shared/addOnPieces";
 
 const WHEN = "DD MMM YYYY · HH:mm";
 
@@ -47,7 +48,7 @@ function addOnNames(options, ids) {
 }
 
 /** Which invoice line the hold is about, who chose it and add-ons to remove. */
-function LineInfo({ line, canChange, onChange }) {
+function LineInfo({ line, canChange, onChange, canPiece, onChangePiece, currencySymbol }) {
   const target = line.target;
   // A hold dealt with before its line was saved: nothing useful to show.
   if (line.lineStatus === "done" && !target?.label) return null;
@@ -55,6 +56,7 @@ function LineInfo({ line, canChange, onChange }) {
   // The invoice changed after the line was chosen: show what was chosen too.
   const chosenLabel =
     line.chosen?.label && line.chosen.label !== target?.label ? line.chosen.label : null;
+  const piece = holdPieceSummary(line);
   return (
     <div style={{ marginTop: 6, display: "grid", gap: 4 }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
@@ -72,13 +74,36 @@ function LineInfo({ line, canChange, onChange }) {
             Change line
           </Button>
         ) : null}
+        {canPiece ? (
+          <Button size="sm" variant="secondary" onClick={onChangePiece}>
+            {piece ? "Change piece" : "Choose piece"}
+          </Button>
+        ) : null}
       </div>
+      {piece ? (
+        <div style={{ display: "grid", gap: 2, fontSize: 13, color: "#334155" }}>
+          <p style={{ margin: 0 }}>
+            <strong>{piece.title}</strong>
+            {" · "}add-ons on this piece: {piece.onPiece.length ? piece.onPiece.join(", ") : "none"}
+          </p>
+          {piece.others.length ? (
+            <p style={{ margin: 0, color: "#64748B" }}>
+              <strong>Other pieces (stay on the bill):</strong> {piece.others.join(", ")}
+            </p>
+          ) : null}
+          {piece.amountOff != null ? (
+            <p style={{ margin: 0, color: "#B91C1C" }}>
+              <strong>Comes off if returned uncleaned:</strong> {formatMoney(piece.amountOff, currencySymbol)}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       {chosenLabel ? (
         <p style={{ margin: 0, fontSize: 13, color: "#64748B" }}>
           <strong>When put on hold:</strong> {chosenLabel}
         </p>
       ) : null}
-      {removing.length ? (
+      {removing.length && !piece ? (
         <p style={{ margin: 0, fontSize: 13, color: "#B91C1C" }}>
           <strong>Also remove:</strong> {removing.join(", ")}
         </p>
@@ -88,7 +113,7 @@ function LineInfo({ line, canChange, onChange }) {
 }
 
 /** Pick the invoice line (and add-ons to drop) an on-hold item is about. */
-function ChangeLineModal({ item, onClose, onChanged }) {
+function ChangeLineModal({ item, currencySymbol, onClose, onChanged }) {
   const { success, error: showError } = useToaster();
   const [save, { isLoading: saving }] = useSetOnHoldLineMutation();
   const line = item?.line || {};
@@ -98,11 +123,16 @@ function ChangeLineModal({ item, onClose, onChanged }) {
     (Array.isArray(line.removeAddOnIds) ? line.removeAddOnIds : []).map(Number)
   );
   const [repairTicked, setRepairTicked] = useState(() => Boolean(line.targetRepairItemId));
+  const [pieceNo, setPieceNo] = useState(() => Number(line.targetPieceNo) || null);
   const chosen = options.find((o) => o.optionId === optionId) || null;
-  const removable = (chosen?.addOns || []).filter((a) => a.removable);
+  // Lines whose add-ons say which pieces they are on: name the held piece instead
+  // of ticking add-ons (the add-ons on that piece come off with it).
+  const pieceLine = Boolean(chosen?.piecesKnown) && (Number(chosen?.items) || 0) > 1;
+  const removable = pieceLine && pieceNo ? [] : (chosen?.addOns || []).filter((a) => a.removable);
   const oneRepair = chosen?.repairItems?.length === 1 ? chosen.repairItems[0] : null;
 
   const pick = (option) => {
+    if (option.optionId !== optionId) setPieceNo(null);
     setOptionId(option.optionId);
     const ids = new Set((option.addOns || []).filter((a) => a.removable).map((a) => Number(a.addOnServiceId)));
     setRemoveIds((prev) => prev.filter((id) => ids.has(id)));
@@ -123,6 +153,7 @@ function ChangeLineModal({ item, onClose, onChanged }) {
       removeAddOnIds: removeIds,
     };
     if (oneRepair && repairTicked) body.targetRepairItemId = oneRepair.id;
+    if (pieceLine) body.targetPieceNo = pieceNo || null;
     try {
       const res = await save(body).unwrap();
       success(res?.message || "On-hold line updated");
@@ -186,6 +217,15 @@ function ChangeLineModal({ item, onClose, onChanged }) {
             </span>
           </label>
         ))}
+        {pieceLine ? (
+          <PiecePicker
+            name={`onhold-line-piece-${item?.id}`}
+            option={chosen}
+            value={pieceNo}
+            onChange={setPieceNo}
+            currencySymbol={currencySymbol}
+          />
+        ) : null}
         {oneRepair ? (
           <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}>
             <input type="checkbox" checked={repairTicked} onChange={(e) => setRepairTicked(e.target.checked)} />
@@ -212,13 +252,98 @@ function ChangeLineModal({ item, onClose, onChanged }) {
   );
 }
 
+/** "Which piece has the problem?": one radio per piece of the line, with its add-ons. */
+function PiecePicker({ name, option, value, onChange, currencySymbol }) {
+  const choices = pieceChoices(option);
+  return (
+    <div style={{ display: "grid", gap: 6, marginTop: 4 }}>
+      <strong style={{ fontSize: 13 }}>Which piece?</strong>
+      {choices.map((p) => (
+        <label
+          key={p.pieceNo}
+          style={{
+            display: "flex",
+            gap: 10,
+            alignItems: "flex-start",
+            padding: 8,
+            borderRadius: 8,
+            border: `1px solid ${value === p.pieceNo ? "#2563EB" : "#E5E7EB"}`,
+            cursor: "pointer",
+            fontSize: 13,
+          }}
+        >
+          <input
+            type="radio"
+            name={name}
+            checked={value === p.pieceNo}
+            onChange={() => onChange(p.pieceNo)}
+            style={{ marginTop: 3 }}
+          />
+          <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
+            <strong style={{ color: "#0F172A" }}>
+              Piece {p.pieceNo} of {choices.length}
+            </strong>
+            <span style={{ color: "#475569" }}>
+              Add-ons: {p.addOns.length ? p.addOns.map((a) => a?.name || "Add-on").join(", ") : "none"}
+              {p.amount != null && currencySymbol != null ? ` · ${formatMoney(p.amount, currencySymbol)} off if returned` : ""}
+            </span>
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/** Pick which piece of its line an on-hold item is. */
+function ChangePieceModal({ item, currencySymbol, onClose, onChanged }) {
+  const { success, error: showError } = useToaster();
+  const [save, { isLoading: saving }] = useSetOnHoldLineMutation();
+  const target = item?.line?.target || null;
+  const [pieceNo, setPieceNo] = useState(() => Number(item?.line?.targetPieceNo) || null);
+
+  const onSave = async () => {
+    const body = changePieceBody(item, pieceNo);
+    if (!body || !pieceNo) return;
+    try {
+      const res = await save(body).unwrap();
+      success(res?.message || "On-hold piece updated");
+      onClose();
+      if (onChanged) onChanged();
+    } catch (err) {
+      showError(err?.data?.message || "Could not change the piece");
+    }
+  };
+
+  return (
+    <Modal
+      open={Boolean(item)}
+      title="Change piece"
+      description={`Which piece of ${target?.label ? `"${target.label}"` : "this line"} has the problem?`}
+      onClose={onClose}
+      primaryLabel={saving ? "Saving…" : "Save piece"}
+      onPrimary={onSave}
+      primaryDisabled={saving || !pieceNo || !target}
+      secondaryDisabled={saving}
+    >
+      <PiecePicker
+        name={`onhold-piece-${item?.id}`}
+        option={target}
+        value={pieceNo}
+        onChange={setPieceNo}
+        currencySymbol={currencySymbol}
+      />
+    </Modal>
+  );
+}
+
 /**
  * The shop's on-hold items for one order: what was found, the customer's
  * answer and when each step happened.
  */
-export default function OnHoldItemsList({ items, onChanged }) {
+export default function OnHoldItemsList({ items, onChanged, currencySymbol }) {
   const [preview, setPreview] = useState(null);
   const [lineItem, setLineItem] = useState(null);
+  const [pieceItem, setPieceItem] = useState(null);
   const list = Array.isArray(items) ? items : [];
   // "Piece k of n": several pieces of the same item (same line and note) put on
   // hold together, one photo and one answer each.
@@ -230,6 +355,11 @@ export default function OnHoldItemsList({ items, onChanged }) {
   });
   Object.values(groups).forEach((ids) => {
     if (ids.length > 1) ids.forEach((id, i) => { pieceOf[id] = `Piece ${i + 1} of ${ids.length}`; });
+  });
+  // The hold names its piece of the line: that is the piece label.
+  list.forEach((it) => {
+    const piece = holdPieceSummary(it.line);
+    if (piece) pieceOf[it.id] = piece.title;
   });
   if (!list.length) {
     return (
@@ -262,7 +392,16 @@ export default function OnHoldItemsList({ items, onChanged }) {
         ) : null}
       </Modal>
       {lineItem ? (
-        <ChangeLineModal key={lineItem.id} item={lineItem} onClose={() => setLineItem(null)} onChanged={onChanged} />
+        <ChangeLineModal key={lineItem.id} item={lineItem} currencySymbol={currencySymbol} onClose={() => setLineItem(null)} onChanged={onChanged} />
+      ) : null}
+      {pieceItem ? (
+        <ChangePieceModal
+          key={pieceItem.id}
+          item={pieceItem}
+          currencySymbol={currencySymbol}
+          onClose={() => setPieceItem(null)}
+          onChanged={onChanged}
+        />
       ) : null}
       {list.map((item) => {
         const name = [item.serviceName, item.itemName].filter(Boolean).join(" · ") || "Item";
@@ -312,6 +451,9 @@ export default function OnHoldItemsList({ items, onChanged }) {
                     line={item.line}
                     canChange={(item.line.hasChoice || item.line.needsLineChoice) && !item.handledByShop}
                     onChange={() => setLineItem(item)}
+                    canPiece={canChangePiece(item)}
+                    onChangePiece={() => setPieceItem(item)}
+                    currencySymbol={currencySymbol}
                   />
                 ) : null}
                 {item.risk ? (
