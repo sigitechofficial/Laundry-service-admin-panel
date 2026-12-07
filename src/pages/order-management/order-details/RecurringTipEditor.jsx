@@ -1,28 +1,37 @@
 import { useState } from "react";
 import { Button, Input } from "../../../design-system";
 import { formatMoney } from "../../../utilities/formatters";
+import { recurringTipScope } from "../../../shared/recurringTipScope";
 
 /**
  * The tip every order of a recurring series carries, with Change / Remove.
  * Used on the order's Recurring card and the customer's Recurring tab.
+ * `thisOrder` (series.thisOrder) says whether a change also goes on the order
+ * being looked at; `onSave` may return the server's message, shown under it.
  */
 export default function RecurringTipEditor({
   amount,
   symbol,
   setBy,
+  thisOrder = null,
   disabled = false,
   busy = false,
   onSave,
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
+  const [result, setResult] = useState("");
+  const scope = recurringTipScope(thisOrder);
   const current = Number(amount || 0);
   const draftValue = draft.trim() === "" ? NaN : Number(draft);
   const draftOk = Number.isFinite(draftValue) && draftValue >= 0 && draftValue <= 100;
 
   const save = async (value) => {
     const ok = await onSave(value);
-    if (ok !== false) setEditing(false);
+    if (ok !== false) {
+      setEditing(false);
+      setResult(typeof ok === "string" ? ok : "");
+    }
   };
 
   return (
@@ -37,7 +46,7 @@ export default function RecurringTipEditor({
         }}
       >
         <div style={{ fontSize: 14 }}>
-          <span style={{ color: "var(--muted)" }}>Tip on each order: </span>
+          <span style={{ color: "var(--muted)" }}>{scope.label}</span>
           <strong>{current > 0 ? formatMoney(current, symbol) : "No tip"}</strong>
           {setBy ? (
             <span style={{ color: "var(--muted)", fontSize: 12.5 }}>
@@ -104,8 +113,11 @@ export default function RecurringTipEditor({
         </div>
       ) : null}
       {!disabled ? (
-        <div style={{ fontSize: 12, color: "var(--muted)" }}>
-          Applies to the next order (if not paid or invoiced yet) and every order after it.
+        <div style={{ fontSize: 12, color: "var(--muted)" }}>{scope.note}</div>
+      ) : null}
+      {result ? (
+        <div role="status" style={{ fontSize: 12.5, color: "var(--ink-2)" }}>
+          {result}
         </div>
       ) : null}
     </div>

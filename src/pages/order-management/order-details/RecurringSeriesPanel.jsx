@@ -32,7 +32,8 @@ export default function RecurringSeriesPanel({ orderId, currencySymbol }) {
     try {
       const res = await setTip({ orderId, amount }).unwrap();
       success(res?.message || "Tip updated");
-      return true;
+      // Per order: updated, or skipped (closed / invoiced / paid / lowering after charge).
+      return res?.message || true;
     } catch (err) {
       showError(err?.data?.message || err?.error || "Could not change the tip");
       return false;
@@ -81,6 +82,7 @@ export default function RecurringSeriesPanel({ orderId, currencySymbol }) {
         amount={series.tipAmount}
         symbol={currencySymbol}
         setBy={series.tipSetBy}
+        thisOrder={series.thisOrder || null}
         disabled={series.plan?.status === "cancelled"}
         busy={savingTip}
         onSave={saveTip}
