@@ -7,6 +7,8 @@ import useToaster from "../../components/ui/Toaster";
 import WhatsAppMessagesCard from "./WhatsAppMessagesCard";
 import OnHoldRemindersCard from "./OnHoldRemindersCard";
 import SupportPolicyCard from "./SupportPolicyCard";
+import { StripeAccountPanel } from "./AutomaticRefundsSettings";
+import { formatWait, refundRetrySchedule } from "./refundRetrySchedule";
 import {
   useGetAllZonesQuery,
   useGetRevenueRampPolicyQuery,
@@ -264,6 +266,10 @@ export default function RuntimeChecks() {
   const [outstandingFeesEnabled, setOutstandingFeesEnabled] = useState(true);
   const [outstandingFeesCashBlockOrders, setOutstandingFeesCashBlockOrders] = useState("2");
   const [policyFeePlatformSharePercent, setPolicyFeePlatformSharePercent] = useState("0");
+  const [autoRefundRetryEnabled, setAutoRefundRetryEnabled] = useState(true);
+  const [autoRefundMaxTries, setAutoRefundMaxTries] = useState("6");
+  const [autoRefundFirstWait, setAutoRefundFirstWait] = useState("1");
+  const [autoRefundMaxWait, setAutoRefundMaxWait] = useState("360");
 
   useEffect(() => {
     const next = data?.data?.settings;
@@ -318,6 +324,18 @@ export default function RuntimeChecks() {
     }
     if (next.outstandingFeesCashBlockOrders != null) {
       setOutstandingFeesCashBlockOrders(String(next.outstandingFeesCashBlockOrders.value ?? 2));
+    }
+    if (next.autoRefundRetryEnabled != null) {
+      setAutoRefundRetryEnabled(Boolean(next.autoRefundRetryEnabled.value));
+    }
+    if (next.autoRefundMaxTries != null) {
+      setAutoRefundMaxTries(String(next.autoRefundMaxTries.value ?? 6));
+    }
+    if (next.autoRefundFirstWaitMinutes != null) {
+      setAutoRefundFirstWait(String(next.autoRefundFirstWaitMinutes.value ?? 1));
+    }
+    if (next.autoRefundMaxWaitMinutes != null) {
+      setAutoRefundMaxWait(String(next.autoRefundMaxWaitMinutes.value ?? 360));
     }
     if (next.policyFeePlatformSharePercent != null) {
       setPolicyFeePlatformSharePercent(String(next.policyFeePlatformSharePercent.value ?? 0));
@@ -399,6 +417,22 @@ export default function RuntimeChecks() {
       return;
     }
 
+    const refundTries = Number(autoRefundMaxTries);
+    const refundFirst = Number(autoRefundFirstWait);
+    const refundLongest = Number(autoRefundMaxWait);
+    if (!Number.isInteger(refundTries) || refundTries < 1 || refundTries > 20) {
+      showError("Automatic refunds: tries must be a whole number from 1 to 20");
+      return;
+    }
+    if (!Number.isInteger(refundFirst) || refundFirst < 1 || refundFirst > 1440) {
+      showError("Automatic refunds: first wait must be 1 to 1440 minutes");
+      return;
+    }
+    if (!Number.isInteger(refundLongest) || refundLongest < refundFirst || refundLongest > 2880) {
+      showError("Automatic refunds: longest wait must be from the first wait up to 2880 minutes");
+      return;
+    }
+
     const parseTestMinutes = (raw, label) => {
       const n = Number(raw);
       if (!Number.isInteger(n) || n < 1) {
@@ -448,6 +482,10 @@ export default function RuntimeChecks() {
         outstandingFeesEnabled,
         outstandingFeesCashBlockOrders: feeBlockOrders,
         policyFeePlatformSharePercent: feeSharePercent,
+        autoRefundRetryEnabled,
+        autoRefundMaxTries: refundTries,
+        autoRefundFirstWaitMinutes: refundFirst,
+        autoRefundMaxWaitMinutes: refundLongest,
         ...(recurringTestMode
           ? {
               recurringTestIntervalMinutesWeekly: weeklyMins,
@@ -838,6 +876,102 @@ export default function RuntimeChecks() {
                 />
               </Field>
             </div>
+          </DirectoryFormCard>
+
+          <DirectoryFormCard
+            title="Automatic card refunds"
+            hint="When on-hold items go back uncleaned or a paid invoice is lowered, the difference goes back to the card by itself. If Stripe refuses the refund, it is tried again on this plan; each try works the amount out again from Stripe, so nothing is refunded twice. After the last try, admins get an alert and can retry from the order."
+          >
+            <StripeAccountPanel />
+            <div style={{ marginTop: 16 }}>
+              <Toggle
+                checked={autoRefundRetryEnabled}
+                onChange={(e) => setAutoRefundRetryEnabled(e.target.checked)}
+                label="Retry failed refunds automatically"
+              />
+            </div>
+            {autoRefundRetryEnabled ? (
+              <>
+                <div
+                  style={{
+                    marginTop: 16,
+                    display: "grid",
+                    gap: 16,
+                    gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                  }}
+                >
+                  <Field
+                    label="Tries before alerting admins"
+                    htmlFor="rc-refund-tries"
+                    hint="1 to 20. Default 6."
+                  >
+                    <Input
+                      id="rc-refund-tries"
+                      type="number"
+                      min={1}
+                      max={20}
+                      step={1}
+                      value={autoRefundMaxTries}
+                      onChange={(e) => setAutoRefundMaxTries(e.target.value)}
+                      style={{ maxWidth: 120 }}
+                    />
+                  </Field>
+                  <Field
+                    label="First wait (minutes)"
+                    htmlFor="rc-refund-first"
+                    hint="After the failure. Default 1."
+                  >
+                    <Input
+                      id="rc-refund-first"
+                      type="number"
+                      min={1}
+                      max={1440}
+                      step={1}
+                      value={autoRefundFirstWait}
+                      onChange={(e) => setAutoRefundFirstWait(e.target.value)}
+                      style={{ maxWidth: 120 }}
+                    />
+                  </Field>
+                  <Field
+                    label="Longest wait (minutes)"
+                    htmlFor="rc-refund-longest"
+                    hint="Each wait is 4× the one before, up to this. Default 360 (6 h)."
+                  >
+                    <Input
+                      id="rc-refund-longest"
+                      type="number"
+                      min={1}
+                      max={2880}
+                      step={1}
+                      value={autoRefundMaxWait}
+                      onChange={(e) => setAutoRefundMaxWait(e.target.value)}
+                      style={{ maxWidth: 120 }}
+                    />
+                  </Field>
+                </div>
+                {(() => {
+                  const waits = refundRetrySchedule({
+                    maxTries: autoRefundMaxTries,
+                    firstWaitMinutes: autoRefundFirstWait,
+                    maxWaitMinutes: autoRefundMaxWait,
+                  });
+                  const total = waits.reduce((t, m) => t + m, 0);
+                  return (
+                    <p style={{ margin: "12px 0 0", fontSize: 13, color: "#4B5563" }}>
+                      Tries after: {waits.map(formatWait).join(" → ")}. Admins are alerted about{" "}
+                      {formatWait(total)} after the first failure if it still has not gone through.
+                    </p>
+                  );
+                })()}
+              </>
+            ) : (
+              <p style={{ margin: "12px 0 0", fontSize: 13, color: "#4B5563" }}>
+                Off: a failed refund alerts admins at once; refund from the order (Retry now) or by hand.
+              </p>
+            )}
+            <p style={{ margin: "8px 0 0", fontSize: 12, color: "#6B7280" }}>
+              Changed waits apply from the next try; changed tries apply to refunds that fail from now on.
+            </p>
           </DirectoryFormCard>
 
           <Button onClick={handleSave} disabled={saving}>

@@ -2672,6 +2672,15 @@ export const api = createApi({
       providesTags: ["RuntimeSettings"],
     }),
 
+    /** Which Stripe account the server uses + the automatic refund retry plan. */
+    getRuntimeStripeAccount: builder.query({
+      query: () => ({
+        url: "admin/runtimeSettings/stripe",
+        method: "GET",
+      }),
+      providesTags: ["RuntimeSettings"],
+    }),
+
     getFailAttemptInstructionSets: builder.query({
       query: (scope) => ({
         url: scope
@@ -3296,6 +3305,7 @@ export const {
   useListBookingRefundsQuery,
   useIssueBookingRefundMutation,
   useRetryAutomaticRefundMutation,
+  useGetRuntimeStripeAccountQuery,
   useCancelAutomaticRefundMutation,
   useChangeOrderPaymentMethodMutation,
   useGetServiceDetailWithBookingSelectionQuery,
