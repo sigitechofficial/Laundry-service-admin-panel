@@ -35,6 +35,20 @@ import {
 import CashCollectedConfirm from "../CashCollectedConfirm";
 import { cashConfirmForStatus } from "../cashCollectedRule";
 import styles from "./editInvoice.module.css";
+import {
+  applyLineEdit,
+  bumpLine,
+  bumpPlain,
+  fitDraftToLine,
+  itemLinesPayload,
+  itemTotal,
+  lineTotal,
+  linesFromSelected,
+  minusAddOn,
+  plainQty,
+  tapAddOn,
+  togglePiece,
+} from "./editOrderLines";
 
 /** Booking FK `laundryShopId` is authoritative; never use `laundryShop.userId` (agent id) as shop id. */
 function getOrderLaundryShopId(order) {
@@ -129,36 +143,8 @@ function resolveEditOrderItemServiceId(item, serviceItemsMap) {
   return "";
 }
 
-/** Map API `addOns` (agent invoice) into EditOrder UI shape `addOnServices`. */
-function mapSelectedAddOnsToUi(selected) {
-  const raw = Array.isArray(selected?.addOns)
-    ? selected.addOns
-    : Array.isArray(selected?.addOnServices)
-      ? selected.addOnServices
-      : [];
-  return raw
-    .map((a) => {
-      const id = a?.addOnServiceId ?? a?.addOnService?.id ?? a?.id;
-      if (id == null) return null;
-      return {
-        id: Number(id),
-        name: a?.addOnService?.name || a?.name || "Add-on",
-        price: Number(a?.price ?? a?.addOnService?.price ?? 0) || 0,
-        items: Number(a?.items) > 0 ? Number(a.items) : 1,
-        instructions: String(a?.instructions || a?.instruction || "").trim() || null,
-      };
-    })
-    .filter(Boolean);
-}
-
 function editOrderItemLineTotal(item) {
-  const qty = Number(item?.quantity) || 0;
-  const base = qty * (Number(item?.unitPrice) || 0);
-  const addOns = (item?.addOnServices || []).reduce((sum, a) => {
-    const aQty = Number(a?.items) > 0 ? Number(a.items) : qty || 1;
-    return sum + aQty * (Number(a?.price) || 0);
-  }, 0);
-  return base + addOns;
+  return itemTotal(item);
 }
 
 function isPersistedSelectedServiceId(id) {
@@ -352,8 +338,9 @@ export default function EditOrder() {
     serviceId: null,
     itemId: null,
     itemName: "",
-    selectedIds: [],
-    instructionsById: {},
+    lineKey: null,
+    lineItems: 1,
+    draft: [],
   });
   const { data: addOnServicesResponse, isLoading: isLoadingAddOnServices } =
     useGetAllAddOnServicesQuery(undefined, {
@@ -568,17 +555,13 @@ export default function EditOrder() {
         (serviceData.items || []).forEach((item) => {
           const qty = Number(item.quantity) || 0;
           if (qty <= 0) return;
+          // One entry per item; add-on lines go as serviceLines (same as the shop app).
           const line = {
             serviceId: parseInt(serviceId, 10),
             categoryId: item.categoryId,
             subCategoryId: item.subCategoryId,
-            items: qty,
             categoryCharge: Number(item.unitPrice) || 0,
-            addOns: (item.addOnServices || []).map((a) => ({
-              addOnServiceId: a.id,
-              items: Number(a.items) > 0 ? Number(a.items) : qty,
-              instructions: a.instructions || null,
-            })),
+            ...itemLinesPayload(item),
           };
           if (isPersistedSelectedServiceId(item.id)) {
             line.id = Number(item.id);
@@ -846,13 +829,11 @@ export default function EditOrder() {
           selected?.category?.name ||
           selected?.service?.name ||
           "Item",
-        quantity:
-          selected?.items !== null && selected?.items !== undefined ? selected.items : 0,
+        ...linesFromSelected(selected),
         unitPrice: parseFloat(selected?.categoryPrice || selected?.subCategory?.price || 0),
         categoryId: selected?.categoryId,
         subCategoryId: selected?.subCategoryId,
         preferences: { preferenceIds: selectedPrefIds },
-        addOnServices: mapSelectedAddOnsToUi(selected),
       };
 
       if (existingIndex >= 0) {
@@ -933,7 +914,7 @@ export default function EditOrder() {
       const next = { ...prev, [sid]: { ...prev[sid], items: [...prev[sid].items] } };
       const ii = next[sid].items.findIndex((i) => i.id === itemId);
       if (ii === -1) return prev;
-      next[sid].items[ii] = { ...next[sid].items[ii], quantity: 0 };
+      next[sid].items[ii] = { ...next[sid].items[ii], quantity: 0, lines: [] };
       return next;
     });
   };
@@ -1075,17 +1056,36 @@ export default function EditOrder() {
   const addOnServices =
     addOnServicesResponse?.data?.addOnServices || addOnServicesResponse?.data || [];
 
-  const handleOpenAddOnModal = (serviceId, item) => {
-    const existing = item.addOnServices || [];
+  /** Change one item (by id) inside serviceItems. */
+  const updateOrderItem = (item, serviceSid, change) => {
+    setServiceItems((prev) => {
+      const sid = String(
+        serviceSid || item.sourceServiceId || resolveEditOrderItemServiceId(item, prev) || ""
+      );
+      if (!sid || !prev[sid]) return prev;
+      const ii = prev[sid].items.findIndex((i) => i.id === item.id);
+      if (ii === -1) return prev;
+      const items = [...prev[sid].items];
+      const updated = change(items[ii]);
+      if (updated === items[ii]) return prev;
+      items[ii] = updated;
+      return { ...prev, [sid]: { ...prev[sid], items } };
+    });
+  };
+
+  /** Add-on window for a new line (lineKey null) or an existing add-on line. */
+  const handleOpenAddOnModal = (serviceId, item, line = null) => {
     setAddOnModal({
       open: true,
       serviceId: String(serviceId),
       itemId: item.id,
       itemName: item.itemName || "Item",
-      selectedIds: existing.map((a) => a.id),
-      instructionsById: Object.fromEntries(
-        existing.map((a) => [String(a.id), a.instructions || ""])
-      ),
+      lineKey: line?.key ?? null,
+      lineItems: line ? Number(line.items) || 1 : 1,
+      // Add-ons without known pieces on a multi-piece line: first pieces, as in the shop app.
+      draft: line
+        ? fitDraftToLine((line.addOns || []).map((a) => ({ ...a })), Number(line.items) || 1)
+        : [],
     });
   };
 
@@ -1095,83 +1095,69 @@ export default function EditOrder() {
       serviceId: null,
       itemId: null,
       itemName: "",
-      selectedIds: [],
-      instructionsById: {},
+      lineKey: null,
+      lineItems: 1,
+      draft: [],
     });
   };
 
+  /** Row click / + / − on the plain item: plain units only, add-on lines untouched. */
   const bumpOrderItemQuantity = (item, serviceSid, delta) => {
-    setServiceItems((prev) => {
-      const sid = String(
-        serviceSid || item.sourceServiceId || resolveEditOrderItemServiceId(item, prev) || ""
-      );
-      if (!sid || !prev[sid]) return prev;
-      const next = { ...prev, [sid]: { ...prev[sid], items: [...prev[sid].items] } };
-      const ii = next[sid].items.findIndex((i) => i.id === item.id);
-      if (ii === -1) return prev;
-      const q = Math.max(0, (Number(next[sid].items[ii].quantity) || 0) + delta);
-      next[sid].items[ii] = { ...next[sid].items[ii], quantity: q };
-      return next;
+    updateOrderItem(item, serviceSid, (it) => bumpPlain(it, delta));
+  };
+
+  /** Row click / + / − on an add-on line: that line only. */
+  const bumpOrderItemLine = (item, serviceSid, lineKey, delta) => {
+    updateOrderItem(item, serviceSid, (it) => bumpLine(it, lineKey, delta));
+  };
+
+  /** Selection list "−": plain units first, then the last add-on line. */
+  const bumpOrderItemAny = (item, serviceSid, delta) => {
+    updateOrderItem(item, serviceSid, (it) => {
+      if (delta > 0 || plainQty(it) > 0) return bumpPlain(it, delta);
+      const last = (it.lines || [])[(it.lines || []).length - 1];
+      return last ? bumpLine(it, last.key, delta) : it;
     });
   };
 
-  const handleToggleAddOnSelection = (addOnId) => {
-    setAddOnModal((prev) => {
-      const hasId = prev.selectedIds.includes(addOnId);
-      const nextInstructions = { ...prev.instructionsById };
-      if (hasId) delete nextInstructions[String(addOnId)];
-      return {
-        ...prev,
-        selectedIds: hasId
-          ? prev.selectedIds.filter((id) => id !== addOnId)
-          : [...prev.selectedIds, addOnId],
-        instructionsById: nextInstructions,
-      };
-    });
+  const handleAddOnTap = (addOn) => {
+    setAddOnModal((prev) => ({ ...prev, draft: tapAddOn(prev.draft, addOn, prev.lineItems) }));
+  };
+
+  const handleAddOnMinus = (addOnId) => {
+    setAddOnModal((prev) => ({ ...prev, draft: minusAddOn(prev.draft, addOnId, prev.lineItems) }));
+  };
+
+  const handleAddOnPiece = (addOnId, piece) => {
+    setAddOnModal((prev) => ({
+      ...prev,
+      draft: togglePiece(prev.draft, addOnId, piece, prev.lineItems),
+    }));
   };
 
   const handleAddOnInstructionChange = (addOnId, value) => {
     setAddOnModal((prev) => ({
       ...prev,
-      instructionsById: {
-        ...prev.instructionsById,
-        [String(addOnId)]: value,
-      },
+      draft: prev.draft.map((a) => (a.id === Number(addOnId) ? { ...a, instructions: value } : a)),
     }));
   };
 
-  const handleApplyAddOns = () => {
-    const selected = addOnServices.filter((s) => addOnModal.selectedIds.includes(s.id));
-    setServiceItems((prev) => {
-      const newState = { ...prev };
-      const sid = String(addOnModal.serviceId);
-      const service = newState[sid];
-      if (!service) return prev;
-      const itemIndex = service.items.findIndex(
-        (i) => String(i.id) === String(addOnModal.itemId)
-      );
-      if (itemIndex === -1) return prev;
-      const nextItems = [...service.items];
-      const parentQty = Number(nextItems[itemIndex]?.quantity) || 0;
-      const previous = nextItems[itemIndex]?.addOnServices || [];
-      nextItems[itemIndex] = {
-        ...nextItems[itemIndex],
-        addOnServices: selected.map((s) => {
-          const kept = previous.find((a) => Number(a.id) === Number(s.id));
-          return {
-            id: s.id,
-            name: s.name,
-            price: Number(s.price) || 0,
-            items: Number(kept?.items) > 0 ? Number(kept.items) : parentQty > 0 ? parentQty : 1,
-            instructions:
-              String(addOnModal.instructionsById[String(s.id)] ?? kept?.instructions ?? "").trim() ||
-              null,
-          };
-        }),
-      };
-      newState[sid] = { ...service, items: nextItems };
-      return newState;
+  const handleAddOnLineItems = (delta) => {
+    setAddOnModal((prev) => {
+      const lineItems = Math.max(1, (Number(prev.lineItems) || 1) + delta);
+      return { ...prev, lineItems, draft: fitDraftToLine(prev.draft, lineItems) };
     });
+  };
+
+  const handleApplyAddOns = () => {
+    const { serviceId, itemId, lineKey, lineItems, draft } = addOnModal;
+    const cleaned = draft.map((a) => ({
+      ...a,
+      instructions: String(a.instructions || "").trim() || null,
+    }));
+    updateOrderItem({ id: itemId }, serviceId, (it) =>
+      applyLineEdit(it, { key: lineKey, items: lineItems, addOns: cleaned })
+    );
     handleCloseAddOnModal();
   };
 
@@ -1487,86 +1473,179 @@ export default function EditOrder() {
                           const rowServiceId =
                             resolveEditOrderItemServiceId(item, serviceItems) ||
                             selectedItemsServiceId;
-                          const amount = editOrderItemLineTotal(item);
                           const svcName = serviceItems[String(rowServiceId)]?.serviceName || "";
-                          const qty = Number(item.quantity) || 0;
-                          const onInvoice = qty > 0;
-                          const addOnLabels = (item.addOnServices || []).filter(
-                            (a) => a?.name
-                          );
+                          const unit = Number(item.unitPrice) || 0;
+                          const plain = plainQty(item);
+                          const lines = item.lines || [];
+                          const onInvoice = (Number(item.quantity) || 0) > 0;
+                          const stop = (fn) => (e) => {
+                            e.stopPropagation();
+                            fn();
+                          };
+                          const rowKeys = (fn) => (e) => {
+                            if (e.target !== e.currentTarget) return;
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              fn();
+                            }
+                          };
+                          const addPlain = () => {
+                            bumpOrderItemQuantity(item, rowServiceId, 1);
+                          };
                           return (
-                            <div
-                              key={item.id || index}
-                              className={`${styles.itemRow}${onInvoice ? ` ${styles.itemRowOnInvoice}` : ""}`}
-                            >
-                              <div>
-                                <p className={styles.itemTitle}>
-                                  {item.itemName || "Item"}
-                                  {onInvoice ? (
-                                    <span className={styles.addedPill}>Added</span>
-                                  ) : null}
-                                </p>
-                                <p className={styles.itemMeta}>{svcName || "Service"}</p>
-                                <div style={{ marginTop: 8 }}>
-                                  <Button
-                                    size="sm"
-                                    variant="secondary"
-                                    onClick={() => handleOpenAddOnModal(rowServiceId, item)}
+                            <div key={item.id || index} className={styles.itemGroup}>
+                              <div
+                                role="button"
+                                tabIndex={0}
+                                title="Click to add one"
+                                onClick={addPlain}
+                                onKeyDown={rowKeys(addPlain)}
+                                className={[
+                                  styles.itemRow,
+                                  styles.itemRowClickable,
+                                  plain > 0 ? styles.itemRowOnInvoice : "",
+                                ].filter(Boolean).join(" ")}
+                              >
+                                <div>
+                                  <p className={styles.itemTitle}>
+                                    {item.itemName || "Item"}
+                                    {onInvoice ? (
+                                      <span className={styles.addedPill}>Added</span>
+                                    ) : null}
+                                  </p>
+                                  <p className={styles.itemMeta}>
+                                    {svcName || "Service"}
+                                    {lines.length ? " · without add-ons" : ""}
+                                  </p>
+                                  <div style={{ marginTop: 8 }}>
+                                    <Button
+                                      size="sm"
+                                      variant="secondary"
+                                      onClick={stop(() => handleOpenAddOnModal(rowServiceId, item))}
+                                    >
+                                      <TbPlus size={14} />
+                                      Add-ons
+                                    </Button>
+                                  </div>
+                                </div>
+                                <div className={styles.qty}>
+                                  <button
+                                    type="button"
+                                    className={styles.iconBtn}
+                                    aria-label="Decrease quantity"
+                                    disabled={plain <= 0}
+                                    onClick={stop(() => {
+                                      bumpOrderItemQuantity(item, rowServiceId, -1);
+                                    })}
                                   >
-                                    <TbPlus size={14} />
-                                    Add-ons
-                                  </Button>
-                                  {addOnLabels.length > 0 ? (
-                                    <div className={styles.addOnPills}>
-                                      {addOnLabels.map((addon) => (
-                                        <span
-                                          key={addon.id || addon.name}
-                                          className={styles.addOnPill}
-                                          title={addon.instructions || addon.name}
-                                        >
-                                          {addon.name}
-                                          {addon.instructions ? (
-                                            <span style={{ display: "block", fontWeight: 400, opacity: 0.85 }}>
-                                              {addon.instructions}
-                                            </span>
-                                          ) : null}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  ) : null}
+                                    −
+                                  </button>
+                                  <span className={styles.qtyValue}>{plain}</span>
+                                  <button
+                                    type="button"
+                                    className={`${styles.iconBtn} ${styles.iconBtnAccent}`}
+                                    aria-label="Increase quantity"
+                                    onClick={stop(addPlain)}
+                                  >
+                                    <TbPlus size={16} />
+                                  </button>
+                                </div>
+                                <div className={styles.amount}>{formatMoney(unit, moneySymbol)}</div>
+                                <div className={styles.amount}>
+                                  {formatMoney(plain * unit, moneySymbol)}
                                 </div>
                               </div>
-                              <div className={styles.qty}>
-                                <button
-                                  type="button"
-                                  className={styles.iconBtn}
-                                  aria-label="Decrease quantity"
-                                  onClick={() => {
-                                    openServiceDrawer(rowServiceId);
-                                    bumpOrderItemQuantity(item, rowServiceId, -1);
-                                  }}
-                                >
-                                  −
-                                </button>
-                                <span className={styles.qtyValue}>{Number(item.quantity) || 0}</span>
-                                <button
-                                  type="button"
-                                  className={`${styles.iconBtn} ${styles.iconBtnAccent}`}
-                                  aria-label="Increase quantity"
-                                  onClick={() => {
-                                    openServiceDrawer(rowServiceId);
-                                    bumpOrderItemQuantity(item, rowServiceId, 1);
-                                  }}
-                                >
-                                  <TbPlus size={16} />
-                                </button>
-                              </div>
-                              <div className={styles.amount}>
-                                {formatMoney(item.unitPrice, moneySymbol)}
-                              </div>
-                              <div className={styles.amount}>
-                                {formatMoney(amount, moneySymbol)}
-                              </div>
+
+                              {lines.map((line, li) => {
+                                const addOneToLine = () => {
+                                  bumpOrderItemLine(item, rowServiceId, line.key, 1);
+                                };
+                                return (
+                                  <div
+                                    key={line.key}
+                                    role="button"
+                                    tabIndex={0}
+                                    title="Click to add one more with these add-ons"
+                                    onClick={addOneToLine}
+                                    onKeyDown={rowKeys(addOneToLine)}
+                                    className={[
+                                      styles.itemRow,
+                                      styles.itemRowClickable,
+                                      styles.lineRow,
+                                    ].join(" ")}
+                                  >
+                                    <div>
+                                      <p className={styles.itemTitle}>
+                                        <span className={styles.lineBadge}>Line {li + 1}</span>
+                                        {item.itemName || "Item"} with add-ons
+                                      </p>
+                                      <div className={styles.addOnPills}>
+                                        {(line.addOns || []).map((addon) => (
+                                          <span
+                                            key={addon.id}
+                                            className={styles.addOnPill}
+                                            title={addon.instructions || addon.name}
+                                          >
+                                            {addon.name} ×{addon.items} ·{" "}
+                                            {formatMoney(
+                                              (Number(addon.items) || 0) * (Number(addon.price) || 0),
+                                              moneySymbol
+                                            )}
+                                            {addon.pieces && line.items > 1 ? (
+                                              <span className={styles.addOnPillNote}>
+                                                {addon.pieces.length === line.items
+                                                  ? "all pieces"
+                                                  : `piece ${addon.pieces.join(", ")}`}
+                                              </span>
+                                            ) : null}
+                                            {addon.instructions ? (
+                                              <span className={styles.addOnPillNote}>
+                                                {addon.instructions}
+                                              </span>
+                                            ) : null}
+                                          </span>
+                                        ))}
+                                      </div>
+                                      <div style={{ marginTop: 8 }}>
+                                        <Button
+                                          size="sm"
+                                          variant="secondary"
+                                          onClick={stop(() =>
+                                            handleOpenAddOnModal(rowServiceId, item, line)
+                                          )}
+                                        >
+                                          Edit add-ons ({(line.addOns || []).length})
+                                        </Button>
+                                      </div>
+                                    </div>
+                                    <div className={styles.qty}>
+                                      <button
+                                        type="button"
+                                        className={styles.iconBtn}
+                                        aria-label="Decrease line quantity"
+                                        onClick={stop(() => {
+                                          bumpOrderItemLine(item, rowServiceId, line.key, -1);
+                                        })}
+                                      >
+                                        −
+                                      </button>
+                                      <span className={styles.qtyValue}>{line.items}</span>
+                                      <button
+                                        type="button"
+                                        className={`${styles.iconBtn} ${styles.iconBtnAccent}`}
+                                        aria-label="Increase line quantity"
+                                        onClick={stop(addOneToLine)}
+                                      >
+                                        <TbPlus size={16} />
+                                      </button>
+                                    </div>
+                                    <div className={styles.amount}>{formatMoney(unit, moneySymbol)}</div>
+                                    <div className={styles.amount}>
+                                      {formatMoney(lineTotal(line, unit), moneySymbol)}
+                                    </div>
+                                  </div>
+                                );
+                              })}
                             </div>
                           );
                         })}
@@ -1825,63 +1904,171 @@ export default function EditOrder() {
 
       <Modal
         open={addOnModal.open}
-        title={addOnModal.itemName}
+        title={addOnModal.lineKey ? `${addOnModal.itemName} · edit add-ons` : `${addOnModal.itemName} · add-ons`}
         onClose={handleCloseAddOnModal}
-        secondaryLabel="Skip"
-        primaryLabel="Add to invoice"
+        secondaryLabel="Cancel"
+        primaryLabel={addOnModal.lineKey ? "Save line" : "Add line"}
         onPrimary={handleApplyAddOns}
+        primaryDisabled={!addOnModal.lineKey && addOnModal.draft.length === 0}
         size="md"
       >
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <p className={styles.addOnHint}>
-            Select add-ons. Tick one to write an instruction, same as the agent app.
-          </p>
-
-          {isLoadingAddOnServices ? (
-            <div className={styles.centerEmpty} style={{ minHeight: 140 }}>
-              <Delay />
-            </div>
-          ) : addOnServices.length === 0 ? (
-            <p className={styles.muted}>No add-on services available.</p>
-          ) : (
-            <div className={styles.addOnList}>
-              {addOnServices.map((addOn) => {
-                const checked = addOnModal.selectedIds.includes(addOn.id);
-                return (
-                  <div
-                    key={addOn.id}
-                    className={`${styles.addOnRow} ${checked ? styles.addOnRowSelected : ""}`}
+        {(() => {
+          const modalItem = addOnModal.open
+            ? serviceItems[String(addOnModal.serviceId)]?.items?.find(
+                (i) => String(i.id) === String(addOnModal.itemId)
+              )
+            : null;
+          const lineItems = Number(addOnModal.lineItems) || 1;
+          const plainNow = modalItem ? plainQty(modalItem) : 0;
+          const fromPlain = Math.min(plainNow, lineItems);
+          const unit = Number(modalItem?.unitPrice) || 0;
+          const draftLine = { items: lineItems, addOns: addOnModal.draft };
+          let note;
+          if (addOnModal.lineKey) {
+            note = addOnModal.draft.length
+              ? "Changes apply to this line only."
+              : "No add-ons left: these items go back to the plain item.";
+          } else if (fromPlain >= lineItems) {
+            note = `${lineItems} of the ${plainNow} ${addOnModal.itemName} already on the order get these add-ons. The item count does not change.`;
+          } else if (fromPlain > 0) {
+            note = `${fromPlain} ${addOnModal.itemName} already on the order get these add-ons, and ${lineItems - fromPlain} more is added.`;
+          } else {
+            note = `Adds ${lineItems} ${addOnModal.itemName} with these add-ons.`;
+          }
+          return (
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div className={styles.lineQtyRow}>
+                <div>
+                  <p className={styles.pickName}>Items on this line</p>
+                  <p className={styles.addOnHint}>{note}</p>
+                </div>
+                <div className={styles.qty}>
+                  <button
+                    type="button"
+                    className={styles.iconBtn}
+                    aria-label="Fewer items on this line"
+                    disabled={lineItems <= 1}
+                    onClick={() => handleAddOnLineItems(-1)}
                   >
-                    <label className={styles.addOnSelect}>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => handleToggleAddOnSelection(addOn.id)}
-                        />
-                        <span>{addOn.name}</span>
-                      </span>
-                      <p className={styles.addOnPrice}>
-                        +{formatMoney(addOn.price, moneySymbol)}
-                      </p>
-                    </label>
-                    {checked ? (
-                      <Field label="Instructions">
-                        <Input
-                          value={addOnModal.instructionsById[String(addOn.id)] || ""}
-                          onChange={(e) =>
-                            handleAddOnInstructionChange(addOn.id, e.target.value)
-                          }
-                          placeholder="Write instruction…"
-                        />
-                      </Field>
-                    ) : null}
-                  </div>
-                );
-              })}
+                    −
+                  </button>
+                  <span className={styles.qtyValue}>{lineItems}</span>
+                  <button
+                    type="button"
+                    className={`${styles.iconBtn} ${styles.iconBtnAccent}`}
+                    aria-label="More items on this line"
+                    onClick={() => handleAddOnLineItems(1)}
+                  >
+                    <TbPlus size={16} />
+                  </button>
+                </div>
+              </div>
+
+              <p className={styles.addOnHint}>
+                Click an add-on to add one. Click again for one more
+                {lineItems > 1 ? " (on the next piece)" : ""}. The item count does not change.
+              </p>
+
+              {isLoadingAddOnServices ? (
+                <div className={styles.centerEmpty} style={{ minHeight: 140 }}>
+                  <Delay />
+                </div>
+              ) : addOnServices.length === 0 ? (
+                <p className={styles.muted}>No add-on services available.</p>
+              ) : (
+                <div className={styles.addOnList}>
+                  {addOnServices.map((addOn) => {
+                    const picked = addOnModal.draft.find((a) => a.id === Number(addOn.id));
+                    const count = Number(picked?.items) || 0;
+                    const full = Boolean(picked) && lineItems > 1 && count >= lineItems;
+                    return (
+                      <div
+                        key={addOn.id}
+                        className={`${styles.addOnRow} ${picked ? styles.addOnRowSelected : ""}`}
+                      >
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          className={`${styles.addOnSelect} ${full ? styles.addOnSelectFull : ""}`}
+                          title={full ? "On every piece already" : "Click to add one"}
+                          onClick={() => handleAddOnTap(addOn)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              handleAddOnTap(addOn);
+                            }
+                          }}
+                        >
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                            <span>{addOn.name}</span>
+                            <span className={styles.addOnPrice}>
+                              {formatMoney(addOn.price, moneySymbol)} each
+                            </span>
+                          </span>
+                          <span className={styles.qty} onClick={(e) => e.stopPropagation()}>
+                            {picked ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className={styles.iconBtn}
+                                  aria-label={`One less ${addOn.name}`}
+                                  onClick={() => handleAddOnMinus(addOn.id)}
+                                >
+                                  −
+                                </button>
+                                <span className={styles.qtyValue}>{count}</span>
+                              </>
+                            ) : null}
+                            <button
+                              type="button"
+                              className={`${styles.iconBtn} ${styles.iconBtnAccent}`}
+                              aria-label={`One more ${addOn.name}`}
+                              disabled={full}
+                              onClick={() => handleAddOnTap(addOn)}
+                            >
+                              <TbPlus size={16} />
+                            </button>
+                          </span>
+                        </div>
+                        {picked && lineItems > 1 ? (
+                          <div className={styles.pieceChips}>
+                            {Array.from({ length: lineItems }, (_, i) => i + 1).map((p) => {
+                              const on = (picked.pieces || []).includes(p);
+                              return (
+                                <button
+                                  key={p}
+                                  type="button"
+                                  className={`${styles.pieceChip} ${on ? styles.pieceChipOn : ""}`}
+                                  onClick={() => handleAddOnPiece(addOn.id, p)}
+                                >
+                                  Piece {p}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : null}
+                        {picked ? (
+                          <Field label="Instructions">
+                            <Input
+                              value={picked.instructions || ""}
+                              onChange={(e) => handleAddOnInstructionChange(addOn.id, e.target.value)}
+                              placeholder="Write instruction…"
+                            />
+                          </Field>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className={styles.lineQtyRow}>
+                <p className={styles.pickName}>Line total</p>
+                <strong>{formatMoney(lineTotal(draftLine, unit), moneySymbol)}</strong>
+              </div>
             </div>
-          )}
-        </div>
+          );
+        })()}
       </Modal>
 
       <InvoiceDetailModal
@@ -1926,7 +2113,7 @@ export default function EditOrder() {
                       type="button"
                       className={styles.iconBtn}
                       aria-label={`Decrease ${item.itemName}`}
-                      onClick={() => bumpOrderItemQuantity(item, serviceDrawer.serviceId, -1)}
+                      onClick={() => bumpOrderItemAny(item, serviceDrawer.serviceId, -1)}
                     >
                       −
                     </button>

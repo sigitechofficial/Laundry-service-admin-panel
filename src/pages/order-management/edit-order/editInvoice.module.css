@@ -676,3 +676,87 @@
     align-items: stretch;
   }
 }
+
+/* Item rows work like the shop app: click a row to add one. */
+.itemGroup + .itemGroup {
+  border-top: 1px solid var(--line);
+}
+
+.itemGroup .itemRow + .itemRow {
+  border-top: 1px dashed var(--line);
+}
+
+.itemRowClickable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.itemRowClickable:hover {
+  background: var(--canvas);
+}
+
+.itemRowClickable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.lineRow,
+.lineRow:hover {
+  background: var(--accent-tint);
+  box-shadow: inset 3px 0 0 var(--accent);
+  padding-left: 28px;
+}
+
+.lineBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.addOnPillNote {
+  display: block;
+  font-weight: 400;
+  opacity: 0.85;
+  margin-left: 6px;
+}
+
+.lineQtyRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.addOnSelectFull {
+  cursor: default;
+}
+
+.pieceChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pieceChip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pieceChipOn {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
