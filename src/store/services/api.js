@@ -1667,6 +1667,26 @@ export const api = createApi({
       ],
     }),
 
+    retryAutomaticRefund: builder.mutation({
+      query: ({ bookingId, retryId }) => ({
+        url: `admin/bookings/${bookingId}/refund-retries/${retryId}/retry`,
+        method: "POST",
+      }),
+      invalidatesTags: (_r, _e, arg) => [
+        "Orders",
+        "AgentSettlement",
+        { type: "Orders", id: arg.bookingId },
+      ],
+    }),
+
+    cancelAutomaticRefund: builder.mutation({
+      query: ({ bookingId, retryId }) => ({
+        url: `admin/bookings/${bookingId}/refund-retries/${retryId}/cancel`,
+        method: "POST",
+      }),
+      invalidatesTags: (_r, _e, arg) => [{ type: "Orders", id: arg.bookingId }],
+    }),
+
     changeOrderPaymentMethod: builder.mutation({
       query: ({ bookingId, body }) => ({
         url: `admin/bookings/${bookingId}/payment-method`,
@@ -3275,6 +3295,8 @@ export const {
   useLazyGetRefundPreviewQuery,
   useListBookingRefundsQuery,
   useIssueBookingRefundMutation,
+  useRetryAutomaticRefundMutation,
+  useCancelAutomaticRefundMutation,
   useChangeOrderPaymentMethodMutation,
   useGetServiceDetailWithBookingSelectionQuery,
   useGetOrderItemsSheetQuery,

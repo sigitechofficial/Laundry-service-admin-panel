@@ -56,6 +56,7 @@ import OrderAssignActionButton from "../order-modals/OrderAssignActionButton";
 import { canAdminAssignOrReassignFromBooking } from "../../../shared/adminAssignGate";
 import InvoiceDetailModal from "../invoice/InvoiceDetailModal";
 import IssueRefundModal from "./IssueRefundModal";
+import AutomaticRefundsCard from "./AutomaticRefundsCard";
 import CashCollectedConfirm from "../CashCollectedConfirm";
 import { cashConfirmForStatus } from "../cashCollectedRule";
 import OrderPromotionsCard from "./OrderPromotionsCard";
@@ -1555,6 +1556,8 @@ export default function OrderDetailsPage() {
             thisShopName={shopName}
             onChanged={refetchOrder}
           />
+
+          <AutomaticRefundsCard bookingId={bookingId} onChanged={refetchOrder} />
 
           {hasRefund ? (
             <OdCard>
