@@ -449,7 +449,7 @@ export default function OnHoldItemsList({ items, onChanged, currencySymbol }) {
                 {item.line ? (
                   <LineInfo
                     line={item.line}
-                    canChange={(item.line.hasChoice || item.line.needsLineChoice) && !item.handledByShop}
+                    canChange={(item.line.hasChoice || item.line.needsLineChoice || (item.line.lineOptions || []).length > 1) && !item.handledByShop}
                     onChange={() => setLineItem(item)}
                     canPiece={canChangePiece(item)}
                     onChangePiece={() => setPieceItem(item)}
