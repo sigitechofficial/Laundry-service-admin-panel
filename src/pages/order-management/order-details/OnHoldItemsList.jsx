@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Badge, Button, Modal } from "../../../design-system";
 import useToaster from "../../../components/ui/Toaster";
-import { useSetOnHoldLineMutation } from "../../../store/services/api";
+import { useSetOnHoldLineMutation, useWithdrawOnHoldMutation } from "../../../store/services/api";
+import AddOnHoldModal from "./AddOnHoldModal";
 import { formatDate, formatMoney, joinMediaUrl } from "../../../utilities/formatters";
 import { canChangePiece, changePieceBody, holdPieceSummary, pieceChoices } from "../../../shared/addOnPieces";
 
@@ -336,14 +337,60 @@ function ChangePieceModal({ item, currencySymbol, onClose, onChanged }) {
   );
 }
 
+/** Confirm taking one item off hold (office). */
+function WithdrawModal({ item, bookingId, label, onClose, onChanged }) {
+  const { success, error: showError } = useToaster();
+  const [withdraw, { isLoading }] = useWithdrawOnHoldMutation();
+  const name = [item?.serviceName, item?.itemName].filter(Boolean).join(" · ") || "this item";
+  const answeredReturn = item?.customerAnswered && item?.customerKeeps === false;
+  const onConfirm = async () => {
+    try {
+      const res = await withdraw({ bookingId, onHoldId: item.id }).unwrap();
+      success(res?.message || "Item taken off hold");
+      onClose();
+      if (onChanged) onChanged();
+    } catch (err) {
+      showError(err?.data?.message || "Could not take the item off hold");
+    }
+  };
+  return (
+    <Modal
+      open={Boolean(item)}
+      title="Take off hold?"
+      description={`${name}${label ? ` · ${label}` : ""}`}
+      onClose={onClose}
+      primaryLabel={isLoading ? "Removing…" : "Take off hold"}
+      onPrimary={onConfirm}
+      primaryDisabled={isLoading}
+      secondaryDisabled={isLoading}
+      danger
+    >
+      <div style={{ display: "grid", gap: 6, fontSize: 13, color: "#334155" }}>
+        <p style={{ margin: 0 }}>The item is cleaned as normal and stays on the bill. The hold is deleted, so it no longer shows to the customer or the shop.</p>
+        {answeredReturn ? (
+          <p style={{ margin: 0, color: "#B91C1C" }}>
+            The customer asked to get it back uncleaned. That answer is dropped too.
+          </p>
+        ) : null}
+        <p style={{ margin: 0, color: "#64748B" }}>
+          The customer gets a message. If nothing else is on hold, the order goes back to the status it had before the hold.
+        </p>
+      </div>
+    </Modal>
+  );
+}
+
 /**
  * The shop's on-hold items for one order: what was found, the customer's
- * answer and when each step happened.
+ * answer and when each step happened. The office can take an item off hold and put
+ * more items on hold.
  */
-export default function OnHoldItemsList({ items, onChanged, currencySymbol }) {
+export default function OnHoldItemsList({ items, onChanged, currencySymbol, bookingId, canAdd }) {
   const [preview, setPreview] = useState(null);
   const [lineItem, setLineItem] = useState(null);
   const [pieceItem, setPieceItem] = useState(null);
+  const [withdrawItem, setWithdrawItem] = useState(null);
+  const [adding, setAdding] = useState(false);
   const list = Array.isArray(items) ? items : [];
   // "Piece k of n": several pieces of the same item (same line and note) put on
   // hold together, one photo and one answer each.
@@ -361,15 +408,51 @@ export default function OnHoldItemsList({ items, onChanged, currencySymbol }) {
     const piece = holdPieceSummary(it.line);
     if (piece) pieceOf[it.id] = piece.title;
   });
+  const addBar = canAdd ? (
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+      <p style={{ margin: 0, color: "#64748B", fontSize: 13 }}>
+        {list.length ? "Found something else? The customer is asked about it too." : "No items have been put on hold on this order."}
+      </p>
+      <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
+        Put items on hold
+      </Button>
+    </div>
+  ) : null;
+  const addModal = adding ? (
+    <AddOnHoldModal
+      open
+      bookingId={bookingId}
+      currencySymbol={currencySymbol}
+      onClose={() => setAdding(false)}
+      onAdded={onChanged}
+    />
+  ) : null;
   if (!list.length) {
     return (
-      <p style={{ margin: 0, color: "#64748B", fontSize: 13 }}>
-        No items have been put on hold on this order.
-      </p>
+      <div className="space-y-3">
+        {addModal}
+        {addBar || (
+          <p style={{ margin: 0, color: "#64748B", fontSize: 13 }}>
+            No items have been put on hold on this order.
+          </p>
+        )}
+      </div>
     );
   }
   return (
     <div className="space-y-3">
+      {addModal}
+      {addBar}
+      {withdrawItem ? (
+        <WithdrawModal
+          key={withdrawItem.id}
+          item={withdrawItem}
+          bookingId={bookingId}
+          label={pieceOf[withdrawItem.id]}
+          onClose={() => setWithdrawItem(null)}
+          onChanged={onChanged}
+        />
+      ) : null}
       <Modal
         open={Boolean(preview)}
         title={preview?.name || "On-hold item"}
@@ -480,6 +563,13 @@ export default function OnHoldItemsList({ items, onChanged, currencySymbol }) {
                   <p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748B" }}>
                     Taken off the invoice by the shop.
                   </p>
+                ) : null}
+                {item.canWithdraw && bookingId ? (
+                  <div style={{ marginTop: 8 }}>
+                    <Button size="sm" variant="danger" onClick={() => setWithdrawItem(item)}>
+                      Take off hold
+                    </Button>
+                  </div>
                 ) : null}
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", marginTop: 8 }}>
                   <Step label="Put on hold" at={item.heldAt} done />

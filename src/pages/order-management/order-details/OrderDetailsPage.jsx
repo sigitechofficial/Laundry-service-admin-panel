@@ -34,6 +34,7 @@ import {
 } from "../../../utilities/formatters";
 import ServiceBadgePill from "../../../components/shared/ServiceBadgePill";
 import OnHoldItemsList from "./OnHoldItemsList";
+import ReturnedItemsBreakdown from "./ReturnedItemsBreakdown";
 import { piecesLabel } from "../../../shared/addOnPieces";
 import OnHoldReminderBar from "./OnHoldReminderBar";
 import {
@@ -454,6 +455,8 @@ export default function OrderDetailsPage() {
           items={onHoldItems}
           onChanged={refetchOrder}
           currencySymbol={resolveDisplayCurrency(orderData).symbol}
+          bookingId={orderData?.id || id}
+          canAdd={Boolean(orderData?.onHoldCanAdd)}
         />
       </div>
     </CollapsibleCard>
@@ -2893,6 +2896,7 @@ export default function OrderDetailsPage() {
                 </p>
               </div>
               {invoiceGenerated ? <CustomerBill bill={paymentSummary?.bill} /> : null}
+              <ReturnedItemsBreakdown items={onHoldItems} currencySymbol={paymentCurrencySymbol} />
               <div className="flex items-center" style={{ gap: 8 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <OdMetaRow label="Method" value={paymentMethodDisplay} />
@@ -3442,7 +3446,7 @@ export default function OrderDetailsPage() {
             </div>
           </CollapsibleCard>
 
-          {onHoldItems.length > 0 && !onHoldActive ? onHoldCard : null}
+          {(onHoldItems.length > 0 || orderData?.onHoldCanAdd) && !onHoldActive ? onHoldCard : null}
 
           <CollapsibleCard title="Attempt outcomes" storageKey="attempts" dotColor="#F87171">
             <div className="space-y-3" style={{ padding: 20 }}>

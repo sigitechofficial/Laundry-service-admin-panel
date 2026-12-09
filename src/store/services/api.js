@@ -1856,6 +1856,18 @@ export const api = createApi({
         body,
       }),
     }),
+    // Office on-hold tools: what can go on hold, put more on hold, take one off.
+    getOnHoldCandidates: builder.query({
+      query: (bookingId) => ({ url: `admin/onHoldCandidates/${bookingId}`, method: "GET" }),
+      keepUnusedDataFor: 0,
+    }),
+    addOnHoldItems: builder.mutation({
+      // body: FormData with records (JSON) and onHoldImg files (records[i].photoIndex)
+      query: (formData) => ({ url: "admin/onHoldAdd", method: "POST", body: formData, formData: true }),
+    }),
+    withdrawOnHold: builder.mutation({
+      query: (body) => ({ url: "admin/onHoldWithdraw", method: "POST", body }),
+    }),
     getShopOnHoldReminder: builder.query({
       query: (businessId) => ({ url: `admin/shops/business/${businessId}/on-hold-reminder`, method: "GET" }),
       providesTags: (_r, _e, businessId) => [{ type: "Shops", id: `onhold-reminder-${businessId}` }],
@@ -3354,6 +3366,9 @@ export const {
   useGetOrderOnHoldReminderQuery,
   useSendOrderOnHoldReminderMutation,
   useSetOnHoldLineMutation,
+  useGetOnHoldCandidatesQuery,
+  useAddOnHoldItemsMutation,
+  useWithdrawOnHoldMutation,
   useGetShopOnHoldReminderQuery,
   useSetShopOnHoldReminderMutation,
   useGetOrderRecurringSeriesQuery,
