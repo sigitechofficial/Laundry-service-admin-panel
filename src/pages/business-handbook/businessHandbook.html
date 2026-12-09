@@ -254,6 +254,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
         <li><a href="#live-policies">Current live fee settings</a></li>
         <li><a href="#unpaid-fees">Unpaid fees</a></li>
         <li><a href="#storage-fee">Storage fee</a></li>
+        <li><a href="#money-cases">Money back and extra charges</a></li>
         <li><a href="#refunds">Refunds</a></li>
       </ol>
     </li>
@@ -291,6 +292,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
         <li><a href="#shop-invoice">Invoicing and tags</a></li>
         <li><a href="#shop-hold">On hold</a></li>
         <li><a href="#shop-hold-lines">Pieces and invoice lines</a></li>
+        <li><a href="#shop-hold-piece">The held piece and its add-ons</a></li>
         <li><a href="#shop-hold-remind">Reminding the customer</a></li>
         <li><a href="#shop-deliver">Cleaning and delivering</a></li>
         <li><a href="#shop-team">Team and permissions</a></li>
@@ -387,7 +389,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 
 <section id="changes" data-title="What changed in December 2026">
 <h2>What changed in December 2026</h2>
-<p>Built or changed from 3 to 7 December 2026. The parts inside the apps need customer app 5.0.10 and shop app 5.0.13 (see <a href="#gaps">Not finished yet</a>).</p>
+<p>Built or changed from 3 to 8 December 2026. All of it is live on the server and the admin panel. The parts inside the apps need <strong>customer app 5.0.14 and shop app 5.0.17</strong> (built 8 December 2026). Customer app 5.0.13 and shop app 5.0.16 were checked against the new server and still work, with the older screens (see <a href="#gaps">Not finished yet</a>).</p>
 <ul>
   <li><strong>Fee policies are live:</strong> cancellation, reschedule and no-show fees now apply in the active zones. Customers see the fee before they cancel or reschedule. See <a href="#live-policies">Current live fee settings</a>.</li>
   <li><strong>Unpaid fees:</strong> a fee that could not be charged (for example on a cash order) goes on the customer's next bill. Cash is blocked when fees from 2 or more orders are unpaid. Fees now go to the shop of that order (the platform's share is a setting, 0% by default). See <a href="#unpaid-fees">Unpaid fees</a>.</li>
@@ -400,6 +402,20 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Garment tags:</strong> the customer's wash choices print in bold, and receipts and tags print only once. See <a href="#printing">Tags and receipts</a>.</li>
   <li><strong>Support tickets (new):</strong> customers report a problem from the app or website; shops and admin answer in one place. See <a href="#support">Support tickets</a>.</li>
   <li><strong>Double bookings:</strong> the same order cannot be booked twice by repeated taps. See <a href="#rules-booking">Booking</a>.</li>
+</ul>
+<h3>Added on 7 and 8 December 2026</h3>
+<ul>
+  <li><strong>Every money-back and extra-charge case in one place:</strong> see <a href="#money-cases">Money back and extra charges</a>.</li>
+  <li><strong>Items returned uncleaned are refunded by themselves:</strong> when a card order has already paid more than it now costs, the difference goes back to the card without admin. See <a href="#refunds">Refunds</a>.</li>
+  <li><strong>A paid bill that changes:</strong> if the invoice goes up after payment, only the difference is charged; if it goes down, the difference is refunded to the card. Before, the whole balance could be charged again. See <a href="#money-cases">Money back and extra charges</a>.</li>
+  <li><strong>Failed automatic refunds are tried again</strong> (6 times by default), then admin is alerted. Admin sees them on the order and can "Retry now" or stop. See <a href="#admin-orders">Orders</a> and <a href="#admin-runtime">Runtime checks</a>.</li>
+  <li><strong>Refund email:</strong> the customer gets an email for every refund, card or cash, saying what it was for.</li>
+  <li><strong>Add-ons per piece:</strong> on a line with several pieces the shop marks which pieces an add-on is on. A hold on one piece shows only that piece's add-ons, and only those come off. Garment tags show each piece's own add-ons. See <a href="#shop-hold-piece">The held piece and its add-ons</a>.</li>
+  <li><strong>On hold after an invoice edit:</strong> the hold never moves to a different garment that happens to have the same add-on; if its line changed, someone chooses the line first.</li>
+  <li><strong>Admin Edit order works like the shop app:</strong> lines with different add-ons stay separate when admin saves. Before, admin's save merged them into one line. See <a href="#admin-edit-order">Edit order</a>.</li>
+  <li><strong>Support tickets:</strong> "Give compensation" from the ticket (refund, credit, coupon or shop credit, and who pays), an "Other" problem type, and on-time / late chips for collection and delivery. See <a href="#support-admin">the inbox</a>.</li>
+  <li><strong>Repeat-order tip:</strong> a change now goes on the order being looked at too (the first order of the plan included) while its bill is still open. See <a href="#recurring">Repeat orders</a>.</li>
+  <li><strong>Shop app:</strong> "Show on map" works when an order is opened from a notification (the addresses now come with their map position).</li>
 </ul>
 </section>
 
@@ -613,11 +629,54 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>The customer app shows "Your items are at the shop" on the order (free until when, the fee so far, paid or waived); checkout shows a line such as "Free storage for 7 days after a missed delivery, then £1.00 a day (at most £20.00)." The shop app shows a "Storage fee" card and the line on the receipt.</li>
 </ul>
 
+<h3 id="money-cases">Money back and extra charges: every case</h3>
+<p>Every way the amount a customer pays can change after booking (checked against the live system on 9 December 2026). "Automatic" means nobody has to do anything.</p>
+<h4>The customer gets money back</h4>
+<div class="tbl"><table>
+  <thead><tr><th>Case</th><th>What happens</th><th>How</th></tr></thead>
+  <tbody>
+    <tr><td>On hold: the customer chooses "Don't clean it"</td><td>The piece and all its add-ons come off the bill. If the card has already paid more than the new total, the difference goes back to the card. If the bill was not charged yet, it is just lower; nothing is refunded.</td><td>Automatic (card)</td></tr>
+    <tr><td>The invoice goes down after it was paid (shop "Update invoice", a driver, or admin edit)</td><td>The bill stays Paid and the difference goes back to the card.</td><td>Automatic (card)</td></tr>
+    <tr><td>Admin cancels the order</td><td>No fee. A card hold is released; everything charged is refunded (card first, then any cash part).</td><td>Automatic</td></tr>
+    <tr><td>The customer cancels</td><td>A card hold is released. If the card was already charged, the cancellation fee is kept and the rest is refunded. A first cancellation before collection can be free when that setting is on.</td><td>Automatic (card)</td></tr>
+    <tr><td>Last missed collection (no-show)</td><td>The prepaid amount minus the no-show fee is refunded; an uncharged hold is released.</td><td>Automatic. Older orders: admin, on "Missed pickup refunds"</td></tr>
+    <tr><td>A support ticket</td><td>"Give compensation": refund to card, cash refund, account credit or a coupon; the shop, the platform or both pay.</td><td>Admin</td></tr>
+    <tr><td>Anything else</td><td>"Refund" on the order page: full remaining or a partial amount, with a reason.</td><td>Admin</td></tr>
+  </tbody>
+</table></div>
+<h4>The customer pays more</h4>
+<div class="tbl"><table>
+  <thead><tr><th>Case</th><th>What happens</th></tr></thead>
+  <tbody>
+    <tr><td>The invoice goes up after it was paid (shop or driver adds items or add-ons, admin raises the bill)</td><td>Only the difference is due, never the whole bill again. Card: charged by itself on the normal auto-charge plan, or at "Out for delivery".</td></tr>
+    <tr><td>The normal card bill</td><td>At booking only "Pay now" (minimum order + service fee + tip) is taken. What the invoice adds above that is charged after the invoice. This is the rest of the same bill, not an extra.</td></tr>
+    <tr><td>Late cancellation</td><td>The cancellation fee is kept from what was paid; if the fee is more, the rest is charged to the card.</td></tr>
+    <tr><td>Missed collection or delivery</td><td>No-show fee, unless the zone's no-show policy forgives it (for example the customer's first no-show in 30 days).</td></tr>
+    <tr><td>Reschedule</td><td>Reschedule fee, as the zone's policy says (some are free).</td></tr>
+    <tr><td>Unpaid fees from earlier orders</td><td>A fee that could not be taken (for example on a cash order) is added to the next bill. Cash is blocked when fees from 2 or more orders are unpaid.</td></tr>
+    <tr><td>Storage</td><td>Built, but no storage fee is charged until the policy is saved on the live system (see <a href="#storage-fee">Storage fee</a>).</td></tr>
+    <tr><td>Tip</td><td>Only what the customer chooses, including a repeat plan's tip and "Add extra tip".</td></tr>
+  </tbody>
+</table></div>
+<p>On hold, <strong>"Clean it"</strong> costs nothing extra: the bill stays the same.</p>
+<div class="note rule"><span class="label">Rules for every case</span>
+<ul>
+  <li><strong>"Pay now" is never refunded below the minimum:</strong> after items come off, the customer still pays at least what was paid at collection (minimum order + service fee + tip).</li>
+  <li><strong>Stripe decides:</strong> before refunding or charging, the system reads from Stripe what the card really paid for the order, so nothing is refunded or charged twice. If Stripe cannot be read, nothing moves and admin gets "Paid order changed — check payment".</li>
+  <li><strong>Cash is never moved by the system:</strong> when a cash bill changes after payment, admin gets "Paid order changed (cash)" and settles the difference by hand.</li>
+  <li><strong>Failed automatic refunds</strong> are tried again: after 1, 4, 16, 64 and 256 minutes, then 6 hours (6 tries; see <a href="#admin-runtime">Runtime checks</a>). After the last try admin is alerted and can refund by hand.</li>
+  <li><strong>The customer is told:</strong> a push, a "Refund issued" banner on the order and an email "Refund of £X on order …", which lists the pieces returned uncleaned. Card refunds take 5–10 working days to show at the bank.</li>
+  <li><strong>The shop:</strong> its earning drops with the refund (its credited share above its new earning is taken back).</li>
+</ul></div>
 <h3 id="refunds">Refunds</h3>
 <ul>
   <li><strong>Automatic:</strong> when a customer cancels after the card was charged, the system refunds "Pay now" minus the cancellation fee to the card straight away.</li>
   <li><strong>Automatic after missed collections</strong> (since 7 Dec 2026): when the order is cancelled after its last failed collection, "Pay now" minus that attempt's no-show fee goes back to the card; a hold that was never charged is released. If the refund fails, admin gets "Refund after missed pickups needs attention".</li>
   <li><strong>Admin cancels an order:</strong> everything charged is refunded and a card hold is released; no fee is charged (see <a href="#admin-orders">Orders</a>).</li>
+  <li><strong>Automatic when items go back uncleaned</strong> (since 8 Dec 2026): after on-hold pieces come off the bill, anything the card paid above the new total goes back to the card, but never below what was paid at collection. The customer and the shop are told "for the items returned uncleaned".</li>
+  <li><strong>Automatic when a paid invoice goes down</strong> (since 8 Dec 2026): the difference goes back to the card and the bill stays Paid.</li>
+  <li><strong>If an automatic refund fails,</strong> it is tried again by itself and shows on the order page under "Automatic refund not sent yet" (see <a href="#admin-orders">Orders</a>).</li>
+  <li><strong>From a support ticket:</strong> "Give compensation" (see <a href="#support-admin">the inbox</a>).</li>
   <li><strong>Older missed-collection orders</strong> (cancelled before 7 Dec 2026 without a refund): admin refunds them one by one on <a href="#admin-missed-refunds">Missed pickup refunds</a>.</li>
   <li><strong>Everything else is refunded by admin</strong> from the order page, with a reason: <strong>Full remaining</strong> or a <strong>Partial amount</strong>.</li>
   <li>Admin does not choose the method: card payments are refunded to the card first (via Stripe, a few working days), then any remaining amount that was paid in cash is shown as "Cash (manual)" for staff to hand back. The refund window shows this split and how much of the shop's commission is taken back.</li>
@@ -772,8 +831,8 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>Repeat plans: weekly, every 2 or every 4 weeks. The plan starts only after the first booking succeeds. Each next order copies the address, slots, services (at today's prices) and goes to the preferred shop first.</li>
   <li>The customer can pause, resume or turn off a plan; only admin changes how often. Turning off is permanent. 3 failures in a row pause the plan. Cancelling one order does not stop the plan.</li>
   <li>A cash repeat plan pauses while the customer's unpaid fees block cash (fees from 2 or more orders); it carries on once switched to card.</li>
-  <li>Refunds: automatic when a customer cancels after paying (minus the fee), after the last missed collection (minus the no-show fee) and when admin cancels; otherwise admin refunds in full or part, with a reason. Card payments go back to the card first, then any cash part is handed back by staff. The shop's earning drops in proportion. A full refund also returns the offer's use and campaign budget, takes back unspent cashback and gives back credit spent on the order.</li>
-  <li>Each repeat plan has one tip (0–100 in the zone's currency). The customer or admin can change or remove it; it applies to the next order if not yet paid or invoiced, and to every order after it. Until changed, each order copies the booking tip of the order before it.</li>
+  <li>Refunds: automatic when a customer cancels after paying (minus the fee), after the last missed collection (minus the no-show fee), when admin cancels, when on-hold items go back uncleaned and when a paid invoice goes down (the difference, never below what was paid at collection); otherwise admin refunds in full or part, with a reason. Card payments go back to the card first, then any cash part is handed back by staff. The shop's earning drops in proportion. A full refund also returns the offer's use and campaign budget, takes back unspent cashback and gives back credit spent on the order.</li>
+  <li>Each repeat plan has one tip (0–100 in the zone's currency). The customer or admin can change or remove it; it applies to every order of the plan whose bill is still open (the first order included) and to every order after it. Until changed, each order copies the booking tip of the order before it.</li>
 </ul>
 <p>Detail: <a href="#recurring">Repeat orders</a>, <a href="#money">Refunds</a>.</p>
 </section>
@@ -1024,6 +1083,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <ul>
   <li>The invoice starts from what the customer selected. The shop sees the customer's preferences (temperature, detergent, softener, tumble dry, ironing).</li>
   <li>Add, change or remove items and add-ons from the catalogue. The invoice can be saved as a draft and changed until it is finalised.</li>
+  <li><strong>Add-ons per piece</strong> (since 8 Dec 2026): on a line with more than one piece, a ticked add-on shows <strong>"Which pieces?"</strong> (Piece 1 … n, or All), so the shop records which garments have it. On a one-piece line the add-on has its own quantity, for example one pair of trousers with Stain Removal ×3. If the pieces are not chosen, the line says "Pieces not set".</li>
   <li>The Promotions card shows each offer, its code, the amount and every item on the invoice: items the offer reduced show the old price struck out and the new price; items it did not cover (for example Alteration with a Wash &amp; Iron offer) show their price, so the list adds up to the laundry total. Customer credit already taken off is shown too. An offer that gave nothing shows "Not applied:" with the reason (for example "no Duvet in this order"). The shop collects only what is left to pay.</li>
   <li>The shop does not choose how the balance is paid. Card orders: the invoice button says "Proceed" and the platform charges the card by itself (by default 2 hours after the invoice is finalised, with retries). Cash orders: the driver collects at delivery. An order booked as cash cannot be switched to card; only admin changes the payment method.</li>
   <li><strong>1-hour reminder:</strong> the driver's drive-to-shop screen shows "Collect payment and finalise the invoice within 1 hour of pickup" on every order. The invoice screen shows this window only when a card balance is not being charged automatically.</li>
@@ -1047,6 +1107,16 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>The customer can change the line when asking for an item back. Add-ons on every piece of the line come off with the piece; add-ons on only some pieces stay unless someone ticks "Also remove".</li>
   <li><strong>If the invoice changed after the hold</strong> (the line is gone or has fewer pieces), nothing is taken off by guesswork. "Issue Resolved" and "Update Invoice" are refused until the shop or admin chooses the line. The shop app shows "Invoice changed — choose which line to remove" with "Choose line" and a "Remove add-ons too?" box. Admin can do the same on the order page ("Change line").</li>
   <li>An item the shop already took off the invoice by hand closes its hold by itself.</li>
+</ul>
+<h4 id="shop-hold-piece">The held piece and its add-ons (since 8 December 2026)</h4>
+<ul>
+  <li><strong>The shop picks the exact piece:</strong> the hold sheet lists the pieces of the item, each as "Piece x of y · its add-ons × quantity · price". One hold is made for each ticked piece. Pieces are numbered across the whole item, the same as the garment tags (Wool Trousers on two lines of 3: pieces 1–3 and 4–6).</li>
+  <li><strong>The customer sees only that piece:</strong> "Piece 2 of 6", "Add-ons on this piece", and a "Comes off your bill" box for that piece alone (for example Wool Trousers £9 + Stain Removal £3 = £12). Add-ons on other pieces are not shown, so the customer is not asked about them.</li>
+  <li><strong>"Don't clean it":</strong> the piece and <em>all</em> of its add-on units come off by themselves (Stain Removal ×3 on that piece: all 3). Nobody has to tick "Also remove". A card order that has paid more than the new total is refunded the difference automatically (see <a href="#refunds">Refunds</a>).</li>
+  <li><strong>No extra question:</strong> when the shop picked the piece and its line has not changed, the customer is not asked "Which one should we send back?".</li>
+  <li><strong>The invoice changed after the hold:</strong> the hold follows its line only to a line with the same number of pieces and the same add-ons. It never moves to another garment that only shares an add-on; instead the line shows as changed and the shop or admin chooses it (see above).</li>
+  <li><strong>Garment tags</strong> show only the add-ons of that piece.</li>
+  <li>Admin sees the same piece, its add-ons and what comes off, and can use "Change piece" (see <a href="#admin-orders">Orders</a>).</li>
 </ul>
 
 <h3 id="shop-hold-remind">Reminding the customer to answer</h3>
@@ -1240,11 +1310,17 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Shop history:</strong> "Originally assigned" and "Reassigned to", so support can see why an order moved shops.</li>
   <li><strong>Customer review</strong> for the order, and the <strong>Activity timeline</strong> of every status change.</li>
   <li><strong>Invoice:</strong> "View / Print Invoice" is always there. Until the shop saves the invoice (as a draft or final) it opens "Invoice not created yet" with the reason for the order's stage, for example "The items are still on their way to the shop." or "This order was cancelled before the shop made an invoice, so there is none to show." Once there is an invoice it opens as <strong>"Shop receipt"</strong> (the default: the receipt line for line as the shop app prints it, with the customer's address including postcode or city, and country) or <strong>"A4"</strong>; either can be printed.</li>
-  <li><strong>On-hold items</strong> (card "On-hold items (N)", moved up under Shop and open while the order is on hold): for each held item the photo (click to enlarge), pieces, the customer's answer ("Waiting for customer", "Clean it · customer accepts risk" or "Return uncleaned · off the bill"), Risk, Shop's note, "Why it goes back", Customer's note, and a timeline: Put on hold, Customer answered, Shop resolved. Pieces of one item show as "Piece 1 of 3". Each hold shows "Line: … · chosen by automatic / the shop / the customer / an admin"; "Line changed / not chosen — choose before the shop can finish" warns when the invoice changed. <strong>"Change line"</strong> lets admin pick the line (and tick "Also remove" for add-ons), then "Save line" (see <a href="#shop-hold-lines">Pieces and invoice lines</a>). While the customer has not answered, the card also shows the reminders and "Remind customer" (see <a href="#shop-hold-remind">Reminding the customer</a>).</li>
+  <li><strong>Automatic refunds</strong> (since 8 Dec 2026): when an automatic card refund failed, the order shows "Automatic refund not sent yet" with its state ("Retrying automatically", "Refund failed", "Stopped" or "Refund sent"), <strong>"Retry now"</strong> and a stop button ("Stop retrying, e.g. after refunding the customer by hand").</li>
+  <li><strong>On-hold items</strong> (card "On-hold items (N)", moved up under Shop and open while the order is on hold): for each held item the photo (click to enlarge), pieces, the customer's answer ("Waiting for customer", "Clean it · customer accepts risk" or "Return uncleaned · off the bill"), Risk, Shop's note, "Why it goes back", Customer's note, and a timeline: Put on hold, Customer answered, Shop resolved. Pieces of one item show as "Piece 1 of 3". Each hold shows "Line: … · chosen by automatic / the shop / the customer / an admin"; "Line changed / not chosen — choose before the shop can finish" warns when the invoice changed. <strong>"Change line"</strong> lets admin pick the line (and tick "Also remove" for add-ons), then "Save line" (see <a href="#shop-hold-lines">Pieces and invoice lines</a>). When the line knows its pieces, the card shows "Piece k of n", the add-ons on that piece, the other pieces' add-ons and the amount that comes off if it goes back uncleaned, with <strong>"Change piece"</strong>. Invoice add-ons show which pieces they are on ("Re-Clean · piece 1"). While the customer has not answered, the card also shows the reminders and "Remind customer" (see <a href="#shop-hold-remind">Reminding the customer</a>).</li>
 </ul>
 
 <h4 id="admin-edit-order">Edit order</h4>
 <p>Opens once the shop has added the services or an invoice exists. Admin can change the status, frequency, shop, collection and delivery method, slots, addresses, both drivers, items and prices, and the tip, then "Save invoice". Admin cannot create new orders; orders only come from the customer app, the website and repeat plans.</p>
+<ul>
+  <li><strong>Works like the shop app</strong> (since 8 Dec 2026): clicking an item row (or +) adds one; − only takes off plain pieces. Add-ons make their own line under the item (Line 1, Line 2 …) with its own quantity; clicking a line adds one more with the same add-ons. In the add-ons window, clicking an add-on adds one of that add-on, and multi-piece lines show which pieces it is on.</li>
+  <li>Lines made in the shop app are kept when admin saves. Before, admin's save merged them into one line.</li>
+  <li>If the price changes on a paid order, the money follows the rules in <a href="#money-cases">Money back and extra charges</a>.</li>
+</ul>
 <div class="note soon"><span class="label">Not working yet</span>On the Edit order page the "Delivery Fee" field, the "Notify Customer", "Notify Driver" and "Priority Order" switches and the "Cancel Order" button do nothing; their values are not saved.</div>
 
 <h3 id="admin-customers">Customers</h3>
@@ -1415,6 +1491,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>Recurring test mode</td><td>Off</td><td>Minutes instead of weeks between repeat orders. For testing only.</td></tr>
     <tr><td>On-hold reminders to customers</td><td>On · 6 h · 3</td><td>"Send reminders automatically", "Hours before each reminder" (1–168) and "Most reminders per hold" (1–10); saved with "Save on-hold reminders". Off: the shop app and the order page show "Remind customer" for every shop. See <a href="#shop-hold-remind">Reminding the customer</a>.</td></tr>
     <tr><td>Customer fees</td><td>On · 2 orders · 0%</td><td>"Add unpaid fees to the customer's next bill"; "Block cash orders after unpaid fees from this many orders" (0–20, 0 = never); "Platform share of customer fees (%)" (0–100). See <a href="#unpaid-fees">Unpaid fees</a>.</td></tr>
+    <tr><td>Automatic card refunds</td><td>On · 6 tries · 1 min · 360 min</td><td>When items go back uncleaned or a paid invoice is lowered, the difference goes back to the card by itself. "Retry when Stripe fails", tries before alerting admins (1–20), first wait and longest wait (each wait is 4 times the one before). Off: admins are alerted at once and refund by hand. The card also shows which Stripe account the server uses and whether the Stripe webhook is set up.</td></tr>
     <tr><td>Support policy</td><td>See <a href="#support-settings">Support policy settings</a></td><td>Who can open tickets, report windows, reply promises, shop reply time and photos. Saved with "Save support policy".</td></tr>
   </tbody>
 </table></div>
@@ -1982,8 +2059,8 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <ul>
   <li><strong>Until someone changes it,</strong> each new order copies the tip given at booking on the order before it. A tip added after delivery ("Add extra tip") is never copied.</li>
   <li><strong>Amount:</strong> from 0 to 100 in the zone's currency (for example £0–£100), at most 2 decimals. 0 means no tip ("Remove tip").</li>
-  <li><strong>Which orders change:</strong> every order the plan creates from now on, and the plan's next order if it is not yet paid or invoiced. A card order counts as paid once the driver taps "I'm on the way" to collect. If the next order is already paid or invoiced, the customer or admin is told "The next order is already paid or invoiced, so it starts from the order after." The order that started the plan and orders already finished never change.</li>
-  <li>Changing the tip updates that order's tip, its "Pay now" tip and its total straight away. The shop is not notified.</li>
+  <li><strong>Which orders change</strong> (since 7 Dec 2026): every order the plan creates from now on, and every order of the plan whose bill is still open (not delivered or closed, not invoiced, not paid), <strong>including the order that started the plan</strong>. Before, a tip set on the first order only started from the next one. Orders that are closed, invoiced or paid keep their tip; the reply lists each order as updated or skipped and why, and on such an order says the customer can use "Add extra tip".</li>
+  <li><strong>A card order already charged or held:</strong> the tip can go up (the invoice collects the difference) but not down for that order; the lower tip is saved for the next orders. Cash: the new tip goes into the cash due at delivery. The shop is not notified.</li>
   <li>The tip can be changed on an active or paused plan, not on a plan that is turned off.</li>
   <li>All tips go to the shop.</li>
 </ul>
@@ -2073,6 +2150,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>Collection and delivery</td><td>Driver did not come / missed slot (High) · Late delivery (Normal) · Marked delivered but not received (Urgent) · Driver behaviour / safety (Urgent)</td></tr>
     <tr><td>Payment and bill</td><td>Charged twice (Urgent) · Bill too high / wrong item count · Promo, coupon or cashback not applied · Disputing a cancel, reschedule, no-show, on-hold or unpaid fee · Where is my refund? (all Normal)</td></tr>
     <tr><td>Account, plans and app</td><td>Recurring plan problem · Can't sign in / no code received · Delete my account or data (GDPR) (Normal) · App or website bug · Feedback or suggestion (Low)</td></tr>
+    <tr><td>Other</td><td>"Other — something not listed" (since 7 Dec 2026): with or without an order, in any stage; free text and photos. It never joins another open ticket.</td></tr>
   </tbody>
 </table></div>
 <div class="note rule"><span class="label">Late reports are still accepted</span>Reports are never refused for being late. A report outside its window is flagged <strong>Manual review</strong> for the team, for example "Reported after the 3 days window from delivery". Windows (Support policy): missing items 72 hours after delivery; damage, stain or quality 7 days after delivery; billing 60 days after the order.</div>
@@ -2101,6 +2179,8 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Three conversation tabs:</strong> "Customer" ("Goes to the customer's app and email."), "Shop" ("Goes to the shop app. The shop never sees the customer's contact details."; tick "Ask the shop to answer" to set Waiting on shop) and "Internal note" ("Only staff can see internal notes."). "Wait for the customer's reply" sets Waiting on customer.</li>
   <li><strong>Manual review:</strong> a banner with the reason (for example a late report) and "Clear manual review"; the reason stays in the log.</li>
   <li><strong>Side panel:</strong> the order (lines, refunds, timeline, collection and delivery photos, other tickets), the customer (orders, spend, refunds and credit in 90 days, shop exclusions, past tickets) and the shop (rating, tickets per 100 orders, average reply).</li>
+  <li><strong>Collection and delivery timing:</strong> the side panel shows each as its own block with a chip (on time, early, late or pending), "Should be" and "Done at", in the order's time zone.</li>
+  <li><strong>"Give compensation"</strong> (since 7 Dec 2026): from the ticket, admin chooses what the customer gets: <strong>Refund to card</strong>, <strong>Cash refund</strong>, <strong>Account credit</strong> or a <strong>Coupon</strong> (a code only this customer can use; percent or money off, times it can be used, orders it applies to, expiry), or <strong>Shop credit</strong> for a shop's own ticket. <strong>Who pays:</strong> the shop, the platform, or both with the two amounts. "Check" first shows exactly who gets what and who pays; nothing is given before that. The shop's part comes off its earnings with the ticket reference; for a coupon, the shop pays its percentage of each discount only when an order uses the code. Compensation to a shop is always paid by the platform. The customer is told by chat, push and email; the Resolve window shows what was given.</li>
   <li><strong>Audit log:</strong> every action on the ticket, which cannot be edited. A warning shows when another admin has the ticket open.</li>
   <li><strong>"New ticket":</strong> logs a problem a customer reported by phone or email (customer, optional order, problem type, source Phone or Email, description saved as an internal note). It is assigned to the person who created it, and the customer gets an email and a push.</li>
 </ul>
@@ -2145,7 +2225,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td><span class="chip ok">Built</span><br>1. Order-based revenue distribution</td><td>Split of the amount after discount: 1st order 100% Admin, 2nd 50% Admin and 50% Agent, 3rd 100% Shop, 4th onwards normal commission.</td><td>Built as the <strong>new-shop revenue ramp</strong> (Policies → Runtime checks, off by default): it counts a <strong>new shop's</strong> first three orders, not each customer's first three. See <a href="#admin-ramp">New-shop revenue ramp</a>.</td></tr>
     <tr><td><span class="chip ok">Built</span><br>2. Quantity-based pricing / bulk discount</td><td>A lower price when more of the same item is ordered. Example: 1 shirt = £2.90, 10 shirts = £25 instead of £29.</td><td>Built as the <strong>Bulk Price</strong> promotion type (Admin → Promotions). Catalogue prices stay per item; the deal comes off the invoice like any other promotion. See <a href="#promotions">Promotions</a>.</td></tr>
     <tr><td><span class="chip warn">Pending</span><br>3. Itemization</td><td>Listed as pending; scope to be confirmed.</td><td>The customer chooses services and the number of bags and items; the shop counts and prices each item on the invoice.</td></tr>
-    <tr><td><span class="chip warn">Pending</span><br>4. On-hold functionality</td><td>Listed as pending; scope to be confirmed.</td><td>Much of it is built: a risk and note per item, customer email and push, clean-or-return answers with a reason, answering several items at once, automatic and manual reminders, and the admin On-hold items card. See <a href="#shop-hold">When an item has a problem</a>. Since 4 Dec 2026 also one photo and one answer per piece, and each hold names its invoice line (see <a href="#shop-hold-lines">Pieces and invoice lines</a>). Whether this covers the planned scope is still to be confirmed.</td></tr>
+    <tr><td><span class="chip warn">Pending</span><br>4. On-hold functionality</td><td>Listed as pending; scope to be confirmed.</td><td>Much of it is built: a risk and note per item, customer email and push, clean-or-return answers with a reason, answering several items at once, automatic and manual reminders, and the admin On-hold items card. See <a href="#shop-hold">When an item has a problem</a>. Since 4 Dec 2026 also one photo and one answer per piece, and each hold names its invoice line (see <a href="#shop-hold-lines">Pieces and invoice lines</a>). Since 8 Dec 2026 the hold is on one exact piece with only its own add-ons, and a card overpayment is refunded by itself (see <a href="#shop-hold-piece">The held piece and its add-ons</a>). Whether this covers the planned scope is still to be confirmed.</td></tr>
     <tr><td><span class="chip warn">Pending</span><br>5. Referral code</td><td>Customers invite friends with a referral code.</td><td>"Invite Friends" in the customer app is a placeholder (fixed code, dollar wording, share button not finished).</td></tr>
   </tbody>
 </table></div>
@@ -2172,7 +2252,10 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>Storage fee</td><td>Built, but no storage fee policy exists on the live system yet.</td><td>Orders left at the shop after a failed delivery are stored free. Fees will only apply to orders booked after admin saves a policy.</td></tr>
     <tr><td>Shop app, cash order at the door</td><td>The "Leave at the door" card ("…then tap Delivered to customer.") still shows on a cash order with money due, although the driver cannot finish without collecting cash.</td><td>Confusing for drivers; the right action is "Delivery failed — customer unavailable".</td></tr>
     <tr><td>Business hours</td><td>Only the collection slot is matched to the shop's hours; the delivery slot and a rescheduled accepted order are not.</td><td>A shop can get deliveries outside its hours.</td></tr>
-  </tbody>
+      <tr><td><span class="chip warn">Payments</span> Stripe webhook</td><td>The Stripe webhook is built but its secret is not added on the live server yet (checked 9 Dec 2026: it answers "not set up").</td><td>The app's own refunds and charges work. Refunds, disputes or failed payments done directly in the Stripe dashboard are not recorded or alerted in admin until it is set up.</td></tr>
+    <tr><td><span class="chip warn">Money</span> Bill goes up after the shop was paid its share</td><td>When a card order's price goes up after the shop's earning was already credited, the customer is charged the difference but the shop's earning is not raised.</td><td>Check the shop's earning by hand on such orders (a price going down is handled: the shop's share is taken back).</td></tr>
+    <tr><td><span class="chip warn">Money</span> Cash bills changed after payment</td><td>The system does not move cash; admin gets "Paid order changed (cash)".</td><td>Staff settle the difference with the customer by hand.</td></tr>
+</tbody>
 </table></div>
 <h3>Waiting for the next release</h3>
 <ul>
