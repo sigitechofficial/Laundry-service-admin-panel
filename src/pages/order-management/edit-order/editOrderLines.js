@@ -6,10 +6,12 @@
  *   - `lines`: add-on lines, each `{ key, items, addOns: [{ id, name, price, items, instructions, pieces }] }`.
  * The plain units (no add-ons) are `quantity − Σ lines.items`.
  *
- * Clicking the item row adds a plain unit. Add-ons always go on a line of
- * their own, so they never raise the plain item's count, and each line has
- * its own quantity. Saved as one `services` entry per item with
- * `serviceLines` (add-on lines first, then the plain line).
+ * Clicking the item row adds a plain unit. "Add-ons" on the plain item works
+ * on its plain units (all of them, as in the shop app), so they become one
+ * add-on line instead of a new line per click. Choosing an add-on on a
+ * multi-piece line puts it on every piece. Each line has its own quantity.
+ * Saved as one `services` entry per item with `serviceLines` (add-on lines
+ * first, then the plain line).
  */
 
 let keySeq = 0;
@@ -117,11 +119,28 @@ export function linesFromSelected(selected) {
   return { quantity, lines: fitted };
 }
 
-/** Change a line's unit count; pieces past the new count go, add-ons with none left go. */
+const allPieces = (n) => Array.from({ length: n }, (_, i) => i + 1);
+
+/** The add-on is on every piece of a line of `lineItems`, once each. */
+export function onEveryPiece(addOn, lineItems) {
+  const n = Math.max(1, num(lineItems));
+  if (n === 1) return num(addOn?.items) === 1;
+  const pieces = cleanPieces(addOn?.pieces, n);
+  return pieces ? pieces.length === n : num(addOn?.items) >= n;
+}
+
+/**
+ * Change a line's unit count; pieces past the new count go, add-ons with none left go.
+ * A line that grows keeps an add-on that was on every piece on every piece.
+ */
 export function resizeLine(line, items) {
   const n = Math.max(1, num(items));
+  const before = Math.max(1, num(line.items) || 1);
   const addOns = (line.addOns || [])
     .map((a) => {
+      if (n > before && n > 1 && onEveryPiece(a, before)) {
+        return { ...a, pieces: allPieces(n), items: n };
+      }
       // Same as the shop app: on a 1-piece line pieces go (qty 1); without pieces the count stays.
       if (n === 1) return a.pieces ? { ...a, pieces: null, items: 1 } : { ...a, pieces: null };
       if (!a.pieces) return a;
@@ -152,9 +171,26 @@ export function bumpLine(item, key, delta) {
   return { ...item, quantity, lines: nextLines };
 }
 
+/** Add-ons that make a line "the same" as another: each on every piece once, same instructions. */
+function sameAddOnsKey(line) {
+  const n = Math.max(1, num(line?.items));
+  const addOns = line?.addOns || [];
+  if (!addOns.length || !addOns.every((a) => onEveryPiece(a, n))) return null;
+  return addOns
+    .map((a) => `${Number(a.id)}:${String(a.instructions || "").trim().toLowerCase()}`)
+    .sort()
+    .join("|");
+}
+
+/** Units the add-on window starts with for the plain item: all its plain units (at least 1). */
+export function plainLineStart(item) {
+  return Math.max(1, plainQty(item));
+}
+
 /**
  * Save the add-on window.
  * - New line (`key` null): its units come from the plain units first; any extra are added.
+ *   When a line with the same add-ons (on every piece) is already there, the units join it.
  * - Existing line: the item count changes by the line's change.
  * - No add-ons chosen: an existing line goes back to plain units; a new one adds nothing.
  */
@@ -167,10 +203,16 @@ export function applyLineEdit(item, { key, items, addOns }) {
   if (idx === -1) {
     if (!chosen.length) return item;
     const extra = Math.max(0, n - plainQty(item));
+    const fresh = resizeLine({ key: newLineKey(), items: n, addOns: chosen }, n);
+    const same = sameAddOnsKey(fresh);
+    const twin = same ? lines.findIndex((l) => sameAddOnsKey(l) === same) : -1;
     return {
       ...item,
       quantity: num(item.quantity) + extra,
-      lines: [...lines, resizeLine({ key: newLineKey(), items: n, addOns: chosen }, n)],
+      lines:
+        twin === -1
+          ? [...lines, fresh]
+          : lines.map((l, i) => (i === twin ? resizeLine(l, num(l.items) + n) : l)),
     };
   }
 
@@ -190,8 +232,9 @@ export function applyLineEdit(item, { key, items, addOns }) {
 
 /**
  * One more of this add-on on a line of `lineItems` units.
- * 1-unit line: count goes up (e.g. two stains). Multi-unit line: the next
- * piece without it is added (at most every piece).
+ * First click: on a multi-unit line it goes on every piece (the shop app's tick);
+ * Piece chips take pieces off. 1-unit line: count goes up (e.g. two stains).
+ * Multi-unit line after that: the next piece without it is added (at most every piece).
  */
 export function tapAddOn(draft, addOn, lineItems) {
   const n = Math.max(1, num(lineItems));
@@ -204,7 +247,7 @@ export function tapAddOn(draft, addOn, lineItems) {
       price: num(addOn.price),
       instructions: null,
     };
-    return [...draft, n > 1 ? { ...base, items: 1, pieces: [1] } : { ...base, items: 1, pieces: null }];
+    return [...draft, n > 1 ? { ...base, items: n, pieces: allPieces(n) } : { ...base, items: 1, pieces: null }];
   }
   if (n === 1) {
     return draft.map((a) => (a.id === id ? { ...a, items: num(a.items) + 1 } : a));
@@ -252,10 +295,10 @@ export function togglePiece(draft, addOnId, piece, lineItems) {
     : draft.filter((a) => a.id !== id);
 }
 
-/** Line count changed inside the window: keep pieces inside the line. */
-export function fitDraftToLine(draft, lineItems) {
+/** Line count changed inside the window (from `prevItems`): keep pieces inside the line. */
+export function fitDraftToLine(draft, lineItems, prevItems = lineItems) {
   const n = Math.max(1, num(lineItems));
-  return resizeLine({ items: n, addOns: draft }, n).addOns.map((a) =>
+  return resizeLine({ items: Math.max(1, num(prevItems)), addOns: draft }, n).addOns.map((a) =>
     // 1 → many: an add-on that had a count gets that many first pieces.
     n > 1 && !a.pieces
       ? { ...a, pieces: cleanPieces(Array.from({ length: Math.min(n, num(a.items) || 1) }, (_, i) => i + 1), n), items: Math.min(n, num(a.items) || 1) }

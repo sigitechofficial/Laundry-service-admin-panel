@@ -9,7 +9,9 @@ import {
   itemTotal,
   linesFromSelected,
   minusAddOn,
+  plainLineStart,
   plainQty,
+  onEveryPiece,
   tapAddOn,
   togglePiece,
 } from "../src/pages/order-management/edit-order/editOrderLines.js";
@@ -48,16 +50,17 @@ test("clicking an add-on raises the add-on, not the item", () => {
   assert.deepEqual(d, []);
 });
 
-test("multi-piece line: clicks fill the next piece, capped at the line", () => {
+test("multi-piece line: first click puts the add-on on every piece; pieces come off by chip", () => {
   let d = tapAddOn([], STAIN, 3);
-  d = tapAddOn(d, STAIN, 3);
-  assert.deepEqual(d[0].pieces, [1, 2]);
-  d = tapAddOn(tapAddOn(d, STAIN, 3), STAIN, 3);
   assert.deepEqual(d[0].pieces, [1, 2, 3]);
   assert.equal(d[0].items, 3);
+  assert.deepEqual(tapAddOn(d, STAIN, 3), d, "already on every piece");
   d = togglePiece(d, 5, 2, 3);
   assert.deepEqual(d[0].pieces, [1, 3]);
-  assert.deepEqual(fitDraftToLine(d, 2)[0].pieces, [1]);
+  d = tapAddOn(d, STAIN, 3);
+  assert.deepEqual(d[0].pieces, [1, 2, 3]);
+  d = togglePiece(d, 5, 2, 3);
+  assert.deepEqual(fitDraftToLine(d, 2, 3)[0].pieces, [1]);
 });
 
 test("line row click / − change that line only; 0 removes it", () => {
@@ -143,4 +146,53 @@ test("add-on without known pieces on a multi-piece line counts as its first piec
   const fitted = fitDraftToLine(many, 2);
   assert.deepEqual(fitted[0].pieces, [1, 2]);
   assert.equal(fitted[0].items, 2);
+});
+
+const FOLDED = { id: 9, name: "Folded", price: 0 };
+
+test("Add-ons on the plain item: all plain units become one line, no extra line per click", () => {
+  let it = shirt({ quantity: 3 });
+  const n = plainLineStart(it);
+  assert.equal(n, 3);
+  it = applyLineEdit(it, { key: null, items: n, addOns: tapAddOn([], FOLDED, n) });
+  assert.equal(it.lines.length, 1);
+  assert.equal(it.lines[0].items, 3);
+  assert.equal(it.lines[0].addOns[0].items, 3);
+  assert.equal(plainQty(it), 0);
+  assert.equal(it.quantity, 3, "item count unchanged");
+  assert.equal(plainLineStart(it), 1, "no plain units left: the next line adds one");
+});
+
+test("same add-ons again: the units join the existing line instead of a duplicate", () => {
+  let it = applyLineEdit(shirt({ quantity: 2 }), { key: null, items: 2, addOns: tapAddOn([], FOLDED, 2) });
+  it = bumpPlain(it, 1);
+  it = applyLineEdit(it, { key: null, items: plainLineStart(it), addOns: tapAddOn([], FOLDED, 1) });
+  assert.equal(it.lines.length, 1);
+  assert.equal(it.lines[0].items, 3);
+  assert.deepEqual(it.lines[0].addOns[0].pieces, [1, 2, 3]);
+  assert.equal(it.lines[0].addOns[0].items, 3);
+  assert.equal(it.quantity, 3);
+  assert.equal(plainQty(it), 0);
+  // Different add-ons, or an add-on on only some pieces: a line of its own.
+  it = bumpPlain(it, 1);
+  it = applyLineEdit(it, { key: null, items: 1, addOns: tapAddOn([], STAIN, 1) });
+  assert.equal(it.lines.length, 2);
+  assert.equal(it.quantity, 4);
+});
+
+test("a line that grows keeps an add-on that was on every piece on every piece", () => {
+  let it = applyLineEdit(shirt({ quantity: 1 }), { key: null, items: 1, addOns: tapAddOn([], FOLDED, 1) });
+  const key = it.lines[0].key;
+  it = bumpLine(it, key, 1);
+  assert.deepEqual(it.lines[0].addOns[0].pieces, [1, 2]);
+  assert.equal(it.lines[0].addOns[0].items, 2);
+  it = bumpLine(it, key, 1);
+  assert.equal(it.lines[0].addOns[0].items, 3);
+  assert.equal(it.quantity, 3);
+  // Only on some pieces: stays on those.
+  let part = applyLineEdit(shirt(), { key: null, items: 2, addOns: togglePiece(tapAddOn([], STAIN, 2), 5, 2, 2) });
+  part = bumpLine(part, part.lines[0].key, 1);
+  assert.deepEqual(part.lines[0].addOns[0].pieces, [1]);
+  assert.equal(onEveryPiece({ items: 1, pieces: null }, 1), true);
+  assert.equal(onEveryPiece({ items: 2, pieces: null }, 1), false);
 });

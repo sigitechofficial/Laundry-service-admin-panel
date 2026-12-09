@@ -45,6 +45,7 @@ import {
   lineTotal,
   linesFromSelected,
   minusAddOn,
+  plainLineStart,
   plainQty,
   tapAddOn,
   togglePiece,
@@ -1081,7 +1082,8 @@ export default function EditOrder() {
       itemId: item.id,
       itemName: item.itemName || "Item",
       lineKey: line?.key ?? null,
-      lineItems: line ? Number(line.items) || 1 : 1,
+      // Plain item: all its plain units become the line (as in the shop app), not one more line per click.
+      lineItems: line ? Number(line.items) || 1 : plainLineStart(item),
       // Add-ons without known pieces on a multi-piece line: first pieces, as in the shop app.
       draft: line
         ? fitDraftToLine((line.addOns || []).map((a) => ({ ...a })), Number(line.items) || 1)
@@ -1145,7 +1147,7 @@ export default function EditOrder() {
   const handleAddOnLineItems = (delta) => {
     setAddOnModal((prev) => {
       const lineItems = Math.max(1, (Number(prev.lineItems) || 1) + delta);
-      return { ...prev, lineItems, draft: fitDraftToLine(prev.draft, lineItems) };
+      return { ...prev, lineItems, draft: fitDraftToLine(prev.draft, lineItems, prev.lineItems) };
     });
   };
 
@@ -1928,8 +1930,10 @@ export default function EditOrder() {
             note = addOnModal.draft.length
               ? "Changes apply to this line only."
               : "No add-ons left: these items go back to the plain item.";
+          } else if (fromPlain >= lineItems && lineItems === plainNow) {
+            note = `The ${plainNow} ${addOnModal.itemName} without add-ons get these add-ons. The item count does not change.`;
           } else if (fromPlain >= lineItems) {
-            note = `${lineItems} of the ${plainNow} ${addOnModal.itemName} already on the order get these add-ons. The item count does not change.`;
+            note = `${lineItems} of the ${plainNow} ${addOnModal.itemName} without add-ons get these add-ons; the rest stay without. The item count does not change.`;
           } else if (fromPlain > 0) {
             note = `${fromPlain} ${addOnModal.itemName} already on the order get these add-ons, and ${lineItems - fromPlain} more is added.`;
           } else {
@@ -1965,8 +1969,9 @@ export default function EditOrder() {
               </div>
 
               <p className={styles.addOnHint}>
-                Click an add-on to add one. Click again for one more
-                {lineItems > 1 ? " (on the next piece)" : ""}. The item count does not change.
+                {lineItems > 1
+                  ? "Click an add-on to put it on every piece; click a piece to take it off. The item count does not change."
+                  : "Click an add-on to add one. Click again for one more. The item count does not change."}
               </p>
 
               {isLoadingAddOnServices ? (
