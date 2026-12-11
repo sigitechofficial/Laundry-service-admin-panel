@@ -9,6 +9,7 @@ import {
   DirectoryIdentity,
   DirectoryMoney,
 } from "../directory-table/directoryTable";
+import { RampBadge } from "./AdminEarnings";
 
 const TIMING_TONE = {
   early: "info",
@@ -89,6 +90,11 @@ export function buildShopOrderFinanceColumns({
             }}
           >
             <DirectoryIdentity name={name} meta={meta} />
+            {row.revenueRampStep ? (
+              <div style={{ marginTop: 4 }}>
+                <RampBadge step={row.revenueRampStep} />
+              </div>
+            ) : null}
           </button>
         );
       },
@@ -159,6 +165,9 @@ export function buildShopOrderFinanceColumns({
           <div style={{ fontSize: 11, color: "#6b7280" }}>
             Fee {formatMoney(row.serviceCharge, symbol)} + commission{" "}
             {formatMoney(row.platformCommission, symbol)}
+            {Number(row.minimumTopUp) > 0
+              ? ` + min. top-up ${formatMoney(row.minimumTopUp, symbol)}`
+              : ""}
           </div>
         </div>
       ),

@@ -461,7 +461,7 @@ export default function ShopRevenueTab({ shopId, fallbackSymbol = "" }) {
             label: "Platform take",
             value: money(periodTotals.platformTake, symbol),
             tone: "navy",
-            hint: "Service fee + zone commission (admin)",
+            hint: "Service fee + zone commission + minimum top-up (admin)",
           },
           {
             label: "Refunded",
@@ -489,7 +489,7 @@ export default function ShopRevenueTab({ shopId, fallbackSymbol = "" }) {
           <HighlightStat
             label="Platform take this period"
             value={money(periodTotals.platformTake, symbol)}
-            hint="Service fee + zone commission — admin revenue, not shop income"
+            hint="Service fee + zone commission + minimum top-up — admin revenue, not shop income"
             tone="warning"
           />
 
@@ -518,6 +518,14 @@ export default function ShopRevenueTab({ shopId, fallbackSymbol = "" }) {
             value={money(periodTotals.platformCommission, symbol)}
             tone="in"
           />
+          {Number(periodTotals.minimumTopUp) > 0 ? (
+            <Line
+              label="Minimum order top-up"
+              value={money(periodTotals.minimumTopUp, symbol)}
+              hint="Card orders under the minimum: the minimum paid at booking is kept"
+              tone="in"
+            />
+          ) : null}
           <Line
             label="Platform take"
             value={money(periodTotals.platformTake, symbol)}

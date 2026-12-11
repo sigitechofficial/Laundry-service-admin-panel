@@ -15,6 +15,7 @@ import {
   ShopsPage,
   AddShopPage,
   ShopEmployeesPage,
+  AdminEarningsPage,
   ShopDetails,
   AgentRegistrationPage,
   ShopVisitFormPage,
@@ -67,6 +68,7 @@ export default function PrivateRoutes() {
                   <Route path="shops" element={<ShopsPage />} />
                   <Route path="add-shop" element={<AddShopPage />} />
                   <Route path="employees" element={<ShopEmployeesPage />} />
+                  <Route path="admin-earnings" element={<AdminEarningsPage />} />
                   <Route path="pending-agents" element={<PendingAgentsPage />} />
                   <Route path="pending-agents/:agentId" element={<AgentRegistrationPage />} />
                   <Route path="agents/:agentId/visits/new" element={<ShopVisitFormPage />} />

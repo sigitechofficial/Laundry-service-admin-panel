@@ -72,6 +72,7 @@ export const DS_NAV = [
           { label: "Add Shop", path: "/shop-management/add-shop", icon: "plus" },
           { label: "Shop Employees", path: "/shop-management/employees", icon: "users" },
           { label: "Cash Settlement", path: "/shop-management/agent-settlement", icon: "ticket" },
+          { label: "Admin Earnings", path: "/shop-management/admin-earnings", icon: "chart" },
         ],
       },
       {

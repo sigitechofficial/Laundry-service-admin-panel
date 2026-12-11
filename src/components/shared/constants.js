@@ -151,6 +151,11 @@ export const sidebarList = [
         size: "24px",
       },
       {
+        label: "Admin Earnings",
+        path: "/shop-management/admin-earnings",
+        size: "24px",
+      },
+      {
         label: "Add Shop",
         path: "/shop-management/add-shop",
         size: "24px",

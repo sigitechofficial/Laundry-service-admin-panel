@@ -899,6 +899,26 @@ export const api = createApi({
       }),
     }),
 
+    /** Admin earnings per shop (Shop Management → Admin earnings). */
+    getAdminEarningsByShop: builder.query({
+      query: ({ period, startDate, endDate } = {}) => ({
+        url: "admin/adminEarnings",
+        method: "GET",
+        params: { period, startDate, endDate },
+      }),
+      providesTags: ["AgentSettlement"],
+    }),
+
+    /** Admin earnings per order for one shop (shop detail → Admin earnings tab). */
+    getShopAdminEarnings: builder.query({
+      query: ({ shopId, period, startDate, endDate, page, limit } = {}) => ({
+        url: `admin/singleShopData/${shopId}/adminEarnings`,
+        method: "GET",
+        params: { period, startDate, endDate, page, limit },
+      }),
+      providesTags: ["AgentSettlement"],
+    }),
+
     getShopRevenue: builder.query({
       query: ({ shopId, period, startDate, endDate, page, limit } = {}) => ({
         url: `admin/singleShopData/${shopId}/revenue`,
@@ -3406,6 +3426,8 @@ export const {
   useUpdateRuntimeSettingsMutation,
   useGetRevenueRampPolicyQuery,
   useGetRevenueRampShopsQuery,
+  useGetAdminEarningsByShopQuery,
+  useGetShopAdminEarningsQuery,
   useUpdateRevenueRampPolicyMutation,
   useGetFailAttemptInstructionSetsQuery,
   useCreateFailAttemptInstructionMutation,

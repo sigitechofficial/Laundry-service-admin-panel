@@ -53,6 +53,7 @@ import ShopLiveOpsTab from "./ShopLiveOpsTab";
 import ShopPrinterSettingsCard from "./ShopPrinterSettingsCard";
 import ShopOnHoldReminderCard from "./ShopOnHoldReminderCard";
 import ShopRevenueTab from "./ShopRevenueTab";
+import { ShopAdminEarningsTab } from "./AdminEarnings";
 import ShopReportTab from "./ShopReportTab";
 import ShopCustomersTab from "./ShopCustomersTab";
 import { buildShopOrderFinanceColumns } from "./shopOrderFinanceColumns";
@@ -121,6 +122,7 @@ const TABS = [
   { value: "customers", label: "Customers" },
   { value: "declined", label: "Rejected" },
   { value: "revenue", label: "Revenue" },
+  { value: "adminEarnings", label: "Admin earnings" },
   { value: "report", label: "Report" },
   { value: "reviews", label: "Reviews" },
   { value: "staff", label: "Staff" },
@@ -1423,6 +1425,10 @@ export default function ShopDetails() {
 
       {activeTab === "revenue" && (
         <ShopRevenueTab shopId={id} fallbackSymbol={shopCurrencySymbol} />
+      )}
+
+      {activeTab === "adminEarnings" && (
+        <ShopAdminEarningsTab shopId={id} fallbackSymbol={shopCurrencySymbol} />
       )}
 
       {activeTab === "report" && (
