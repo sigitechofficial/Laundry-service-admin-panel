@@ -12,6 +12,7 @@ import { formatWait, refundRetrySchedule } from "./refundRetrySchedule";
 import {
   useGetAllZonesQuery,
   useGetRevenueRampPolicyQuery,
+  useGetRevenueRampShopsQuery,
   useGetRuntimeSettingsQuery,
   useGetShopCapacityOverridesQuery,
   useUpdateRevenueRampPolicyMutation,
@@ -106,6 +107,83 @@ const secondsToMs = (value) => {
 function zoneList(data) {
   const raw = Array.isArray(data) ? data : data?.zones ?? data?.data ?? [];
   return Array.isArray(raw) ? raw : [];
+}
+
+const RAMP_STEP_SPLIT = {
+  1: "100% admin",
+  2: "50 / 50",
+  3: "100% shop",
+};
+
+/** Shops on the ramp: how many of their 3 ramp orders are used, and which orders used them. */
+function RevenueRampShops() {
+  const { data, isLoading, isError } = useGetRevenueRampShopsQuery();
+  const shops = data?.data?.shops ?? [];
+  const box = { marginTop: 16, paddingTop: 12, borderTop: "1px solid var(--line, #e6e9f0)" };
+  const muted = { fontSize: 13, color: "var(--muted, #6b7280)", margin: "4px 0 0" };
+  const cell = { padding: "6px 8px", verticalAlign: "top" };
+  if (isLoading) return <div style={box}><p style={muted}>Loading shops on the ramp…</p></div>;
+  if (isError) return <div style={box}><p style={muted}>Could not load the shops on the ramp.</p></div>;
+  const active = shops.filter((s) => !s.finished).length;
+  return (
+    <div style={box}>
+      <div style={{ fontWeight: 600, fontSize: 14 }}>
+        Shops on the ramp ({shops.length})
+      </div>
+      <p style={muted}>
+        {shops.length === 0
+          ? "No shop has joined the ramp yet."
+          : `${active} still have ramp orders left. An order uses its step when the shop accepts it or admin assigns it; a step is not given back if the order is cancelled.`}
+      </p>
+      {shops.length > 0 && (
+        <div style={{ overflowX: "auto", marginTop: 8 }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+            <thead>
+              <tr style={{ textAlign: "left", color: "var(--muted, #6b7280)" }}>
+                <th style={cell}>Shop</th>
+                <th style={cell}>Zone</th>
+                <th style={cell}>Ramp orders used</th>
+                <th style={cell}>Orders</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shops.map((s) => (
+                <tr key={s.shopAddressId} style={{ borderTop: "1px solid var(--line, #e6e9f0)" }}>
+                  <td style={cell}>{s.shopName || `Shop address ${s.shopAddressId}`}</td>
+                  <td style={cell}>{s.zoneName || "—"}</td>
+                  <td style={{ ...cell, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+                    {s.ordersTaken} of 3
+                    <div style={{ color: "var(--muted, #6b7280)" }}>
+                      {s.finished ? "Done: zone commission now" : `Next: ${RAMP_STEP_SPLIT[s.ordersTaken + 1]}`}
+                    </div>
+                  </td>
+                  <td style={cell}>
+                    {s.orders.length === 0 ? (
+                      <span style={{ color: "var(--muted, #6b7280)" }}>None yet</span>
+                    ) : (
+                      <div style={{ display: "grid", gap: 4 }}>
+                        {s.orders.map((o) => (
+                          <div key={o.bookingId}>
+                            Order {o.step} ({RAMP_STEP_SPLIT[o.step]}):{" "}
+                            <Link to={`/orders/details/${o.bookingId}`}>
+                              #{o.orderTrackId || o.bookingId}
+                            </Link>
+                            {o.statusName ? (
+                              <span style={{ color: "var(--muted, #6b7280)" }}> · {o.statusName}</span>
+                            ) : null}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function RevenueRampCard() {
@@ -227,6 +305,7 @@ function RevenueRampCard() {
               {saving ? "Saving…" : "Save new-shop ramp"}
             </Button>
           </div>
+          <RevenueRampShops />
         </>
       )}
     </DirectoryFormCard>

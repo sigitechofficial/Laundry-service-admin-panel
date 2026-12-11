@@ -1445,6 +1445,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>The split</strong>, on the laundry after discount: 1st order 0% shop / 100% platform, 2nd 50% / 50%, 3rd 100% shop / 0% platform. 4th onward: the zone's normal shop share, worked out as usual on the price before discount. Tips always go to the shop and the service fee to the platform.</li>
   <li><strong>When it counts:</strong> an order takes the next step when a shop accepts it or admin assigns it, and the split is fixed on the order then, like the other rates. A step that is used is not given back if the order is later cancelled. While the ramp is switched off (or the zone is left out), the shop's orders use the normal share and do not use up steps; they continue when it is switched on again.</li>
   <li>The order page (Payment card) says "New-shop ramp, order N of this shop" with that order's split.</li>
+  <li>Runtime checks → "Shops on the ramp" lists every shop on the ramp, how many of its 3 ramp orders are used, what the next one will be, and which orders used them (with a link to each order).</li>
 </ul>
 <h3 id="admin-promotions">Promotions, Campaigns, Banners</h3>
 <p>Menu: Promotion → Promotions, Campaigns, Banners &amp; Offers.</p>
@@ -2251,7 +2252,6 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>The Registration review's "Phone verified" check actually shows whether the owner entered the sign-up code, which is sent by email.</li>
   <li><strong>Add Shop:</strong> "Save account" (step 1) already creates the owner account. If admin stops before "Create shop", a pending owner without a shop is left in Onboarding Requests.</li>
   <li>Shop visit reports cannot be edited or deleted once saved.</li>
-  <li><strong>New-shop ramp:</strong> admin cannot see which shops are on the ramp or how many of their three orders are used, except order by order on the order page.</li>
   <li><strong>No-show cap wording:</strong> the No Show Policy form still describes the cap as "The maximum number of no-show fees that can be charged", but with "Require Payment After Cap" on (the default) reaching the cap means every later no-show is charged.</li>
   <li>Campaigns screen wording does not match what happens: the Paused and Archived hints and the archive warning say they stop promotions "including for orders already booked", but booked orders keep their discount. Only new orders are stopped.</li>
   <li>A promotion's View shows Starts 00:00 and Ends 23:59 even when a start or end time was set (the time is saved and used; only the View is wrong).</li>

@@ -2645,6 +2645,15 @@ export const api = createApi({
       providesTags: ["RevenueRampPolicy"],
     }),
 
+    /** Shops on the new-shop ramp, with their ramp orders (Runtime checks list). */
+    getRevenueRampShops: builder.query({
+      query: () => ({
+        url: "admin/revenueRampPolicy/shops",
+        method: "GET",
+      }),
+      providesTags: ["RevenueRampPolicy"],
+    }),
+
     updateRevenueRampPolicy: builder.mutation({
       query: (body) => ({
         url: "admin/revenueRampPolicy",
@@ -3396,6 +3405,7 @@ export const {
   useGetWhatsAppStatusQuery,
   useUpdateRuntimeSettingsMutation,
   useGetRevenueRampPolicyQuery,
+  useGetRevenueRampShopsQuery,
   useUpdateRevenueRampPolicyMutation,
   useGetFailAttemptInstructionSetsQuery,
   useCreateFailAttemptInstructionMutation,

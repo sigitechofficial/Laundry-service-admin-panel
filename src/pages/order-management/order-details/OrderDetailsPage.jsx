@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Badge, Button, Modal, PageHeader, Select } from "../../../design-system";
 import dayjs from "dayjs";
 import { Delay } from "../../../components/shared/Loaders";
+import { billTotals, orderMoneySplit } from "../../../shared/orderMoney";
 import LinphoneCallButton from "../../../components/shared/LinphoneCallButton";
 import {
   formatUserPhone,
@@ -784,7 +785,11 @@ export default function OrderDetailsPage() {
   // before the discount (the discount is listed on its own), so it is taken off here; the stored
   // invoice total is already after it.
   const summaryOrder = orderData?.paymentSummary?.orderSummary;
-  const totalAmount = summaryOrder?.totalOrderAmount != null
+  // The customer bill's total (minimum order top-up included) when the backend sends it.
+  const orderBillTotals = billTotals(orderData?.paymentSummary);
+  const totalAmount = orderBillTotals
+    ? orderBillTotals.afterDiscount
+    : summaryOrder?.totalOrderAmount != null
     ? Math.max(0, toNumber(summaryOrder.totalOrderAmount) - toNumber(summaryOrder.discount))
     : toNumber(
       orderData?.billingDetail?.total ??
@@ -1078,18 +1083,31 @@ export default function OrderDetailsPage() {
       commercialTerms?.agentEarningWithTip ??
         agentLaundryShare + driverTip
     );
-    const adminTotal = toNumber(platformLaundryShare + serviceFeeRevenue);
-
-    const customerGross = toNumber(
-      paymentSummary?.orderSummary?.totalOrderAmount ?? totalAmount
-    );
-    const discount = toNumber(
-      paymentSummary?.orderSummary?.discount ??
-        orderData?.billingDetail?.discount ??
-        0
-    );
+    const split = orderMoneySplit({
+      totals: orderBillTotals,
+      paymentType: paymentSummary?.paymentType ?? orderData?.paymentType,
+      fallbackGross: toNumber(paymentSummary?.orderSummary?.totalOrderAmount ?? totalAmount),
+      discount: toNumber(
+        paymentSummary?.orderSummary?.discount ??
+          orderData?.billingDetail?.discount ??
+          0
+      ),
+      totalRefunded: toNumber(totalRefunded),
+      otherRefunded:
+        refundSummary?.otherRefunded != null ? toNumber(refundSummary.otherRefunded) : null,
+      platformLaundryShare,
+      serviceFee: serviceFeeRevenue,
+    });
+    const {
+      adminTotal,
+      platformMinimumTopUp,
+      customerGross,
+      discount,
+      offBillRefunded,
+      repricedRefunded,
+      customerNet,
+    } = split;
     const refunded = toNumber(totalRefunded);
-    const customerNet = Math.max(0, customerGross - discount - refunded);
     const billingStatus = String(
       paymentSummary?.billingPaymentStatus ??
         orderData?.billingDetail?.paymentStatus ??
@@ -1106,9 +1124,12 @@ export default function OrderDetailsPage() {
       serviceFeeRevenue,
       agentTotal,
       adminTotal,
+      platformMinimumTopUp,
       customerGross,
       discount,
       refunded,
+      offBillRefunded,
+      repricedRefunded,
       customerNet,
       projected: billingStatus !== "paid",
     };
@@ -1119,6 +1140,9 @@ export default function OrderDetailsPage() {
     tipAmount,
     serviceChargeAmount,
     totalAmount,
+    orderBillTotals,
+    refundSummary,
+    orderData?.paymentType,
     orderData?.billingDetail?.discount,
     orderData?.billingDetail?.paymentStatus,
     totalRefunded,
@@ -2179,6 +2203,16 @@ export default function OrderDetailsPage() {
                   {formatMoney(servicesAddedAmount, paymentCurrencySymbol)}
                 </p>
               </div>
+              {orderBillTotals?.minimumTopUp > 0 ? (
+              <div className="flex items-center justify-between" style={{ paddingTop: 7.2, paddingBottom: 7.2 }}>
+                <p style={{ margin: 0, color: "var(--muted)", fontSize: 14 }}>
+                  Minimum order top-up
+                </p>
+                <p style={{ margin: 0, color: "var(--muted)", fontSize: 14 }}>
+                  +{formatMoney(orderBillTotals.minimumTopUp, paymentCurrencySymbol)}
+                </p>
+              </div>
+              ) : null}
               <div className="flex items-center justify-between" style={{ paddingTop: 7.2, paddingBottom: 7.2 }}>
                 <p style={{ margin: 0, color: "var(--muted)", fontSize: 14 }}>
                   Platform service fee
@@ -3058,6 +3092,14 @@ export default function OrderDetailsPage() {
                       {formatMoney(earningsBreakdown.serviceFeeRevenue, paymentCurrencySymbol)}
                     </strong>
                   </div>
+                  {earningsBreakdown.platformMinimumTopUp > 0 ? (
+                    <div className={styles.earningsRow}>
+                      <span>Minimum order top-up (card: not part of the shop share)</span>
+                      <strong>
+                        {formatMoney(earningsBreakdown.platformMinimumTopUp, paymentCurrencySymbol)}
+                      </strong>
+                    </div>
+                  ) : null}
                   <div className={`${styles.earningsRow} ${styles.earningsRowStrong}`}>
                     <span>Admin / Platform total</span>
                     <strong>
@@ -3126,18 +3168,30 @@ export default function OrderDetailsPage() {
                       −{formatMoney(earningsBreakdown.discount, paymentCurrencySymbol)}
                     </strong>
                   </div>
-                  <div className={styles.earningsRow}>
-                    <span>Refunded so far</span>
-                    <strong>
-                      −{formatMoney(earningsBreakdown.refunded, paymentCurrencySymbol)}
-                    </strong>
-                  </div>
+                  {earningsBreakdown.offBillRefunded > 0 ||
+                  earningsBreakdown.repricedRefunded <= 0 ? (
+                    <div className={styles.earningsRow}>
+                      <span>Refunded so far</span>
+                      <strong>
+                        −{formatMoney(earningsBreakdown.offBillRefunded, paymentCurrencySymbol)}
+                      </strong>
+                    </div>
+                  ) : null}
                   <div className={`${styles.earningsRow} ${styles.earningsRowStrong}`}>
                     <span>Net customer paid / collectible</span>
                     <strong>
                       {formatMoney(earningsBreakdown.customerNet, paymentCurrencySymbol)}
                     </strong>
                   </div>
+                  {earningsBreakdown.repricedRefunded > 0 ? (
+                    <p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748B" }}>
+                      The{" "}
+                      {formatMoney(earningsBreakdown.repricedRefunded, paymentCurrencySymbol)}{" "}
+                      card refund for items returned uncleaned is not taken off here: those
+                      items already came off the bill, and the refund gave back what the
+                      card had paid for them.
+                    </p>
+                  ) : null}
                 </div>
                 <OrderPromotionsCard
                   bookingId={orderId}
