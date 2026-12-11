@@ -330,6 +330,7 @@ export default function RuntimeChecks() {
   const [retryGapMinutes, setRetryGapMinutes] = useState("30");
   const [preferredShopEnabled, setPreferredShopEnabled] = useState(true);
   const [preferredShopWindowMinutes, setPreferredShopWindowMinutes] = useState("10");
+  const [preferredShopMinCompleted, setPreferredShopMinCompleted] = useState("2");
   const [shopAcceptCapEnabled, setShopAcceptCapEnabled] = useState(false);
   const [shopAcceptWindowMinutes, setShopAcceptWindowMinutes] = useState("60");
   const [shopAcceptMaxOrders, setShopAcceptMaxOrders] = useState("4");
@@ -376,6 +377,9 @@ export default function RuntimeChecks() {
     }
     if (next.preferredShopWindowMinutes != null) {
       setPreferredShopWindowMinutes(String(next.preferredShopWindowMinutes.value ?? 10));
+    }
+    if (next.preferredShopMinCompletedOrders != null) {
+      setPreferredShopMinCompleted(String(next.preferredShopMinCompletedOrders.value ?? 2));
     }
     if (next.shopAcceptCapEnabled != null) {
       setShopAcceptCapEnabled(Boolean(next.shopAcceptCapEnabled.value));
@@ -466,6 +470,11 @@ export default function RuntimeChecks() {
       showError("Preferred shop window must be between 1 and 60 minutes");
       return;
     }
+    const minCompleted = Number(preferredShopMinCompleted);
+    if (!Number.isInteger(minCompleted) || minCompleted < 1 || minCompleted > 50) {
+      showError("Completed orders before the head-start must be between 1 and 50");
+      return;
+    }
 
     const acceptWindowMins = Number(shopAcceptWindowMinutes);
     // Optional field: blank means the default, never 0 (0 stops all marketplace orders).
@@ -549,6 +558,7 @@ export default function RuntimeChecks() {
         invoiceAutoChargeRetryGapMs: retryGapMs,
         preferredShopEnabled,
         preferredShopWindowMinutes: windowMins,
+        preferredShopMinCompletedOrders: minCompleted,
         shopAcceptCapEnabled,
         shopAcceptWindowMinutes: Number.isInteger(acceptWindowMins)
           ? acceptWindowMins
@@ -682,7 +692,7 @@ export default function RuntimeChecks() {
 
           <DirectoryFormCard
             title="Preferred shop assignment"
-            hint="When a returning customer places a new order, the shop that last completed a job for them gets a private head-start window. If they don't accept in time, the booking opens to all shops in the zone."
+            hint="A customer becomes a shop's returning customer once that shop has completed the number of their orders set below. Their next order goes to that shop first for a private head-start window; if it doesn't accept in time, the order opens to all shops in the zone."
           >
             <Toggle
               checked={preferredShopEnabled}
@@ -706,6 +716,23 @@ export default function RuntimeChecks() {
                     style={{ maxWidth: 120 }}
                   />
                 </Field>
+                <div style={{ marginTop: 16 }}>
+                  <Field
+                    label="Completed orders before a shop gets the head-start"
+                    htmlFor="rc-preferred-min-completed"
+                    hint="How many of the customer's orders (in that zone) the shop must have completed before the customer counts as its returning customer. Below that, the order goes to all shops at once. A shop an admin assigned the customer to does not need this. Min 1, max 50."
+                  >
+                    <Input
+                      id="rc-preferred-min-completed"
+                      type="number"
+                      min={1}
+                      max={50}
+                      value={preferredShopMinCompleted}
+                      onChange={(e) => setPreferredShopMinCompleted(e.target.value)}
+                      style={{ maxWidth: 120 }}
+                    />
+                  </Field>
+                </div>
               </div>
             )}
           </DirectoryFormCard>

@@ -635,7 +635,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <ul>
   <li>An order only goes to shops in the customer's zone. The address decides the zone; an address outside every zone cannot be booked.</li>
   <li>A customer's <strong>first order</strong> goes to every suitable shop in the zone at once, nearest first. The first shop to accept gets it.</li>
-  <li>After a shop <strong>completes one order</strong> for a customer, that shop gets the customer's next orders first, alone, for 10 minutes (Runtime checks). Admin calls a customer "Returning" at a shop after <strong>2 completed orders</strong> there.</li>
+  <li>Once a shop has <strong>completed 2 orders</strong> for a customer in the zone (Runtime checks, "Completed orders before a shop gets the head-start"; admin can change the number), the customer is that shop's <strong>returning customer</strong>: the shop gets their next orders first, alone, for the head-start time (Runtime checks), and admin shows the "Returning" badge. Until then the customer's orders go to every suitable shop at once.</li>
   <li>If admin <strong>assigns a preferred shop</strong>, only that shop gets the head-start; the old shop competes like everyone else.</li>
   <li>If admin <strong>excludes</strong> a shop for a customer (bad experience), that shop never gets the customer's orders. A bad review alone does not exclude a shop; admin decides.</li>
   <li>A shop never sees an order it declined, an order for services it does not offer, or an order for a time it is closed, on hold or full.</li>
@@ -1408,6 +1408,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>Invoice auto-charge</td><td>On</td><td>Charges the card balance by itself after the invoice. Off: collect manually.</td></tr>
     <tr><td>Delay / retries / gap</td><td>2 h · 3 tries · 30 min</td><td>How long after the invoice the first charge is tried, how many tries, and the wait between them. Only temporary declines are retried; a hard decline, or the last try, sends the order to Payment failures.</td></tr>
     <tr><td>Preferred shop head-start</td><td>On · 10 min</td><td>The returning customer's shop gets new orders first for this many minutes (1–60). Off: every order goes to everyone at once.</td></tr>
+    <tr><td>Completed orders before a shop gets the head-start</td><td>2</td><td>How many of the customer's orders (in the zone) a shop must have completed before the customer is its returning customer: it then gets the head-start and admin shows "Returning" (1–50). A shop admin assigned the customer to does not need this.</td></tr>
     <tr><td>Shop slot capacity (all shops)</td><td>Off</td><td>Off: no limit per slot. On: every shop takes up to "Max orders per slot" pickups + deliveries per one-hour slot (blank = 4; 0 = no marketplace orders). Lists the shops that set their own number and whether it is used.</td></tr>
     <tr><td>Zone catalog overlays</td><td>Off</td><td>On: each zone uses its own prices. Items hidden in a zone stay hidden either way.</td></tr>
     <tr><td>Recurring auto-create</td><td>On</td><td>Repeat orders are created by themselves. Pauses a plan after 3 failures in a row (1–10).</td></tr>
@@ -1675,19 +1676,19 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>The customer has no shop history yet, so no shop gets a head-start.</li>
   <li>The order goes straight to <strong>every suitable shop in the zone</strong>, nearest first (see <a href="#routing-nearest">Nearest first</a>). Each shop has 30 minutes to accept.</li>
   <li>The first shop to accept gets the order. From then on that shop is linked to the customer by its work, not by a setting.</li>
-  <li>The same happens for a customer who has ordered before but never had an order completed in this zone.</li>
+  <li>The same happens for a customer who has ordered before but no shop has yet completed enough of their orders in this zone (2 by default, set in Runtime checks).</li>
 </ul>
 
 <h3 id="routing-returning">When a customer becomes "returning"</h3>
 <div class="tbl"><table>
   <thead><tr><th>What</th><th>When it starts</th><th>What it does</th></tr></thead>
   <tbody>
-    <tr><td>Head-start for the shop</td><td>The shop has <strong>completed 1 order</strong> for this customer in the same zone</td><td>The customer's next orders go to that shop first, alone, for the head-start time (default 10 minutes)</td></tr>
-    <tr><td>"Returning" badge in admin</td><td>The shop has <strong>completed 2 or more orders</strong> for this customer</td><td>Shown in the assign window, the customer's Shops tab and the shop's Customers tab; reports count returning customers</td></tr>
+    <tr><td>Head-start for the shop</td><td>The shop has <strong>completed 2 orders</strong> for this customer in the same zone (the number is set in Runtime checks)</td><td>The customer's next orders go to that shop first, alone, for the head-start time (default 10 minutes)</td></tr>
+    <tr><td>"Returning" badge in admin</td><td>The same number of completed orders at that shop</td><td>Shown in the assign window, the customer's Shops tab and the shop's Customers tab; reports count returning customers</td></tr>
   </tbody>
 </table></div>
 <ul>
-  <li>If the customer used several shops, the shop that <strong>most recently completed</strong> an order is tried first. If it cannot take this order (closed, slot full, on hold, deactivated, does not offer the services, customer excluded), the shop before it is tried, and so on, up to 10 shops.</li>
+  <li>If several shops have completed enough of the customer's orders, the one that <strong>most recently completed</strong> an order is tried first. If it cannot take this order (closed, slot full, on hold, deactivated, does not offer the services, customer excluded), the shop before it is tried, and so on, up to 10 shops.</li>
   <li>If none of them can take it, the order goes to everyone in the zone.</li>
   <li>The head-start can be switched off in <a href="#admin-runtime">Runtime checks</a>; then every order goes to everyone at once.</li>
   <li>Repeat orders follow exactly the same rules.</li>
