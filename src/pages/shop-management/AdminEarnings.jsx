@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, PageHeader, Table } from "../../design-system";
 import { Delay } from "../../components/shared/Loaders";
@@ -13,7 +13,9 @@ import {
   DirectoryIdentity,
   DirectoryMetrics,
   DirectoryMoney,
+  DirectorySearch,
   DirectoryTableWrap,
+  DirectoryToolbar,
 } from "../directory-table/directoryTable";
 
 /**
@@ -57,6 +59,35 @@ export function RampBadge({ step }) {
     >
       New shop · order {n} · {RAMP_SPLIT[n]}
     </span>
+  );
+}
+
+/** Order-number search text, sent to the API 350 ms after typing stops. */
+function useOrderSearch() {
+  const [text, setText] = useState("");
+  const [search, setSearch] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(text.trim()), 350);
+    return () => clearTimeout(t);
+  }, [text]);
+  return { text, setText, search };
+}
+
+function OrderSearchToolbar({ id, text, setText, search, count }) {
+  return (
+    <DirectoryToolbar>
+      <DirectorySearch
+        id={id}
+        value={text}
+        onChange={setText}
+        placeholder="Search by order number, e.g. 2253"
+      />
+      {search ? (
+        <span className="jd-lead" style={{ fontSize: 12 }}>
+          {count} order{count === 1 ? "" : "s"} matching “{search}” · all dates
+        </span>
+      ) : null}
+    </DirectoryToolbar>
   );
 }
 
@@ -127,11 +158,85 @@ function MoneyNote() {
   );
 }
 
+/** Order rows: order (+ ramp badge), optional shop, date, status, money split. */
+function orderColumns({ symbol, navigate, withShop = false }) {
+  return [
+    {
+      key: "order",
+      header: "Order",
+      render: (row) => (
+        <div style={{ display: "grid", gap: 4, justifyItems: "start" }}>
+          <button
+            type="button"
+            onClick={() => navigate(`/orders/details/${row.id}`)}
+            style={{ border: 0, background: "transparent", padding: 0, textAlign: "left", cursor: "pointer" }}
+          >
+            <DirectoryIdentity name={`#${row.orderTrackId || row.id}`} meta={row.customer || "—"} />
+          </button>
+          <RampBadge step={row.revenueRampStep} />
+        </div>
+      ),
+    },
+    ...(withShop
+      ? [
+          {
+            key: "shop",
+            header: "Shop",
+            render: (row) =>
+              row.businessInfoId ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate(`/shop-management/details/${row.businessInfoId}?tab=adminEarnings`)
+                  }
+                  style={{ border: 0, background: "transparent", padding: 0, textAlign: "left", cursor: "pointer", color: "#1d4ed8", fontWeight: 600 }}
+                >
+                  {row.shopName || `Shop address ${row.shopAddressId}`}
+                </button>
+              ) : (
+                row.shopName || "—"
+              ),
+          },
+        ]
+      : []),
+    {
+      key: "date",
+      header: "Collection",
+      render: (row) => (row.collectionDate ? formatDate(row.collectionDate) : "—"),
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (row) => (
+        <DirectoryDotPill tone={row.isFullyRefunded ? "danger" : "success"}>
+          {row.status || "—"}
+        </DirectoryDotPill>
+      ),
+    },
+    { key: "pay", header: "Pay", render: (row) => row.paymentType || "—" },
+    {
+      key: "customerPaid",
+      header: "Customer paid",
+      render: (row) => <DirectoryMoney>{formatMoney(row.customerPaid, symbol)}</DirectoryMoney>,
+    },
+    {
+      key: "shopNet",
+      header: "Shop earned",
+      render: (row) => <DirectoryMoney>{formatMoney(row.shopNet, symbol)}</DirectoryMoney>,
+    },
+    { key: "admin", header: "Admin earned", render: (row) => <AdminSplit row={row} symbol={symbol} /> },
+  ];
+}
+
 /** Shop Management → Admin earnings: one row per shop. */
 export function AdminEarningsPage() {
   const navigate = useNavigate();
   const [period, setPeriod] = useState("this_month");
-  const { data, isLoading, isFetching, error } = useGetAdminEarningsByShopQuery({ period });
+  const { text, setText, search } = useOrderSearch();
+  const { data, isLoading, isFetching, error } = useGetAdminEarningsByShopQuery({
+    period,
+    search: search || undefined,
+  });
   const payload = data?.data;
   const symbol = payload?.currencySymbol || "£";
 
@@ -219,13 +324,32 @@ export function AdminEarningsPage() {
             ])}
           />
           <MoneyNote />
-          <DirectoryTableWrap>
-            <Table
-              columns={columns}
-              rows={payload?.shops || []}
-              rowKey={(row) => row.shopAddressId}
-              empty="No collected orders in this range."
-            />
+          <DirectoryTableWrap
+            toolbar={
+              <OrderSearchToolbar
+                id="admin-earnings-search"
+                text={text}
+                setText={setText}
+                search={search}
+                count={payload?.orders?.length || 0}
+              />
+            }
+          >
+            {search ? (
+              <Table
+                columns={orderColumns({ symbol, navigate, withShop: true })}
+                rows={payload?.orders || []}
+                rowKey={(row) => row.id}
+                empty={`No collected order matches “${search}”.`}
+              />
+            ) : (
+              <Table
+                columns={columns}
+                rows={payload?.shops || []}
+                rowKey={(row) => row.shopAddressId}
+                empty="No collected orders in this range."
+              />
+            )}
           </DirectoryTableWrap>
         </>
       )}
@@ -238,58 +362,17 @@ export function ShopAdminEarningsTab({ shopId, fallbackSymbol }) {
   const navigate = useNavigate();
   const [period, setPeriod] = useState("all");
   const [page, setPage] = useState(1);
+  const { text, setText, search } = useOrderSearch();
+  useEffect(() => setPage(1), [search]);
   const { data, isLoading, isFetching, error } = useGetShopAdminEarningsQuery(
-    { shopId, period, page, limit: 20 },
+    { shopId, period, page, limit: 20, search: search || undefined },
     { skip: !shopId }
   );
   const payload = data?.data;
   const symbol = payload?.currencySymbol || fallbackSymbol || "£";
   const pagination = payload?.pagination;
 
-  const columns = [
-    {
-      key: "order",
-      header: "Order",
-      render: (row) => (
-        <div style={{ display: "grid", gap: 4, justifyItems: "start" }}>
-          <button
-            type="button"
-            onClick={() => navigate(`/orders/details/${row.id}`)}
-            style={{ border: 0, background: "transparent", padding: 0, textAlign: "left", cursor: "pointer" }}
-          >
-            <DirectoryIdentity name={`#${row.orderTrackId || row.id}`} meta={row.customer || "—"} />
-          </button>
-          <RampBadge step={row.revenueRampStep} />
-        </div>
-      ),
-    },
-    {
-      key: "date",
-      header: "Collection",
-      render: (row) => (row.collectionDate ? formatDate(row.collectionDate) : "—"),
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (row) => (
-        <DirectoryDotPill tone={row.isFullyRefunded ? "danger" : "success"}>
-          {row.status || "—"}
-        </DirectoryDotPill>
-      ),
-    },
-    { key: "pay", header: "Pay", render: (row) => row.paymentType || "—" },
-    {
-      key: "customerPaid",
-      header: "Customer paid",
-      render: (row) => <DirectoryMoney>{formatMoney(row.customerPaid, symbol)}</DirectoryMoney>,
-    },
-    {
-      key: "shopNet",
-      header: "Shop earned",
-      render: (row) => <DirectoryMoney>{formatMoney(row.shopNet, symbol)}</DirectoryMoney>,
-    },
-    { key: "admin", header: "Admin earned", render: (row) => <AdminSplit row={row} symbol={symbol} /> },
-  ];
+  const columns = orderColumns({ symbol, navigate });
 
   return (
     <div style={{ display: "grid", gap: 16 }}>
@@ -310,6 +393,15 @@ export function ShopAdminEarningsTab({ shopId, fallbackSymbol }) {
           <DirectoryMetrics items={summaryItems(payload?.totals, symbol)} />
           <MoneyNote />
           <DirectoryTableWrap
+            toolbar={
+              <OrderSearchToolbar
+                id="shop-admin-earnings-search"
+                text={text}
+                setText={setText}
+                search={search}
+                count={pagination?.total ?? payload?.orders?.length ?? 0}
+              />
+            }
             footer={
               pagination && pagination.totalPages > 1 ? (
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -340,7 +432,11 @@ export function ShopAdminEarningsTab({ shopId, fallbackSymbol }) {
               columns={columns}
               rows={payload?.orders || []}
               rowKey={(row) => row.id}
-              empty="No collected orders in this range."
+              empty={
+                search
+                  ? `No collected order matches “${search}”.`
+                  : "No collected orders in this range."
+              }
             />
           </DirectoryTableWrap>
         </>

@@ -901,20 +901,20 @@ export const api = createApi({
 
     /** Admin earnings per shop (Shop Management → Admin earnings). */
     getAdminEarningsByShop: builder.query({
-      query: ({ period, startDate, endDate } = {}) => ({
+      query: ({ period, startDate, endDate, search } = {}) => ({
         url: "admin/adminEarnings",
         method: "GET",
-        params: { period, startDate, endDate },
+        params: { period, startDate, endDate, search },
       }),
       providesTags: ["AgentSettlement"],
     }),
 
     /** Admin earnings per order for one shop (shop detail → Admin earnings tab). */
     getShopAdminEarnings: builder.query({
-      query: ({ shopId, period, startDate, endDate, page, limit } = {}) => ({
+      query: ({ shopId, period, startDate, endDate, page, limit, search } = {}) => ({
         url: `admin/singleShopData/${shopId}/adminEarnings`,
         method: "GET",
-        params: { period, startDate, endDate, page, limit },
+        params: { period, startDate, endDate, page, limit, search },
       }),
       providesTags: ["AgentSettlement"],
     }),
