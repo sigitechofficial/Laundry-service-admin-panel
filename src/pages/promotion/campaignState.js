@@ -79,3 +79,30 @@ export const moneyFromMinor = (minor, currencySymbol = "") =>
 
 /** Promotions that new orders can use now (live status), i.e. the ones a campaign change affects. */
 export const LIVE_PROMOTION_STATUSES = ["active", "scheduled"];
+
+/**
+ * Budget in plain numbers for the View popup, or null when the offer has no budget.
+ * paid: discount on paid orders; held: kept for booked orders not paid yet (it returns to
+ * the budget if they are cancelled); left: what new orders can still use.
+ * Percentages are of the budget, for a bar (paid + held ≤ 100).
+ */
+export function budgetBreakdown(c) {
+  if (!c || c.budgetMinor == null) return null;
+  const totalMinor = Math.max(0, Number(c.budgetMinor) || 0);
+  const paidMinor = Math.max(0, Number(c.usedBudgetMinor) || 0);
+  const heldMinor = Math.max(0, Number(c.heldBudgetMinor) || 0);
+  const leftMinor = budgetLeftMinor(c);
+  const pct = (m) => (totalMinor ? Math.min(100, Math.round((m / totalMinor) * 1000) / 10) : 0);
+  const paidPct = pct(paidMinor);
+  return {
+    totalMinor,
+    paidMinor,
+    heldMinor,
+    leftMinor,
+    paidPct,
+    heldPct: Math.min(100 - paidPct, pct(heldMinor)),
+    usedUp: leftMinor === 0,
+    shared: !isOwnBudget(c),
+    name: c.name,
+  };
+}

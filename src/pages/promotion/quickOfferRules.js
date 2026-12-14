@@ -5,6 +5,7 @@
 import dayjs from "dayjs";
 import { TIME_24, dateWithTime } from "./promotionTime.js";
 import { dealsToConfig, newDeal, validateDeals } from "./promotionDeals.js";
+import { codesProblem, parseCodes } from "./promotionCodes.js";
 import { promotionCurrency } from "./promotionForm.js";
 
 export const num = (v) => (v === "" || v == null ? null : Number(v));
@@ -36,6 +37,7 @@ export const INITIAL = () => ({
   needServiceIds: [],
   needItemIds: [],
   who: "everyone",
+  // One or more codes, separated by commas, spaces or new lines.
   code: "",
   startDate: dayjs().format("YYYY-MM-DD"),
   startTime: "",
@@ -67,7 +69,12 @@ export function validate(f, priceOf, { zonesCurrency = "", currencySymbol = "" }
     if (f.what === "percent" && v > 100) return "% off can't be more than 100";
     if (capApplies(f) && num(f.maxOff) != null && !(num(f.maxOff) > 0)) return "“Up to” must be more than 0, or left empty";
   }
-  if (f.who === "code" && !/^[A-Z0-9_-]{3,30}$/i.test(f.code.trim())) return "Enter a code: 3–30 letters or numbers";
+  if (f.who === "code") {
+    const parsed = parseCodes(f.code);
+    // A code typed twice is simply saved once; only codes that are not valid stop it.
+    if (parsed.invalid.length) return codesProblem({ ...parsed, repeated: [] });
+    if (!parsed.codes.length) return "Enter a code: 3–30 letters or numbers";
+  }
   if (f.startTime && !TIME_24.test(f.startTime)) return "Start time: use 24-hour time, e.g. 09:00";
   if (f.endTime && !TIME_24.test(f.endTime)) return "End time: use 24-hour time, e.g. 18:30";
   if (f.endDate && f.startDate && f.endDate < f.startDate) return "The end date is before the start date";
@@ -113,7 +120,7 @@ export function quickOfferToPreset(f) {
     minSubtotal: bulk ? "" : f.minOrder,
     activationType: f.who === "code" ? "coupon_required" : "automatic",
     visibility: f.who === "code" ? "private_code" : "public",
-    couponCodes: f.who === "code" && f.code.trim() ? [{ code: f.code.trim().toUpperCase(), codeType: "shared" }] : [],
+    couponCodes: f.who === "code" ? parseCodes(f.code).codes.map((code) => ({ code, codeType: "shared" })) : [],
     conditions: [
       ...(f.who === "first" ? [{ conditionType: "FIRST_ORDER", operator: "equals", value: true, logicGroup: "ALL" }] : []),
       // "Only if the order includes…": the chosen items, or else anything from the chosen services.

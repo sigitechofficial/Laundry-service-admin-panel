@@ -34,7 +34,7 @@ import LiveOfferEditModal from "./LiveOfferEditModal";
 import CurrencySelect from "./CurrencySelect";
 import { useCurrencyUnits } from "../../hooks/useCurrency";
 import { currencyPrefix, labelWithCurrency } from "../../utilities/formatters";
-import { cleanCode, codeError } from "./promotionCodes.js";
+import { cleanCodesText, codesProblem, parseCodes } from "./promotionCodes.js";
 import {
   DELIVERY_TYPES, FORCED_MODE, INITIAL_FORM, ITEM_SCOPE_TYPES, MODE_CHOICE_TYPES, STEPS, TARGET_TYPE_CHOICE,
   buildPayload, defaultTargetType, effectiveMode, formFromPromotion, isPosInt, needsValue, overrideAllowed,
@@ -50,7 +50,7 @@ import { WEEKDAYS } from "./promotionConditions";
 import { BENEFIT_HELP, BENEFIT_TYPES, STATUS_OPTIONS, STATUS_TONES } from "./promotionLabels";
 import {
   CLOSED_CAMPAIGN_STATUSES, LIVE_PROMOTION_STATUSES, campaignStatusLabel, campaignStopReason, stopReasonText,
-  isOwnBudget, budgetTakenMinor, moneyFromMinor,
+  isOwnBudget, budgetTakenMinor, moneyFromMinor, budgetBreakdown,
 } from "./campaignState";
 import {
   FIRST_ORDER_TYPES, basketScopeWarning, bundleSize, conditionHidden, firstOrderLimitNote,
@@ -323,37 +323,38 @@ function StepIndicator({ step, onSelect }) {
 
 function CouponCodesBuilder({ codes, onChange, onError }) {
   const [newCode, setNewCode] = useState("");
+  // One or many at once: separated by commas, spaces or new lines (a pasted list works).
   const add = () => {
-    const code = cleanCode(newCode);
-    if (!code) return;
-    const invalid = codeError(code);
-    if (invalid) {
-      onError(invalid);
-      return;
-    }
-    if (codes.some((c) => c.code.toUpperCase() === code)) {
-      onError(`Code ${code} is already added`);
-      return;
-    }
-    onChange([...codes, { code, codeType: "shared" }]);
-    setNewCode("");
+    const parsed = parseCodes(newCode, codes.map((c) => c.code));
+    if (!parsed.codes.length && !parsed.invalid.length && !parsed.repeated.length) return;
+    if (parsed.codes.length) onChange([...codes, ...parsed.codes.map((code) => ({ code, codeType: "shared" }))]);
+    // Anything not added stays in the box to fix.
+    setNewCode(parsed.invalid.join(", "));
+    const problem = codesProblem(parsed);
+    if (problem) onError(problem);
   };
+  const pending = parseCodes(newCode, codes.map((c) => c.code)).codes.length;
   const remove = (idx) => onChange(codes.filter((_, i) => i !== idx));
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-2">
-        <Input
+      <div className="flex gap-2 items-start">
+        <Textarea
           value={newCode}
-          // Spaces and symbols are ignored as you type; letters become capitals.
-          onChange={(e) => setNewCode(cleanCode(e.target.value))}
-          maxLength={30}
-          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
-          placeholder="Enter coupon code"
+          // Letters become capitals; symbols other than separators are ignored.
+          onChange={(e) => setNewCode(cleanCodesText(e.target.value))}
+          rows={2}
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); add(); } }}
+          placeholder="SAVE10, WELCOME5, FRIENDS20"
+          aria-label="Coupon codes to add"
           className="flex-1"
         />
-        <Button variant="secondary" onClick={add}>Add</Button>
+        <Button variant="secondary" onClick={add}>{pending > 1 ? `Add ${pending} codes` : "Add"}</Button>
       </div>
+      <p className="m-0 text-xs text-gray-500">
+        One or many: separate codes with commas, spaces or new lines, or paste a list. Every code gives the same offer.
+        {codes.length ? ` ${codes.length} code${codes.length === 1 ? "" : "s"} added.` : ""}
+      </p>
       {/* One row per code: optional "Max uses" for that code (all customers together). */}
       <div className="space-y-2">
         {codes.map((c, i) => (
@@ -405,6 +406,60 @@ function ViewStat({ label, value, hint }) {
   );
 }
 
+/** Budget: total, given away on paid orders, held for booked orders, left, with one bar. */
+function BudgetView({ budget, currencySymbol, booked }) {
+  const m = (minor) => moneyFromMinor(minor, currencySymbol);
+  if (!budget) {
+    return (
+      <ViewSection title="Budget">
+        <p className="m-0 text-sm text-gray-700">No budget limit. Add one in Edit → Limits to stop the offer after a set amount.</p>
+      </ViewSection>
+    );
+  }
+  const rows = [
+    { key: "paid", label: "Given away", hint: "discount on paid orders", value: budget.paidMinor, dot: "bg-blue-600" },
+    { key: "held", label: "Held", hint: booked ? `for ${booked} booked order${booked === 1 ? "" : "s"} not paid yet; back to the budget if cancelled` : "for booked orders not paid yet", value: budget.heldMinor, dot: "bg-amber-400" },
+    { key: "left", label: "Left", hint: "new orders can still use", value: budget.leftMinor, dot: "bg-gray-200 border border-gray-300" },
+  ];
+  return (
+    <ViewSection title={budget.shared ? `Budget · campaign “${budget.name}” (shared)` : "Budget"}>
+      <div className="rounded-xl border border-gray-200 p-4 space-y-3">
+        <div className="flex items-baseline justify-between gap-3 flex-wrap">
+          <p className="m-0 text-sm text-gray-600">
+            <span className="text-xl font-bold text-gray-900 tabular-nums">{m(budget.paidMinor + budget.heldMinor)}</span>
+            {" "}of {m(budget.totalMinor)} used
+          </p>
+          <p className={`m-0 text-sm font-semibold tabular-nums ${budget.usedUp ? "text-red-600" : "text-gray-900"}`}>
+            {budget.usedUp ? "Used up — the offer has stopped" : `${m(budget.leftMinor)} left`}
+          </p>
+        </div>
+        <div
+          className="h-2.5 w-full rounded-full bg-gray-100 overflow-hidden flex"
+          role="img"
+          aria-label={`${m(budget.paidMinor)} given away, ${m(budget.heldMinor)} held, ${m(budget.leftMinor)} left of ${m(budget.totalMinor)}`}
+        >
+          <div className="h-full bg-blue-600" style={{ width: `${budget.paidPct}%` }} />
+          <div className="h-full bg-amber-400" style={{ width: `${budget.heldPct}%` }} />
+        </div>
+        <dl className="m-0 grid gap-2">
+          {rows.map((r) => (
+            <div key={r.key} className="flex items-start justify-between gap-3">
+              <dt className="flex items-start gap-2 min-w-0">
+                <span className={`mt-1.5 inline-block h-2 w-2 rounded-full shrink-0 ${r.dot}`} />
+                <span className="text-sm text-gray-900">
+                  {r.label} <span className="text-gray-500">· {r.hint}</span>
+                </span>
+              </dt>
+              <dd className="m-0 text-sm font-semibold text-gray-900 tabular-nums">{m(r.value)}</dd>
+            </div>
+          ))}
+        </dl>
+        {budget.shared ? <p className="m-0 text-xs text-gray-500">Other promotions in this campaign use the same budget.</p> : null}
+      </div>
+    </ViewSection>
+  );
+}
+
 function ViewSection({ title, children }) {
   return (
     <section>
@@ -442,6 +497,8 @@ function PromotionViewBody({ promotion: p, campaign, catalogOptions, currencySym
     : null;
   const coupons = p.couponCodes || [];
   const used = Number(p.globalUsedCount || 0);
+  const booked = Number(p.bookedCount ?? p.globalReservedCount ?? 0);
+  const budget = budgetBreakdown(campaign);
   const limit = p.globalUsageLimit;
   const subtotalRule = [
     p.minSubtotal != null && p.minSubtotal !== "" ? `min ${money(p.minSubtotal, currencySymbol)}` : null,
@@ -468,13 +525,19 @@ function PromotionViewBody({ promotion: p, campaign, catalogOptions, currencySym
           <DirectoryDotPill tone={STATUS_TONES[p.status] || "neutral"}>{statusLabel(p.status)}</DirectoryDotPill>
         </div>
         <div className="grid grid-cols-3 gap-2 mt-4">
-          <ViewStat label="Used" value={limit ? `${used} / ${limit}` : used} hint={limit ? `${Math.max(0, limit - used)} left` : "No limit"} />
+          <ViewStat
+            label="Paid orders"
+            value={limit ? `${used} / ${limit}` : used}
+            hint={[booked ? `${booked} booked, not paid` : null, limit ? `${Math.max(0, limit - used - booked)} left` : "No limit"].filter(Boolean).join(" · ")}
+          />
           <ViewStat label="Per customer" value={p.perCustomerLimit ?? "∞"} hint="uses each" />
           <ViewStat label="Coupons" value={coupons.length} hint={coupons.length ? null : "None"} />
         </div>
       </div>
 
       {p.description ? <p className="m-0 text-sm text-gray-700">{p.description}</p> : null}
+
+      <BudgetView budget={budget} currencySymbol={currencySymbol} booked={booked} />
 
       <ViewSection title="Who & where">
         <DirectoryViewFields
@@ -905,7 +968,7 @@ export default function PromotionsPage() {
         const c = campaignOf(row);
         if (!c) return <span className="text-gray-400">No limit</span>;
         if (!isOwnBudget(c)) return <span title="Campaign budget, shared with other promotions">Campaign · {c.name}</span>;
-        const sym = symbolOf(c.currency);
+        const sym = symbolOf(c.currency || row.currency);
         return c.budgetMinor == null ? "No limit" : `${moneyFromMinor(budgetTakenMinor(c), sym)} of ${moneyFromMinor(c.budgetMinor, sym)}`;
       },
     },

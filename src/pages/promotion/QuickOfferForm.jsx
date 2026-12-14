@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
-import { Button, Field, Input, Modal } from "../../design-system";
+import { Button, Field, Input, Modal, Textarea } from "../../design-system";
 import useToaster from "../../components/ui/Toaster";
 import { useCreatePromotionMutation, usePublishPromotionMutation } from "../../store/services/api";
 import CatalogMultiSelect from "./CatalogMultiSelect";
@@ -9,7 +9,7 @@ import TimeInput24, { TIME_24 } from "./TimeInput24";
 import { INITIAL, capApplies, num, quickOfferToPreset, toPayload, validate } from "./quickOfferRules.js";
 import PromotionHelp, { WorkedExample } from "./PromotionHelp";
 import { catalogSampleOrder, sampleOrder } from "./promotionExamples.js";
-import { cleanCode } from "./promotionCodes.js";
+import { cleanCodesText, parseCodes } from "./promotionCodes.js";
 import CurrencySelect from "./CurrencySelect";
 import { promotionCurrency } from "./promotionForm.js";
 import { useActiveZonesCurrency, useCurrencyUnits } from "../../hooks/useCurrency";
@@ -38,6 +38,32 @@ const WHAT = (on, sym) => {
   // Bulk price: every N pieces of the chosen items for one price (10 T-shirts for £30).
   return on === "item" ? [...base, { value: "bulk", label: `Bulk price (e.g. 10 for ${currencyPrefix(sym)}30)` }] : base;
 };
+/** One or more codes: typed or pasted, separated by commas, spaces or new lines; shown as chips. */
+function CodesField({ value, onChange }) {
+  const parsed = parseCodes(value);
+  return (
+    <Field
+      label={parsed.codes.length > 1 ? `Codes (${parsed.codes.length})` : "Code"}
+      hint="Customers type one at checkout. For several codes, separate them with commas, spaces or new lines (paste a list). All give the same offer."
+    >
+      <Textarea
+        rows={2}
+        value={value}
+        onChange={(e) => onChange(cleanCodesText(e.target.value))}
+        placeholder="SAVE10, WELCOME5, FRIENDS20"
+        aria-label="Codes"
+      />
+      {parsed.codes.length || parsed.invalid.length || parsed.repeated.length ? (
+        <div className="qo-codes" aria-live="polite">
+          {parsed.codes.map((c) => <span key={c} className="qo-code">{c}</span>)}
+          {parsed.invalid.map((c) => <span key={`x-${c}`} className="qo-code is-bad" title="3–30 letters or numbers">{c} · not valid</span>)}
+          {parsed.repeated.map((c) => <span key={`r-${c}`} className="qo-code is-note">{c} · typed twice, saved once</span>)}
+        </div>
+      ) : null}
+    </Field>
+  );
+}
+
 const moneyOf = (n, sym) => `${currencyPrefix(sym)}${Number(n).toFixed(2).replace(/\.00$/, "")}`;
 const APPLIES = [
   { value: "once", label: "Once on the order" },
@@ -110,7 +136,8 @@ function summaryOf(f, { targetNames, nameOf, priceOf, serviceNameOf, currencySym
     ? f.needItemIds.map(nameOf).filter(Boolean).join(" or ")
     : f.needServiceIds.map(serviceNameOf).filter(Boolean).join(" or ");
   const needs = f.on === "order" && f.needs && needNames ? ` when it includes ${needNames}` : "";
-  const who = f.who === "code" ? ` for customers who enter ${f.code.trim().toUpperCase() || "a code"}`
+  const codeList = parseCodes(f.code).codes;
+  const who = f.who === "code" ? ` for customers who enter ${codeList.length > 1 ? `any of ${codeList.length} codes (${codeList.join(", ")})` : codeList[0] || "a code"}`
     : f.who === "first" ? " on a new customer's first order" : " for everyone";
   // e.g. ", 20 Nov 09:00 – 25 Nov 2026 18:00" (UK time)
   const at = (t) => (t && TIME_24.test(t) ? ` ${t}` : "");
@@ -419,11 +446,7 @@ export default function QuickOfferForm({ open, resume = false, onClose, onSaved,
         <Section n="2" title="Who gets it?">
           <Choice label="Who gets it" options={WHO} value={f.who} onChange={set("who")} />
           {f.who === "code" ? (
-            <div className="qo-row">
-              <Field label="Code" hint="Customers type this at checkout">
-                <Input value={f.code} onChange={(e) => setF((p) => ({ ...p, code: cleanCode(e.target.value) }))} placeholder="SAVE10" maxLength={30} />
-              </Field>
-            </div>
+            <CodesField value={f.code} onChange={(v) => setF((p) => ({ ...p, code: v }))} />
           ) : null}
         </Section>
 

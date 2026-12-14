@@ -150,3 +150,50 @@ describe("Sample order from the catalog", async () => {
     assert.equal(catalogSampleOrder({ on: "service" }).length, 4);
   });
 });
+
+describe("Several codes at once", async () => {
+  const { parseCodes, codesProblem, cleanCodesText } = await import("../src/pages/promotion/promotionCodes.js");
+  const { INITIAL: QI, toPayload: qPayload, validate: qValidate } = await import("../src/pages/promotion/quickOfferRules.js");
+  it("splits on commas, spaces, semicolons and new lines; capitals; keeps order", () => {
+    assert.deepEqual(parseCodes("save10, welcome5\nFRIENDS20;vip_1  x-mas").codes, ["SAVE10", "WELCOME5", "FRIENDS20", "VIP_1", "X-MAS"]);
+  });
+  it("reports codes that are too short and ones typed twice or already added", () => {
+    const r = parseCodes("AB, SAVE10, save10, OLD1", ["OLD1"]);
+    assert.deepEqual(r, { codes: ["SAVE10"], invalid: ["AB"], repeated: ["SAVE10", "OLD1"] });
+    assert.match(codesProblem(r), /Not a valid code: AB/);
+  });
+  it("typing keeps separators but drops other symbols", () => {
+    assert.equal(cleanCodesText("save10, we!come\n"), "SAVE10, WECOME\n");
+  });
+  it("Create promotion saves every code", () => {
+    const f = { ...QI(), name: "Codes", value: "10", who: "code", code: "SAVE10, WELCOME5\nSAVE10" };
+    assert.equal(qValidate(f, () => 0, { zonesCurrency: "GBP" }), null);
+    const p = qPayload(f, { zonesCurrency: "GBP" });
+    assert.deepEqual(p.couponCodes, [{ code: "SAVE10", codeType: "shared" }, { code: "WELCOME5", codeType: "shared" }]);
+    assert.equal(p.activationType, "coupon_required");
+  });
+  it("a code that is not valid stops saving", () => {
+    const f = { ...QI(), name: "Codes", value: "10", who: "code", code: "SAVE10, X" };
+    assert.match(qValidate(f, () => 0, { zonesCurrency: "GBP" }), /Not a valid code: X/);
+  });
+});
+
+describe("Budget in the View popup", async () => {
+  const { budgetBreakdown } = await import("../src/pages/promotion/campaignState.js");
+  it("live example: £20 budget, £6.20 held by a booked order", () => {
+    const b = budgetBreakdown({ budgetMinor: 2000, usedBudgetMinor: 0, heldBudgetMinor: 620, ownerPromotionId: 38, name: "x" });
+    assert.deepEqual(
+      { paid: b.paidMinor, held: b.heldMinor, left: b.leftMinor, paidPct: b.paidPct, heldPct: b.heldPct, usedUp: b.usedUp, shared: b.shared },
+      { paid: 0, held: 620, left: 1380, paidPct: 0, heldPct: 31, usedUp: false, shared: false },
+    );
+  });
+  it("used up, shared campaign; no budget → null", () => {
+    const b = budgetBreakdown({ budgetMinor: 1000, usedBudgetMinor: 800, heldBudgetMinor: 400, ownerPromotionId: null, name: "Xmas" });
+    assert.equal(b.leftMinor, 0);
+    assert.equal(b.usedUp, true);
+    assert.equal(b.shared, true);
+    assert.equal(b.paidPct + b.heldPct, 100);
+    assert.equal(budgetBreakdown({ budgetMinor: null }), null);
+    assert.equal(budgetBreakdown(null), null);
+  });
+});
