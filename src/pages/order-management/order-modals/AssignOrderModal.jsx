@@ -218,7 +218,10 @@ export default function AssignOrderModal({
     .filter(Boolean)
     .join(", ");
   const eligibleCount = shops.filter(
-    (sh) => !sh.isCurrentShop && sh.offersAllServices !== false
+    (sh) =>
+      !sh.isCurrentShop &&
+      sh.offersAllServices !== false &&
+      sh.ownerApproved !== false
   ).length;
 
   const isNearby = (shop) =>
@@ -308,7 +311,10 @@ export default function AssignOrderModal({
     // A shop that doesn't offer every service on the order can't take it
     // (the server refuses it too); older servers don't send the flag.
     const lacksServices = shop.offersAllServices === false;
-    const disabled = shop.isCurrentShop || lacksServices;
+    // New shop still in Onboarding requests (or rejected / blocked): the
+    // server lists it but refuses the order.
+    const notApproved = shop.ownerApproved === false;
+    const disabled = shop.isCurrentShop || lacksServices || notApproved;
     const stat = customerShopStat({
       completed: shop.customerOrdersAtShop,
       total: shop.customerTotalOrdersAtShop,
@@ -356,6 +362,13 @@ export default function AssignOrderModal({
               {shop.isCurrentShop ? " (current)" : ""}
             </div>
             <span style={{ display: "inline-flex", gap: 6 }}>
+              {notApproved ? (
+                <Badge tone="warning">
+                  {/pending|approval/i.test(shop.ownerBlockReason || "")
+                    ? "Awaiting approval"
+                    : "Not approved"}
+                </Badge>
+              ) : null}
               {shop.customerExcludedFromShop ? <Badge tone="danger">Customer excluded</Badge> : null}
               {slotBadge(shop.slotCapacity)}
               <Badge tone={shop.isOpenNow ? "success" : "neutral"}>
@@ -372,7 +385,7 @@ export default function AssignOrderModal({
           <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 2 }}>
             {shopHoursLabel(shop)}
           </div>
-          {lacksServices ? (
+          {notApproved || lacksServices ? (
             <div
               style={{
                 fontSize: 12.5,

@@ -176,12 +176,17 @@ export default function AssignCustomerShopModal({
                 total: shop.customerTotalOrdersAtShop,
                 isReturning: shop.isReturning,
               });
+              // Shop still in Onboarding requests (or rejected / blocked):
+              // listed, but the server refuses the link.
+              const notApproved = shop.ownerApproved === false;
+              const rowDisabled = shop.isAssignedShop || notApproved;
               return (
                 <button
                   key={shop.laundryShopId}
                   type="button"
-                  disabled={shop.isAssignedShop}
-                  onClick={() => setSelectedShopId(shop.laundryShopId)}
+                  disabled={rowDisabled}
+                  title={notApproved ? shop.cannotAssignReason || undefined : undefined}
+                  onClick={() => !rowDisabled && setSelectedShopId(shop.laundryShopId)}
                   style={{
                     display: "flex",
                     alignItems: "flex-start",
@@ -195,9 +200,13 @@ export default function AssignCustomerShopModal({
                     background: selected
                       ? "var(--brand-50, #f5f7ff)"
                       : "#fff",
-                    cursor: shop.isAssignedShop ? "default" : "pointer",
+                    cursor: notApproved
+                      ? "not-allowed"
+                      : shop.isAssignedShop
+                        ? "default"
+                        : "pointer",
                     textAlign: "left",
-                    opacity: shop.isAssignedShop ? 0.7 : 1,
+                    opacity: rowDisabled ? 0.7 : 1,
                   }}
                 >
                   <span style={{ minWidth: 0 }}>
@@ -214,6 +223,19 @@ export default function AssignCustomerShopModal({
                         `${shop.customerTotalOrdersAtShop || 0} orders`}
                       {dist ? ` · ${dist}` : ""}
                     </span>
+                    {notApproved && shop.cannotAssignReason ? (
+                      <span
+                        style={{
+                          display: "block",
+                          fontSize: 12,
+                          color: "var(--danger-700)",
+                          fontWeight: 600,
+                          marginTop: 4,
+                        }}
+                      >
+                        {shop.cannotAssignReason}
+                      </span>
+                    ) : null}
                     <span
                       style={{
                         display: "flex",
@@ -230,6 +252,13 @@ export default function AssignCustomerShopModal({
                       ) : null}
                       {shop.isExcluded ? (
                         <Badge tone="danger">Excluded</Badge>
+                      ) : null}
+                      {notApproved ? (
+                        <Badge tone="warning">
+                          {/pending|approval/i.test(shop.ownerBlockReason || "")
+                            ? "Awaiting approval"
+                            : "Not approved"}
+                        </Badge>
                       ) : null}
                       {shop.sameZone ? (
                         <Badge tone="neutral">Same zone</Badge>
