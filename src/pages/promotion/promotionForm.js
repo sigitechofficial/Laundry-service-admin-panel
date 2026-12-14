@@ -31,9 +31,36 @@ export function effectiveMode(p) {
 }
 
 export const needsValue = (bt) => bt !== "free_delivery";
+
+const configOf = (p) => {
+  const c = p?.benefitConfig;
+  if (c == null) return {};
+  if (typeof c !== "string") return c;
+  try { return JSON.parse(c) || {}; } catch { return {}; }
+};
+/**
+ * Item / category / service £ offers: "once" (that amount in total, shared by the pieces) or
+ * "each" (off every piece). A form carries it as a field; a saved offer in benefitConfig.
+ * Offers saved before this choice existed are "each".
+ */
+export const amountAppliesOf = (p) => p?.amountApplies || configOf(p).amountApplies || "each";
+export const isAmountOnce = (p) =>
+  ITEM_SCOPE_TYPES.includes(p.benefitType) && p.benefitType !== "bundle"
+  && effectiveMode(p) === "amount" && amountAppliesOf(p) === "once";
+/** Item / category / service offers (not for chosen add-ons) can include their garments' add-ons. */
+export const asksAddOns = (p) =>
+  ["item_discount", "category_discount", "service_discount"].includes(p.benefitType) && p.targetType !== "addon";
+/** Add-ons on the garments discounted too? ("All items" offers always included them.) */
+export const addOnsOf = (p) => {
+  const v = p?.addOns || configOf(p).addOns;
+  if (v) return v;
+  return p?.benefitType === "item_discount" && p?.targetType === "all" ? "include" : "exclude";
+};
 // Item-scope "£ off each" also takes a cap: it limits the total, e.g. £30 off each item but £30 at most.
+// "£ once" needs none: the amount is the most it takes off.
 export const showsCap = (p) =>
-  effectiveMode(p) === "percent" || p.benefitType === "cashback" || ITEM_SCOPE_TYPES.includes(p.benefitType);
+  !isAmountOnce(p)
+  && (effectiveMode(p) === "percent" || p.benefitType === "cashback" || ITEM_SCOPE_TYPES.includes(p.benefitType));
 export const defaultTargetType = (bt) => {
   if (TARGET_TYPE_CHOICE.includes(bt)) return "subCategory";
   if (bt === "category_discount") return "category";
@@ -67,6 +94,10 @@ export const INITIAL_FORM = () => ({
   discountMode: "percent",
   discountValue: "",
   maxDiscountCap: "",
+  // Item / category / service £: "once" in total (new offers) or "each" piece.
+  amountApplies: "once",
+  // Item / category / service: add-ons on those garments "include" | "exclude".
+  addOns: "exclude",
   firstOrders: "3",
   bundleQuantity: "10",
   // Bulk price deals (benefitType "bundle"), edited with BulkDealsEditor.
@@ -123,6 +154,8 @@ export function formFromPromotion(p) {
     discountMode: p.discountMode || "percent",
     discountValue: numStr(p.discountValue),
     maxDiscountCap: numStr(p.maxDiscountCap),
+    amountApplies: config.amountApplies || "each",
+    addOns: addOnsOf(p),
     firstOrders: config.firstOrders != null ? String(config.firstOrders) : "3",
     bundleQuantity: config.bundleQuantity != null ? String(config.bundleQuantity) : "10",
     // Settings this form has no fields for (bulk deals, only-in-service) are kept as they are.
@@ -237,6 +270,12 @@ export function buildPayload(form, { zonesCurrency = "" } = {}) {
     maxDiscountCap: cap ? numOrNull(form.maxDiscountCap) : null,
     benefitConfig: bt === "first_x_orders_discount" ? { firstOrders: Number(form.firstOrders) }
       : bulk ? { ...(form.keptConfig || {}), bundleQuantity: numOrNull(firstDeal.qty), deals: dealsToConfig(form.deals) }
+      // Item / category / service: kept settings (only-in-services) plus add-ons and once / each.
+      : itemScope ? {
+        ...(form.keptConfig || {}),
+        ...(asksAddOns(form) ? { addOns: form.addOns === "include" ? "include" : "exclude" } : {}),
+        ...(mode === "amount" ? { amountApplies: form.amountApplies === "each" ? "each" : "once" } : {}),
+      }
       : null,
     targetType,
     targetIds: bulk ? [...new Set(form.deals.flatMap((d) => d.itemIds.map(Number)))]

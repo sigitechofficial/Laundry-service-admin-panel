@@ -66,3 +66,42 @@
 .qo-tp__clear { color: var(--muted); }
 .qo-tp__done { color: var(--accent-ink); font-weight: 600; }
 .qo-tp__clear:hover, .qo-tp__done:hover { background: var(--canvas); }
+
+/* Create promotion: tabs (Create / How it works) */
+.jd-ds .qo-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.jd-ds .qo-tab {
+  border: 0; background: none; padding: 8px 12px; font: inherit; font-size: 14px; font-weight: 600;
+  color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.jd-ds .qo-tab.is-on { color: var(--accent-ink); border-bottom-color: var(--accent); }
+.jd-ds .qo-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+/* A small "i" hint under a choice */
+.jd-ds .qo-hint { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+.jd-ds .qo-hint b { color: var(--ink-2); font-weight: 600; }
+.jd-ds .qo-field-label { font-size: 13px; font-weight: 600; color: var(--ink); margin: 0 0 6px; }
+
+/* Worked example: a sample order through the offer */
+.jd-ds .qo-ex { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--canvas); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.jd-ds .qo-ex__t { font-size: 13px; font-weight: 700; color: var(--ink); text-transform: uppercase; letter-spacing: .04em; }
+.jd-ds .qo-ex__scroll { overflow-x: auto; }
+.jd-ds .qo-ex__table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.jd-ds .qo-ex__table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.jd-ds .qo-ex__table td { padding: 5px 6px; color: var(--ink); border-bottom: 1px solid var(--line); vertical-align: top; }
+.jd-ds .qo-ex__table .num { text-align: right; white-space: nowrap; }
+.jd-ds .qo-ex__table tr.is-out td { color: var(--muted); }
+.jd-ds .qo-ex__table tfoot td { font-weight: 600; border-bottom: 0; }
+.jd-ds .qo-ex__table tfoot tr.is-pay td { color: var(--accent-ink); font-size: 14px; }
+.jd-ds .qo-ex__each { color: var(--muted); font-size: 12px; }
+.jd-ds .qo-ex__sub { color: var(--muted); }
+.jd-ds .qo-ex__tag { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; white-space: nowrap; }
+.jd-ds .qo-ex__s { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+
+/* How it works */
+.jd-ds .qo-help { display: flex; flex-direction: column; gap: 14px; }
+.jd-ds .qo-help__case { border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.jd-ds .qo-help__t { margin: 0; font-size: 14.5px; font-weight: 700; color: var(--ink); }
+.jd-ds .qo-help__set { font-size: 13px; color: var(--accent-ink); background: var(--accent-tint); border-radius: 6px; padding: 4px 8px; align-self: flex-start; }
+.jd-ds .qo-help__rules { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.jd-ds .qo-help__rules dt { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+.jd-ds .qo-help__rules dd { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.5; }

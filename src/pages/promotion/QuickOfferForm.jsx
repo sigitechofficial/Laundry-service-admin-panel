@@ -6,7 +6,9 @@ import { useCreatePromotionMutation, usePublishPromotionMutation } from "../../s
 import CatalogMultiSelect from "./CatalogMultiSelect";
 import BulkDealsEditor, { dealsSummary, useServiceItemCatalog } from "./BulkDealsEditor";
 import TimeInput24, { TIME_24 } from "./TimeInput24";
-import { INITIAL, num, quickOfferToPreset, toPayload, validate } from "./quickOfferRules.js";
+import { INITIAL, capApplies, num, quickOfferToPreset, toPayload, validate } from "./quickOfferRules.js";
+import PromotionHelp, { WorkedExample } from "./PromotionHelp";
+import { catalogSampleOrder, sampleOrder } from "./promotionExamples.js";
 import { cleanCode } from "./promotionCodes.js";
 import CurrencySelect from "./CurrencySelect";
 import { promotionCurrency } from "./promotionForm.js";
@@ -32,10 +34,23 @@ const ON = [
 const amountOff = (sym) => (sym ? `${sym} off` : "Amount off");
 const WHAT = (on, sym) => {
   if (on === "order") return [{ value: "percent", label: "% off" }, { value: "amount", label: `${amountOff(sym)} the order` }];
-  const each = [{ value: "percent", label: "% off" }, { value: "amount", label: `${amountOff(sym)} each item` }];
+  const base = [{ value: "percent", label: "% off" }, { value: "amount", label: amountOff(sym) }];
   // Bulk price: every N pieces of the chosen items for one price (10 T-shirts for £30).
-  return on === "item" ? [...each, { value: "bulk", label: `Bulk price (e.g. 10 for ${currencyPrefix(sym)}30)` }] : each;
+  return on === "item" ? [...base, { value: "bulk", label: `Bulk price (e.g. 10 for ${currencyPrefix(sym)}30)` }] : base;
 };
+const moneyOf = (n, sym) => `${currencyPrefix(sym)}${Number(n).toFixed(2).replace(/\.00$/, "")}`;
+const APPLIES = [
+  { value: "once", label: "Once on the order" },
+  { value: "each", label: "On every piece" },
+];
+const ADDONS = [
+  { value: "exclude", label: "Not included" },
+  { value: "include", label: "Included" },
+];
+const TABS = [
+  { value: "create", label: "Create" },
+  { value: "help", label: "How it works · examples" },
+];
 const WHO = [
   { value: "everyone", label: "Everyone" },
   { value: "code", label: "Customers with a code" },
@@ -81,11 +96,16 @@ function summaryOf(f, { targetNames, nameOf, priceOf, serviceNameOf, currencySym
   // e.g. "Shirt, Trousers" / "Dry Clean items"
   const target = f.on === "item" ? (names || "the chosen items")
     : f.on === "service" ? (names ? `${names} items` : "items in the chosen services") : "";
+  const addOns = f.on !== "order" ? (f.addOns === "include" ? " and the add-ons on them" : "") : "";
   const off = f.on === "order"
     ? (f.what === "percent" ? `${num(f.value)}% off the whole order` : `${money(f.value)} off the whole order`)
-    : (f.what === "percent" ? `${num(f.value)}% off ${target}` : `${money(f.value)} off each piece of ${target}`);
-  const cap = f.what === "percent" && num(f.maxOff) ? ` (up to ${money(f.maxOff)})` : "";
-  const min = num(f.minOrder) ? ` when the laundry total is over ${money(f.minOrder)}` : "";
+    : f.what === "percent" ? `${num(f.value)}% off ${target}${addOns}`
+      : f.amountApplies === "each" ? `${money(f.value)} off every piece of ${target}${addOns}`
+        : `${money(f.value)} off in total on ${target}${addOns} (shared by the pieces, never more than they cost)`;
+  const cap = capApplies(f) && num(f.maxOff) ? ` (up to ${money(f.maxOff)} per order)` : "";
+  const min = num(f.minOrder)
+    ? f.on === "order" ? ` when the laundry total is over ${money(f.minOrder)}` : ` when these items come to over ${money(f.minOrder)}`
+    : "";
   const needNames = f.needItemIds.length
     ? f.needItemIds.map(nameOf).filter(Boolean).join(" or ")
     : f.needServiceIds.map(serviceNameOf).filter(Boolean).join(" or ");
@@ -111,6 +131,7 @@ export default function QuickOfferForm({ open, resume = false, onClose, onSaved,
   const [f, setF] = useState(INITIAL);
   const [error, setError] = useState(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [tab, setTab] = useState("create");
   const openedRef = useRef("");
   const [createPromotion, { isLoading: creating }] = useCreatePromotionMutation();
   const [publishPromotion, { isLoading: publishing }] = usePublishPromotionMutation();
@@ -124,6 +145,7 @@ export default function QuickOfferForm({ open, resume = false, onClose, onSaved,
       setF(start);
       setError(null);
       setConfirmDiscard(false);
+      setTab("create");
     }
   }, [open]);
 
@@ -136,6 +158,23 @@ export default function QuickOfferForm({ open, resume = false, onClose, onSaved,
     const opts = catalog[f.on] || [];
     return f.targetIds.map((id) => opts.find((o) => o.value === String(id))?.label).filter(Boolean);
   }, [catalog, f.on, f.targetIds]);
+  /** A sample order with the admin's own items (names and prices) for the worked example. */
+  const example = useMemo(() => {
+    if (f.what === "bulk" || !(num(f.value) > 0)) return null;
+    if (f.on === "order") {
+      return {
+        lines: sampleOrder({ on: "order" }),
+        offer: { on: "order", mode: f.what, value: num(f.value), cap: capApplies(f) ? num(f.maxOff) : null, min: num(f.minOrder) },
+      };
+    }
+    return {
+      lines: catalogSampleOrder({ on: f.on, items: catalog.item, itemIds: f.targetIds, serviceIds: f.on === "service" ? f.targetIds : f.itemServiceIds }),
+      offer: {
+        on: f.on, mode: f.what, value: num(f.value), cap: capApplies(f) ? num(f.maxOff) : null,
+        min: num(f.minOrder), amountApplies: f.amountApplies, addOns: f.addOns,
+      },
+    };
+  }, [f, catalog]);
   // The offer is for all zones: its currency is the one every active zone shares, unless
   // the admin chooses one (asked only when the zones share none).
   const { code: zonesCurrency } = useActiveZonesCurrency();
@@ -160,7 +199,7 @@ export default function QuickOfferForm({ open, resume = false, onClose, onSaved,
   // Bulk price is for chosen items only: switching away from items drops it.
   const setOn = (on) => setF((prev) => {
     const what = prev.what === "bulk" && on !== "item" ? "percent" : prev.what;
-    return { ...prev, on, targetIds: [], what, perCustomer: perCustomerFor(what, prev) };
+    return { ...prev, on, targetIds: [], itemServiceIds: [], what, perCustomer: perCustomerFor(what, prev) };
   });
 
   const save = async (goLive) => {
@@ -204,6 +243,24 @@ export default function QuickOfferForm({ open, resume = false, onClose, onSaved,
     />
     <Modal open={open && !confirmDiscard} onClose={requestClose} title="Create promotion" size="lg" hideFooter closeOnBackdrop={false}>
       <div className="qo">
+        <div className="qo-tabs" role="tablist" aria-label="Create promotion">
+          {TABS.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.value}
+              className={`qo-tab${tab === t.value ? " is-on" : ""}`}
+              onClick={() => setTab(t.value)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        {tab === "help" ? (
+          <PromotionHelp currencySymbol={sym || ""} />
+        ) : (
+        <>
         <Field label="Promotion name" hint="Customers see this on their order, e.g. “10% off this week”">
           <Input value={f.name} onChange={set("name")} placeholder="10% off this week" maxLength={200} />
         </Field>
@@ -212,18 +269,48 @@ export default function QuickOfferForm({ open, resume = false, onClose, onSaved,
           <Field label="On what?">
             <Choice label="On what" options={ON} value={f.on} onChange={setOn} />
           </Field>
-          {f.on !== "order" && f.what !== "bulk" ? (
-            <Field
-              label={f.on === "item" ? "Items" : "Services"}
-              hint={f.on === "item" ? "The discount applies to every piece of these items" : "The discount applies to every item in these services. Add-ons are not included"}
-            >
+          {f.on === "service" && f.what !== "bulk" ? (
+            <Field label="Services" hint="Every item cleaned in these services gets the discount">
               <CatalogMultiSelect
-                options={catalog[f.on]}
+                options={catalog.service}
                 selectedIds={f.targetIds}
                 onChange={(ids) => setF((prev) => ({ ...prev, targetIds: ids }))}
-                placeholder={f.on === "item" ? "Search items, e.g. Shirt…" : "Choose services…"}
+                placeholder="Choose services…"
               />
             </Field>
+          ) : null}
+          {f.on === "item" && f.what !== "bulk" ? (
+            <div className="qo-deal__row qo-deal__row--what">
+              <Field label="Service" hint="Items are listed for the services chosen here">
+                <CatalogMultiSelect
+                  options={catalog.service}
+                  selectedIds={f.itemServiceIds}
+                  onChange={(ids) => setF((prev) => {
+                    // Items not cleaned in the chosen services are dropped.
+                    const keep = new Set(ids.map(String));
+                    return {
+                      ...prev,
+                      itemServiceIds: ids,
+                      targetIds: prev.targetIds.filter((id) => keep.has(catalog.item.find((o) => o.value === String(id))?.serviceId)),
+                    };
+                  })}
+                  placeholder="Choose services…"
+                />
+              </Field>
+              <Field label="Items" hint={f.itemServiceIds.length ? "Only items of the chosen services are listed" : "Choose a service first"}>
+                {f.itemServiceIds.length ? (
+                  <CatalogMultiSelect
+                    options={itemsInServices(f.itemServiceIds)}
+                    selectedIds={f.targetIds}
+                    onChange={(ids) => setF((prev) => ({ ...prev, targetIds: ids }))}
+                    placeholder="Search items, e.g. Shirt…"
+                    emptyText="No items in these services yet. Add them in Service Management."
+                  />
+                ) : (
+                  <Input disabled placeholder="Choose a service first" aria-label="Items" />
+                )}
+              </Field>
+            </div>
           ) : null}
           <Choice label="Discount type" options={WHAT(f.on, sym)} value={f.what} onChange={setWhat} />
           {askCurrency ? (
@@ -241,19 +328,47 @@ export default function QuickOfferForm({ open, resume = false, onClose, onSaved,
           {f.what === "bulk" ? (
             <BulkDealsEditor deals={f.deals} onChange={(deals) => setF((p) => ({ ...p, deals }))} api={dealsApi} currencySymbol={sym} />
           ) : (
+          <>
+          {f.on !== "order" && f.what === "amount" ? (
+            <div>
+              <p className="qo-field-label">How is the amount taken off?</p>
+              <Choice label="How the amount applies" options={APPLIES} value={f.amountApplies} onChange={(v) => setF((p) => ({ ...p, amountApplies: v }))} />
+              <p className="qo-hint" style={{ marginTop: 6 }}>
+                {f.amountApplies === "each"
+                  ? <>Taken off <b>every piece</b>: {moneyOf(num(f.value) || 5, sym)} × 3 shirts = {moneyOf((num(f.value) || 5) * 3, sym)} off. A piece never goes below zero. Use “Up to” to limit the total.</>
+                  : <>Taken off <b>once</b>, shared by all the pieces: {moneyOf(num(f.value) || 20, sym)} off however many pieces there are, never more than they cost.</>}
+              </p>
+            </div>
+          ) : null}
+          {f.on !== "order" ? (
+            <div>
+              <p className="qo-field-label">Add-ons on these items</p>
+              <Choice label="Add-ons on these items" options={ADDONS} value={f.addOns} onChange={(v) => setF((p) => ({ ...p, addOns: v }))} />
+              <p className="qo-hint" style={{ marginTop: 6 }}>
+                {f.addOns === "include"
+                  ? "Add-ons (e.g. stain removal) on a garment in this offer get the discount too."
+                  : "Only the garments get the discount; their add-ons (e.g. stain removal) are full price."}
+              </p>
+            </div>
+          ) : null}
           <div className="qo-row">
-            <Field label={f.what === "percent" ? "% off" : f.on === "order" ? amountOff(sym) : `${amountOff(sym)} each item`}>
+            <Field label={f.what === "percent" ? "% off" : f.on === "order" ? amountOff(sym) : f.amountApplies === "each" ? `${amountOff(sym)} each piece` : `${amountOff(sym)} in total`}>
               <Input type="number" min="0" step={f.what === "percent" ? "1" : "0.5"} value={f.value} onChange={set("value")} placeholder={f.what === "percent" ? "10" : "5"} />
             </Field>
-            {f.what === "percent" ? (
+            {capApplies(f) ? (
               <Field label={labelWithCurrency("Up to", sym)} hint="Optional. Most it can take off one order">
                 <Input type="number" min="0" step="0.5" value={f.maxOff} onChange={set("maxOff")} placeholder="No limit" />
               </Field>
             ) : null}
-            <Field label={labelWithCurrency("Laundry total over", sym)} hint="Optional. Service fee not included">
+            <Field
+              label={labelWithCurrency(f.on === "order" ? "Laundry total over" : "These items come to over", sym)}
+              hint={f.on === "order" ? "Optional. Service fee not included" : "Optional. Counts only the items in this offer, not the whole order"}
+            >
               <Input type="number" min="0" step="0.5" value={f.minOrder} onChange={set("minOrder")} placeholder="Any order" />
             </Field>
           </div>
+          {example ? <WorkedExample offer={example.offer} lines={example.lines} currencySymbol={sym} title="Worked example (sample order)" /> : null}
+          </>
           )}
           {f.on === "order" ? (
             <div className="qo-needs">
@@ -345,6 +460,8 @@ export default function QuickOfferForm({ open, resume = false, onClose, onSaved,
         </Section>
 
         <div className="qo-summary" aria-live="polite">{summary}</div>
+        </>
+        )}
         {error ? <p className="qo-error" role="alert">{error}</p> : null}
 
         <div className="qo-foot">

@@ -39,7 +39,10 @@ import {
   DELIVERY_TYPES, FORCED_MODE, INITIAL_FORM, ITEM_SCOPE_TYPES, MODE_CHOICE_TYPES, STEPS, TARGET_TYPE_CHOICE,
   buildPayload, defaultTargetType, effectiveMode, formFromPromotion, isPosInt, needsValue, overrideAllowed,
   parseJson, promotionCurrency, promotionDay, promotionZonesCurrency, showsCap, validateStep,
+  addOnsOf, amountAppliesOf, asksAddOns, isAmountOnce,
 } from "./promotionForm.js";
+import PromotionHelp, { WorkedExample } from "./PromotionHelp";
+import { catalogSampleOrder } from "./promotionExamples.js";
 import BulkDealsEditor, {
   dealsSummary, useServiceItemCatalog,
 } from "./BulkDealsEditor";
@@ -151,8 +154,15 @@ function valueLabel(p, sym) {
     return `${bundleSize(p) || "N"} for ${money(n, sym)}${cap}`;
   }
   if (effectiveMode(p) === "percent") return `${n}%${cap}`;
-  if (ITEM_SCOPE_TYPES.includes(p.benefitType)) return `${money(n, sym)} off each${cap}`;
+  if (isAmountOnce(p)) return `${money(n, sym)} off in total`;
+  if (ITEM_SCOPE_TYPES.includes(p.benefitType)) return `${money(n, sym)} off each piece${cap}`;
   return `${money(n, sym)}${cap}`;
+}
+
+/** "Add-ons included" / "Add-ons not included" for item, category and service offers; else null. */
+function addOnsLabel(p) {
+  if (!asksAddOns(p)) return null;
+  return addOnsOf(p) === "include" ? "Add-ons on these items included" : "Add-ons not included";
 }
 
 function valueFieldLabel(form, sym) {
@@ -163,7 +173,7 @@ function valueFieldLabel(form, sym) {
   if (bt === "bundle") return amount("Price for these pieces");
   if (bt === "cashback") return mode === "percent" ? "Cashback (%) *" : amount("Cashback");
   if (mode === "percent") return "Discount (%) *";
-  if (ITEM_SCOPE_TYPES.includes(bt)) return amount("Amount off each item");
+  if (ITEM_SCOPE_TYPES.includes(bt)) return amount(isAmountOnce(form) ? "Amount off in total" : "Amount off each piece");
   if (bt === "delivery_discount") return amount("Amount off delivery");
   if (bt === "basket_discount") return amount("Amount off basket");
   return amount("Discount");
@@ -212,11 +222,16 @@ function promotionSummary(form, zoneName, catalogOptions = {}, dealsApi = null, 
   else if (bt === "bundle") {
     what = (dealsApi && dealsSummary(form.deals, { ...dealsApi, currencySymbol: sym })) || `${value} bulk price`;
     if (Number(form.maxDiscountCap) > 0) what += ` At most ${money(form.maxDiscountCap, sym)} off one order.`;
+  } else if (isAmountOnce(form)) {
+    what = `${money(form.discountValue, sym)} off in total on ${targets}, shared by the pieces (never more than they cost)`;
   } else if (ITEM_SCOPE_TYPES.includes(bt) && effectiveMode(form) === "amount") {
     const amount = money(form.discountValue, sym);
     const total = Number(form.maxDiscountCap) > 0 ? `, at most ${money(form.maxDiscountCap, sym)} in total` : ", with no limit on the total";
-    what = `${amount} off every single item in ${targets} (an item never goes below zero)${total}`;
+    what = `${amount} off every single piece in ${targets} (a piece never goes below zero)${total}`;
   } else if (ITEM_SCOPE_TYPES.includes(bt)) what = `${value} on ${targets}`;
+  if (valueSet && asksAddOns(form) && form.targetType !== "all") {
+    what += addOnsOf(form) === "include" ? " · add-ons on them included" : " · add-ons not included";
+  }
   else what = `${value} off the order`;
 
   const codes = form.couponCodes.map((c) => c.code);
@@ -475,6 +490,7 @@ function PromotionViewBody({ promotion: p, campaign, catalogOptions, currencySym
             { label: "Zones", value: p.zoneScopeMode === "all" ? "All zones" : `${labelOf(ZONE_SCOPES, p.zoneScopeMode)} · ${zones.length} zone${zones.length === 1 ? "" : "s"}` },
             { label: "Currency", value: p.currency || "—" },
             ITEM_SCOPE_TYPES.includes(p.benefitType) ? { label: "Applies to", value: appliesToLabel(p, catalogOptions) } : null,
+            addOnsLabel(p) ? { label: "Add-ons", value: addOnsLabel(p) } : null,
           ]}
         />
       </ViewSection>
@@ -575,7 +591,9 @@ export default function PromotionsPage() {
   const { data: addonsResp } = useGetAllAddOnServicesQuery(undefined, { skip: skipCatalog });
 
   // Bulk deals pick services, then their items (with prices for "normally £X").
-  const dealsApi = useServiceItemCatalog(showForm && form.benefitType === "bundle");
+  // Item offers pick services first too (only those services' items are listed).
+  const dealsApi = useServiceItemCatalog(showForm && ["bundle", "item_discount", "service_discount"].includes(form.benefitType));
+  const [showHelp, setShowHelp] = useState(false);
 
   const [fetchPromotion] = useLazyGetPromotionByIdQuery();
   const [createPromotion, { isLoading: creating }] = useCreatePromotionMutation();
@@ -950,6 +968,32 @@ export default function PromotionsPage() {
   const mode = effectiveMode(form);
   const itemScope = ITEM_SCOPE_TYPES.includes(form.benefitType);
   const capVisible = showsCap(form);
+  // A sample order through the offer as set (whole order, services, categories or chosen items).
+  const exampleOn = form.benefitType === "basket_discount" ? "order"
+    : ["service_discount", "category_discount"].includes(form.benefitType) ? "service"
+    : form.benefitType === "item_discount" && form.targetType === "subCategory" ? "item"
+    : form.benefitType === "item_discount" && ["service", "category"].includes(form.targetType) ? "service"
+    : null;
+  const wizardExample = exampleOn && Number(form.discountValue) > 0 && (mode === "percent" || mode === "amount")
+    ? {
+      // The admin's own items and prices where the catalog has them, else sample ones.
+      lines: catalogSampleOrder({
+        on: exampleOn,
+        items: form.benefitType === "category_discount" ? [] : dealsApi.catalog.item,
+        itemIds: exampleOn === "item" ? form.targetIds : [],
+        serviceIds: exampleOn === "item" ? (form.keptConfig?.onlyServiceIds || []) : exampleOn === "service" && form.targetType === "service" ? form.targetIds : [],
+      }),
+      offer: {
+        on: exampleOn,
+        mode,
+        value: Number(form.discountValue),
+        cap: capVisible && Number(form.maxDiscountCap) > 0 ? Number(form.maxDiscountCap) : null,
+        min: Number(form.minSubtotal) > 0 ? Number(form.minSubtotal) : null,
+        amountApplies: amountAppliesOf(form),
+        addOns: addOnsOf(form),
+      },
+    }
+    : null;
   // Item, category and service discounts measure spend / quantity on their own items only.
   const offerItemsOnly = ITEM_SCOPE_TYPES.includes(form.benefitType);
   const perCustomerLock = lockedPerCustomerLimit(form);
@@ -982,13 +1026,47 @@ export default function PromotionsPage() {
             />
           </Field>
         )}
+        {kind === "subCategory" && form.benefitType === "item_discount" && (
+          <Field label="Service" hint="Optional. Lists only that service's items, and the discount counts them only when cleaned in it. Empty = any service">
+            <CatalogMultiSelect
+              options={dealsApi.catalog.service}
+              selectedIds={(form.keptConfig?.onlyServiceIds || []).map(String)}
+              onChange={(ids) => setForm((prev) => {
+                const keep = new Set(ids.map(String));
+                const { onlyServiceIds: _old, ...rest } = prev.keptConfig || {};
+                return {
+                  ...prev,
+                  keptConfig: ids.length ? { ...rest, onlyServiceIds: ids.map(Number) } : rest,
+                  targetIds: ids.length ? prev.targetIds.filter((id) => keep.has(dealsApi.serviceOf(id))) : prev.targetIds,
+                };
+              })}
+              placeholder="Any service"
+            />
+          </Field>
+        )}
         {kind !== "all" && catalogOptions[kind] && (
           <Field label={`Select ${labels[kind]} *`}>
             <CatalogMultiSelect
-              options={catalogOptions[kind]}
+              options={kind === "subCategory" && form.benefitType === "item_discount" && form.keptConfig?.onlyServiceIds?.length
+                ? dealsApi.itemsInServices(form.keptConfig.onlyServiceIds)
+                : catalogOptions[kind]}
               selectedIds={form.targetIds}
               onChange={(ids) => setField("targetIds", ids)}
               placeholder={`Select one or more ${labels[kind]}…`}
+            />
+          </Field>
+        )}
+        {asksAddOns(form) && (
+          <Field
+            label="Add-ons on these items"
+            hint={form.addOns === "include"
+              ? "Add-ons (e.g. stain removal) on a garment in this offer get the discount too"
+              : "Only the garments get the discount; their add-ons are full price"}
+          >
+            <Select
+              options={[{ value: "exclude", label: "Not included" }, { value: "include", label: "Included" }]}
+              value={form.addOns}
+              onChange={(v) => setField("addOns", v || "exclude")}
             />
           </Field>
         )}
@@ -1030,6 +1108,23 @@ export default function PromotionsPage() {
                     <Select options={discountModes(formSymbol)} value={form.discountMode} onChange={(v) => setField("discountMode", v)} />
                   </Field>
                 )}
+                {itemScope && form.benefitType !== "bundle" && mode === "amount" && (
+                  <Field
+                    label="How is the amount taken off? *"
+                    hint={amountAppliesOf(form) === "each"
+                      ? `Off every piece: ${example(Number(form.discountValue) || 5)} × 3 shirts = ${example((Number(form.discountValue) || 5) * 3)} off. Use Max Discount Cap to limit the total.`
+                      : `Once, shared by all the matching pieces: ${example(Number(form.discountValue) || 20)} off in total, never more than they cost.`}
+                  >
+                    <Select
+                      options={[{ value: "once", label: "Once on the order (shared)" }, { value: "each", label: "On every piece" }]}
+                      value={amountAppliesOf(form)}
+                      onChange={(v) => setField("amountApplies", v || "once")}
+                    />
+                  </Field>
+                )}
+              </div>
+              <div className="flex justify-end">
+                <Button variant="ghost" size="sm" onClick={() => setShowHelp(true)}>How discounts work · examples</Button>
               </div>
               {formCampaignStop && (
                 <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
@@ -1073,7 +1168,8 @@ export default function PromotionsPage() {
                     hint={form.benefitType === "fixed_price" ? "The customer pays this for the laundry (services and add-ons), whatever it would normally cost"
                       : form.benefitType === "bundle" ? `What ${bundleSize(form) || "these"} pieces cost together`
                       : mode === "percent" ? "1 – 100"
-                      : ITEM_SCOPE_TYPES.includes(form.benefitType) ? "Taken off every matching item (each piece), not off the order. For a set amount in total, also fill Max Discount Cap."
+                      : isAmountOnce(form) ? "Taken off once, shared by the matching pieces"
+                      : ITEM_SCOPE_TYPES.includes(form.benefitType) ? "Taken off every matching piece, not once. A piece never goes below zero."
                       : undefined}
                   >
                     <Input
@@ -1118,6 +1214,14 @@ export default function PromotionsPage() {
                 </div>
                 {renderTargetPicker()}
               </div>
+            )}
+            {wizardExample && (
+              <WorkedExample
+                offer={wizardExample.offer}
+                lines={wizardExample.lines}
+                currencySymbol={formSymbol}
+                title="Worked example (sample order)"
+              />
             )}
           </div>
         );
@@ -1648,6 +1752,10 @@ export default function PromotionsPage() {
 
       <PromotionSimulateModal open={showSimulate} onClose={() => setShowSimulate(false)} zones={zones} />
       <PromotionReportModal promotion={reportRow} onClose={() => setReportRow(null)} />
+      {/* Opened from the wizard, so it comes after it (on top). */}
+      <Modal open={showHelp} onClose={() => setShowHelp(false)} title="How discounts work · examples" size="lg" hideFooter>
+        <PromotionHelp currencySymbol={formSymbol || "£"} />
+      </Modal>
     </>
   );
 }

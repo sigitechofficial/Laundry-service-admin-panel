@@ -22,6 +22,13 @@ export const INITIAL = () => ({
   targetIds: [],
   what: "percent",
   value: "",
+  // Specific items: the services they are picked from (the item list shows only these).
+  itemServiceIds: [],
+  // £ off services / items: "once" = that amount in total, shared by their pieces;
+  // "each" = off every piece.
+  amountApplies: "once",
+  // Services / items: are the add-ons on those garments discounted too?
+  addOns: "exclude",
   deals: [newDeal()],
   maxOff: "",
   minOrder: "",
@@ -52,11 +59,13 @@ export function validate(f, priceOf, { zonesCurrency = "", currencySymbol = "" }
     const err = validateDeals(f.deals, priceOf, currencySymbol);
     if (err) return err;
   } else {
+    if (f.on === "item" && !f.itemServiceIds.length) return "Choose the service first, then its items";
     if (f.on !== "order" && !f.targetIds.length) return f.on === "item" ? "Choose at least one item" : "Choose at least one service";
     if (f.on === "order" && f.needs && !f.needServiceIds.length) return "Choose what the order must include, or untick “Only if the order includes…”";
     const v = num(f.value);
     if (!v || v <= 0) return f.what === "percent" ? "Enter the % off" : "Enter the amount off";
     if (f.what === "percent" && v > 100) return "% off can't be more than 100";
+    if (capApplies(f) && num(f.maxOff) != null && !(num(f.maxOff) > 0)) return "“Up to” must be more than 0, or left empty";
   }
   if (f.who === "code" && !/^[A-Z0-9_-]{3,30}$/i.test(f.code.trim())) return "Enter a code: 3–30 letters or numbers";
   if (f.startTime && !TIME_24.test(f.startTime)) return "Start time: use 24-hour time, e.g. 09:00";
@@ -68,6 +77,19 @@ export function validate(f, priceOf, { zonesCurrency = "", currencySymbol = "" }
   if (num(f.totalUses) != null && !(Number.isInteger(num(f.totalUses)) && num(f.totalUses) >= 1)) return "Total orders must be a whole number";
   if (num(f.perCustomer) != null && !(Number.isInteger(num(f.perCustomer)) && num(f.perCustomer) >= 1)) return "Uses per customer must be a whole number";
   return null;
+}
+
+/** "Up to" (most off one order): for % off, and for an amount taken off every piece. */
+export const capApplies = (f) => f.what === "percent" || (f.on !== "order" && f.what === "amount" && f.amountApplies === "each");
+
+/** Services / items (not bulk): what benefitConfig carries for them, else null. */
+export function itemOfferConfig(f) {
+  if (f.on === "order" || f.what === "bulk") return null;
+  return {
+    addOns: f.addOns === "include" ? "include" : "exclude",
+    ...(f.what === "amount" ? { amountApplies: f.amountApplies === "each" ? "each" : "once" } : {}),
+    ...(f.on === "item" && f.itemServiceIds.length ? { onlyServiceIds: f.itemServiceIds.map(Number) } : {}),
+  };
 }
 
 /** Quick answers → the full promotion payload (and the full form's preset for "More options"). */
@@ -83,7 +105,11 @@ export function quickOfferToPreset(f) {
     targetIds: f.on === "order" ? [] : bulk ? [...new Set(f.deals.flatMap((d) => d.itemIds))] : f.targetIds,
     discountMode: bulk ? "amount" : f.what,
     discountValue: bulk ? first.price : f.value,
-    maxDiscountCap: f.what === "percent" ? f.maxOff : "",
+    maxDiscountCap: capApplies(f) ? f.maxOff : "",
+    // The full form edits these as its own fields; onlyServiceIds is kept as it is.
+    amountApplies: f.amountApplies,
+    addOns: f.addOns,
+    keptConfig: f.on === "item" && f.what !== "bulk" && f.itemServiceIds.length ? { onlyServiceIds: f.itemServiceIds.map(Number) } : {},
     minSubtotal: bulk ? "" : f.minOrder,
     activationType: f.who === "code" ? "coupon_required" : "automatic",
     visibility: f.who === "code" ? "private_code" : "public",
@@ -110,7 +136,8 @@ export function quickOfferToPreset(f) {
 /** Answers → the create payload; `zonesCurrency` as in validate (saved when none was chosen). */
 export function toPayload(f, { zonesCurrency = "" } = {}) {
   const p = quickOfferToPreset(f);
-  const { bundleQuantity, deals, ...rest } = p;
+  // Full-form-only fields: benefitConfig (itemOfferConfig) carries them here.
+  const { bundleQuantity, deals, amountApplies: _applies, addOns: _addOns, keptConfig: _kept, ...rest } = p;
   return {
     ...rest,
     currency: promotionCurrency(f, zonesCurrency) || null,
@@ -119,7 +146,7 @@ export function toPayload(f, { zonesCurrency = "" } = {}) {
         bundleQuantity: num(bundleQuantity),
         deals: dealsToConfig(deals),
       }
-      : null,
+      : itemOfferConfig(f),
     discountValue: num(p.discountValue),
     maxDiscountCap: num(p.maxDiscountCap),
     minSubtotal: num(p.minSubtotal),
