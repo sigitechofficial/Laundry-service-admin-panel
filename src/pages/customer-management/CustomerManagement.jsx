@@ -40,6 +40,7 @@ import useToaster from "../../components/ui/Toaster";
 import { getApiErrorMessage } from "../../store/services/apiErrors";
 import { canStaffPerform } from "../../utilities/employeeFeatureAccess";
 import { isAccountBlocked } from "../../utilities/accountBlocked";
+import { signInMethodLabel } from "../../utilities/signInMethod";
 import AddCustomerModal from "./AddCustomerModal";
 
 const SEARCH_DEBOUNCE_MS = 400;
@@ -63,6 +64,8 @@ const SPEND_TIER_OPTIONS = [
   { value: "none", label: "No spend" },
 ];
 
+const ACCOUNT_TYPE_STYLE = { marginTop: 4, fontSize: 12, color: "#5c6673" };
+
 /** Table column key → server `sortBy`. Columns missing here are not server-sortable. */
 const TABLE_SORT_TO_API = {
   name: "name",
@@ -82,6 +85,7 @@ const CUSTOMER_CSV_COLUMNS = [
   { header: "Phone", value: (c) => formatUserPhone(c) },
   { header: "Country code", key: "countryCode" },
   { header: "Status", value: (c) => (isAccountBlocked(c) ? "Blocked" : "Active") },
+  { header: "Account type", value: (c) => signInMethodLabel(c) },
   { header: "Zones", value: (c) => c?.zoneNames || (c?.zones || []).map((z) => z.name).filter(Boolean).join(", ") },
   { header: "Orders", value: (c) => Number(c?.bookingCount || 0) },
   { header: "Amount spent", value: (c) => csvFormat.money(c?.totalAmountSpent) },
@@ -261,6 +265,7 @@ export default function CustomerManagement() {
         zones: Array.isArray(cus?.zones) ? cus.zones : [],
         zoneNames: cus?.zoneNames || "",
         address: cus?.address,
+        accountType: signInMethodLabel(cus),
         createdAt: cus?.createdAt,
         updatedAt: cus?.updatedAt,
         status: cus?.status,
@@ -339,10 +344,15 @@ export default function CustomerManagement() {
       key: "status",
       header: "Status",
       render: (row) => (
-        <DirectoryStatusPill
-          active={!isAccountBlocked(row)}
-          inactiveLabel="Blocked"
-        />
+        <>
+          <DirectoryStatusPill
+            active={!isAccountBlocked(row)}
+            inactiveLabel="Blocked"
+          />
+          <div style={ACCOUNT_TYPE_STYLE} title="How this customer signed up">
+            {row.accountType}
+          </div>
+        </>
       ),
     },
     {

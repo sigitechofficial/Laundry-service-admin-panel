@@ -18,6 +18,7 @@ import LinphoneCallButton from "../../../components/shared/LinphoneCallButton";
 import ActionLink from "../../../components/shared/ActionLink";
 import useToaster from "../../../components/ui/Toaster";
 import { openOrdersNotice } from "../openOrdersNotice";
+import { signInMethodLabel } from "../../../utilities/signInMethod";
 import { getApiErrorMessage } from "../../../store/services/apiErrors";
 import { customerPhoneError } from "../../../utilities/customerPhone";
 import DeleteOrderModal from "../../order-management/order-modals/DeleteOrderModal";
@@ -566,6 +567,7 @@ export default function CustomerDetails() {
               <Info label="Email" value={user?.email || "—"} />
               <Info label="Phone" value={customerPhone || "—"} />
               <Info label="Primary address" value={fullAddress} />
+              <Info label="Account type" value={signInMethodLabel(user)} />
               <Info label="Registered on" value={formatDate(user?.createdAt)} />
               <Info label="Preferred shop" value={preferredShopName} />
             </div>
