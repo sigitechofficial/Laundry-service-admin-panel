@@ -6,6 +6,7 @@ import dayjs from "dayjs";
 import { CONDITION_DEFS, conditionError, serializeCondition } from "./promotionConditions.js";
 import { conditionHidden, lockedPerCustomerLimit, showsPeriodLimits } from "./promotionTypeRules.js";
 import { TIME_24, dateWithTime } from "./promotionTime.js";
+import { codeLimitModeOf, codeLimitsProblem } from "./promotionCodes.js";
 import { dealsFromPromotion, dealsToConfig, newDeal, validateDeals } from "./promotionDeals.js";
 import { sharedZoneCurrency } from "../../utilities/formatMoney.js";
 
@@ -134,6 +135,8 @@ export const INITIAL_FORM = () => ({
   keptConfig: {},
   conditions: [],
   couponCodes: [],
+  // "shared": all codes count towards Total uses together; "each": every code has its own limit.
+  codeLimitMode: "shared",
 });
 
 /** The offer has its own budget (not a shared one). */
@@ -200,11 +203,13 @@ export function formFromPromotion(p) {
       }
       return { conditionType: c.conditionType, operator: c.operator, value, logicGroup: c.logicGroup || "ALL" };
     }),
+    codeLimitMode: codeLimitModeOf(p.couponCodes || []),
     couponCodes: (p.couponCodes || []).map((c) => ({
       code: c.code,
       codeType: c.codeType,
       usageLimit: c.usageLimit,
       usedCount: c.usedCount,
+      bookedCount: c.bookedCount,
       isActive: c.isActive,
     })),
   };
@@ -319,7 +324,8 @@ export function buildPayload(form, { zonesCurrency = "" } = {}) {
     couponCodes: form.couponCodes.map((c) => ({
       code: c.code,
       codeType: c.codeType || "shared",
-      ...(c.usageLimit != null ? { usageLimit: c.usageLimit } : {}),
+      // Always sent, so clearing a code's limit clears it (an omitted field keeps the stored one).
+      usageLimit: c.usageLimit == null || c.usageLimit === "" ? null : Number(c.usageLimit),
     })),
   };
 }
@@ -406,8 +412,10 @@ export function validateStep(step, form, priceOf, { zonesCurrency = "", currency
     case 2: {
       // Who: a promotion that needs a code must have one.
       if (form.activationType === "coupon_required" && !form.couponCodes.length) return "Add at least one code, or choose Automatic";
-      const badLimit = form.couponCodes.find((c) => c.usageLimit != null && !isPosInt(c.usageLimit));
-      if (badLimit) return `Max uses for ${badLimit.code} must be a whole number of 1 or more (empty = no limit)`;
+      if (form.activationType === "coupon_required") {
+        const codesErr = codeLimitsProblem(form.couponCodes, form.codeLimitMode || codeLimitModeOf(form.couponCodes));
+        if (codesErr) return codesErr;
+      }
       for (const c of form.conditions) {
         const err = conditionError(c);
         if (err) return err;

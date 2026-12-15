@@ -8,6 +8,8 @@ import WhatsAppMessagesCard from "./WhatsAppMessagesCard";
 import OnHoldRemindersCard from "./OnHoldRemindersCard";
 import SupportPolicyCard from "./SupportPolicyCard";
 import { StripeAccountPanel } from "./AutomaticRefundsSettings";
+import PromotionFundingCard from "./PromotionFundingCard";
+import { fundingProblem } from "./promotionFunding";
 import { formatWait, refundRetrySchedule } from "./refundRetrySchedule";
 import {
   useGetAllZonesQuery,
@@ -346,6 +348,7 @@ export default function RuntimeChecks() {
   const [outstandingFeesEnabled, setOutstandingFeesEnabled] = useState(true);
   const [outstandingFeesCashBlockOrders, setOutstandingFeesCashBlockOrders] = useState("2");
   const [policyFeePlatformSharePercent, setPolicyFeePlatformSharePercent] = useState("0");
+  const [promotionShopSharePercent, setPromotionShopSharePercent] = useState("0");
   const [autoRefundRetryEnabled, setAutoRefundRetryEnabled] = useState(true);
   const [autoRefundMaxTries, setAutoRefundMaxTries] = useState("6");
   const [autoRefundFirstWait, setAutoRefundFirstWait] = useState("1");
@@ -422,6 +425,9 @@ export default function RuntimeChecks() {
     }
     if (next.policyFeePlatformSharePercent != null) {
       setPolicyFeePlatformSharePercent(String(next.policyFeePlatformSharePercent.value ?? 0));
+    }
+    if (next.promotionShopSharePercent != null) {
+      setPromotionShopSharePercent(String(next.promotionShopSharePercent.value ?? 0));
     }
     // Prefer per-frequency values; fall back to the legacy shared interval so
     // older DB rows still populate the new fields on first load.
@@ -505,6 +511,14 @@ export default function RuntimeChecks() {
       return;
     }
 
+    const promoShareProblem = fundingProblem(promotionShopSharePercent);
+    if (promoShareProblem) {
+      showError(promoShareProblem);
+      return;
+    }
+    const promoShareRaw = String(promotionShopSharePercent).trim();
+    const promoSharePercent = promoShareRaw === "" ? 0 : Number(promoShareRaw);
+
     const refundTries = Number(autoRefundMaxTries);
     const refundFirst = Number(autoRefundFirstWait);
     const refundLongest = Number(autoRefundMaxWait);
@@ -571,6 +585,7 @@ export default function RuntimeChecks() {
         outstandingFeesEnabled,
         outstandingFeesCashBlockOrders: feeBlockOrders,
         policyFeePlatformSharePercent: feeSharePercent,
+        promotionShopSharePercent: promoSharePercent,
         autoRefundRetryEnabled,
         autoRefundMaxTries: refundTries,
         autoRefundFirstWaitMinutes: refundFirst,
@@ -983,6 +998,8 @@ export default function RuntimeChecks() {
               </Field>
             </div>
           </DirectoryFormCard>
+
+          <PromotionFundingCard value={promotionShopSharePercent} onChange={setPromotionShopSharePercent} />
 
           <DirectoryFormCard
             title="Automatic card refunds"

@@ -17,6 +17,7 @@ import {
   usePublishPromotionMutation, usePausePromotionMutation, useArchivePromotionMutation,
   useClonePromotionMutation, useGetCampaignsQuery, useGetAllZonesQuery,
   useGetAllServicesQuery, useGetCategoriesQuery, useGetSubCategoriesQuery, useGetAllAddOnServicesQuery,
+  useGetRuntimeSettingsQuery,
 } from "../../store/services/api";
 import { TbPlus } from "../../shared/icons/index";
 import {
@@ -34,7 +35,7 @@ import LiveOfferEditModal from "./LiveOfferEditModal";
 import CurrencySelect from "./CurrencySelect";
 import { useCurrencyUnits } from "../../hooks/useCurrency";
 import { currencyPrefix, labelWithCurrency } from "../../utilities/formatters";
-import { cleanCodesText, codesProblem, parseCodes } from "./promotionCodes.js";
+import { cleanCodesText, codeLimitModeOf, codesProblem, codeUsageText, commonCodeLimit, parseCodes, withEachCodeLimit } from "./promotionCodes.js";
 import {
   DELIVERY_TYPES, FORCED_MODE, INITIAL_FORM, ITEM_SCOPE_TYPES, MODE_CHOICE_TYPES, STEPS, TARGET_TYPE_CHOICE,
   buildPayload, defaultTargetType, effectiveMode, formFromPromotion, isPosInt, needsValue, overrideAllowed,
@@ -331,13 +332,17 @@ function StepIndicator({ step, onSelect, errors = [], showErrors = false }) {
 
 /* ─── Coupon Codes Builder ──────────────────────────────────────────────── */
 
-function CouponCodesBuilder({ codes, onChange, onError }) {
+function CouponCodesBuilder({ codes, onChange, onError, mode = "shared" }) {
   const [newCode, setNewCode] = useState("");
   // One or many at once: separated by commas, spaces or new lines (a pasted list works).
   const add = () => {
     const parsed = parseCodes(newCode, codes.map((c) => c.code));
     if (!parsed.codes.length && !parsed.invalid.length && !parsed.repeated.length) return;
-    if (parsed.codes.length) onChange([...codes, ...parsed.codes.map((code) => ({ code, codeType: "shared" }))]);
+    // In "each code" mode a new code starts with the same limit as the others.
+    const limit = mode === "each" ? commonCodeLimit(codes) : "";
+    if (parsed.codes.length) {
+      onChange([...codes, ...parsed.codes.map((code) => ({ code, codeType: "shared", usageLimit: limit === "" ? null : Number(limit) }))]);
+    }
     // Anything not added stays in the box to fix.
     setNewCode(parsed.invalid.join(", "));
     const problem = codesProblem(parsed);
@@ -365,10 +370,10 @@ function CouponCodesBuilder({ codes, onChange, onError }) {
         One or many: separate codes with commas, spaces or new lines, or paste a list. Every code gives the same offer.
         {codes.length ? ` ${codes.length} code${codes.length === 1 ? "" : "s"} added.` : ""}
       </p>
-      {/* One row per code: optional "Max uses" for that code (all customers together). */}
+      {/* One row per code: its record (paid / booked / left) and, per code, its own limit. */}
       <div className="space-y-2">
         {codes.map((c, i) => (
-          <div key={c.code} className="flex items-center gap-3">
+          <div key={c.code} className="flex flex-wrap items-center gap-3">
             <span
               className={`inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full ${
                 c.isActive === false ? "bg-gray-100 text-gray-400 line-through" : "bg-blue-50 text-blue-700"
@@ -376,11 +381,12 @@ function CouponCodesBuilder({ codes, onChange, onError }) {
               title={c.usedCount ? `Used ${c.usedCount}× — removing deactivates it instead of deleting` : undefined}
             >
               {c.code}
-              {c.usedCount ? <span className="font-normal text-gray-500">· {c.usedCount} used</span> : null}
               <button type="button" onClick={() => remove(i)} className="hover:text-red-600 ml-1" aria-label={`Remove ${c.code}`}>✕</button>
             </span>
+            <span className="text-xs text-gray-600 tabular-nums">{codeUsageText(c)}</span>
+            {mode === "each" ? (
             <label className="flex items-center gap-2 text-xs text-gray-500">
-              Max uses
+              Uses for this code
               <Input
                 type="number"
                 min="1"
@@ -389,14 +395,86 @@ function CouponCodesBuilder({ codes, onChange, onError }) {
                 onChange={(e) => onChange(codes.map((x, j) => (j === i
                   ? { ...x, usageLimit: e.target.value === "" ? null : Number(e.target.value) }
                   : x)))}
-                placeholder="No limit"
-                aria-label={`Max uses for ${c.code}`}
+                placeholder="Uses"
+                aria-label={`Uses for ${c.code}`}
                 style={{ width: 110 }}
               />
             </label>
+            ) : null}
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * How the codes are counted: all together towards Total uses (20 = A 12 + B 8, then it
+ * stops), or each code its own limit (A 20 and B 20).
+ */
+function CodeLimitChoice({ form, setField }) {
+  const mode = form.codeLimitMode || "shared";
+  const total = form.globalUsageLimit;
+  const several = form.couponCodes.length > 1;
+  const setMode = (next) => {
+    setField("codeLimitMode", next);
+    // "All together": the codes have no limits of their own; Total uses is the limit.
+    if (next === "shared") setField("couponCodes", withEachCodeLimit(form.couponCodes, ""));
+  };
+  const sumEach = form.couponCodes.filter((c) => c.isActive !== false).reduce((n, c) => n + (Number(c.usageLimit) || 0), 0);
+  return (
+    <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 space-y-3">
+      <div className="text-sm font-semibold text-gray-900">How many times can the code{several ? "s" : ""} be used?</div>
+      <div role="radiogroup" className="grid gap-2 sm:grid-cols-2">
+        {[
+          { value: "shared", title: several ? "All codes together" : "Total uses", text: several ? "One limit for every code added up" : "Uses of this code, all customers" },
+          { value: "each", title: several ? "Each code its own limit" : "Limit on the code", text: several ? "Every code can be used that many times" : "The code stops after that many uses" },
+        ].map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={mode === o.value}
+            onClick={() => setMode(o.value)}
+            className={`text-left rounded-lg border px-3 py-2 ${mode === o.value ? "border-blue-600 bg-blue-50" : "border-gray-200 bg-white"}`}
+          >
+            <span className={`block text-sm font-semibold ${mode === o.value ? "text-blue-800" : "text-gray-900"}`}>{o.title}</span>
+            <span className="block text-xs text-gray-500">{o.text}</span>
+          </button>
+        ))}
+      </div>
+      {mode === "shared" ? (
+        <Field
+          label={several ? "Total uses, all codes together" : "Total uses"}
+          hint={several
+            ? `e.g. 20: code A 10 + code B 10, or A 12 + B 8 — then the offer stops. Empty = no limit. Same as Total Uses on the Limits step.`
+            : "Empty = no limit. Same as Total Uses on the Limits step."}
+        >
+          <Input type="number" min="1" step="1" value={total} onChange={(e) => setField("globalUsageLimit", e.target.value)} placeholder="No limit" style={{ maxWidth: 160 }} />
+        </Field>
+      ) : (
+        <>
+          <Field
+            label={several ? "Uses for every code" : "Uses for the code"}
+            hint={several ? "Sets all codes at once; change one code in its row. e.g. 20 = each code 20 times." : "The code stops after this many uses."}
+          >
+            <Input
+              type="number"
+              min="1"
+              step="1"
+              value={commonCodeLimit(form.couponCodes)}
+              onChange={(e) => setField("couponCodes", withEachCodeLimit(form.couponCodes, e.target.value))}
+              placeholder={several ? "Different per code" : "Uses"}
+              style={{ maxWidth: 160 }}
+            />
+          </Field>
+          {isPosInt(total) && sumEach > Number(total) ? (
+            <p className="m-0 text-xs text-amber-800">
+              Total Uses is {total}: the offer stops after {total} orders in all, before the codes reach their limits ({sumEach} together).
+            </p>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }
@@ -562,7 +640,7 @@ function CopyCode({ code, muted }) {
   );
 }
 
-function PromotionViewBody({ promotion: p, campaign, catalogOptions, currencySymbol, zoneName, onEdit, onReport }) {
+function PromotionViewBody({ promotion: p, campaign, catalogOptions, currencySymbol, zoneName, onEdit, onReport, shopSharePercent = null }) {
   const form = useMemo(() => formFromPromotion(p), [p]);
   const sentence = promotionSummary(form, zoneName, catalogOptions, null, currencySymbol)[0];
   const alerts = promotionAlerts(p, campaign, { money: (m) => moneyFromMinor(m, currencySymbol) });
@@ -676,11 +754,21 @@ function PromotionViewBody({ promotion: p, campaign, catalogOptions, currencySym
                 title={c.isActive === false ? "Deactivated" : undefined}
               >
                 {c.code}
-                <span className="font-sans text-gray-500"> · {c.usedCount || 0} used{c.usageLimit ? ` of ${c.usageLimit}` : ""}</span>
+                <span className="font-sans text-gray-500"> · {codeUsageText(c)}</span>
               </span>
             ))}
           </div>
         )}
+        {coupons.length > 0 && p.activationType === "coupon_required" ? (
+          <p className="m-0 mt-2 text-sm text-gray-700">
+            <strong>Code uses:</strong>{" "}
+            {codeLimitModeOf(coupons) === "each"
+              ? `each code has its own limit${limit ? `, and at most ${limit} orders in total` : ""}.`
+              : limit
+                ? `${limit} in total${coupons.length > 1 ? ", all codes added together" : ""} (${Math.max(0, limit - used - booked)} left).`
+                : "no limit."}
+          </p>
+        ) : null}
       </ViewSection>
 
       <ViewSection title="Where & when">
@@ -708,6 +796,12 @@ function PromotionViewBody({ promotion: p, campaign, catalogOptions, currencySym
               : null,
             { label: "Other offers", value: p.stackable ? `Combines with them${p.stackGroup ? ` (group ${p.stackGroup})` : ""}` : "Doesn't combine — the customer gets the single best offer" },
             { label: "Priority", value: `${p.priority ?? 50} (higher wins a tie)` },
+            shopSharePercent != null ? {
+              label: "Discount paid by",
+              value: Number(shopSharePercent) <= 0 ? "Admin (platform) — shop earning unchanged"
+                : Number(shopSharePercent) >= 100 ? "Shop — taken off its earning"
+                : `Shop ${shopSharePercent}% · admin ${100 - Number(shopSharePercent)}%`,
+            } : null,
             p.description ? { label: "Note", value: p.description } : null,
           ]}
         />
@@ -774,6 +868,9 @@ export default function PromotionsPage() {
   // Item offers pick services first too (only those services' items are listed).
   const dealsApi = useServiceItemCatalog(showForm && ["bundle", "item_discount", "service_discount"].includes(form.benefitType));
   const [showHelp, setShowHelp] = useState(false);
+  // Who pays promotion discounts (Runtime checks); staff without access simply don't see it.
+  const { data: runtimeData } = useGetRuntimeSettingsQuery(undefined, { skip: !viewRow });
+  const promoShopSharePercent = runtimeData?.data?.settings?.promotionShopSharePercent?.value ?? null;
   // After Next / Save found a problem, the step shows it in red until it is fixed.
   const [triedStep, setTriedStep] = useState(false);
 
@@ -1532,9 +1629,16 @@ export default function PromotionsPage() {
                   <p className="text-xs text-gray-500">Customers type one of these when booking. Letters are saved in capitals.</p>
                   <CouponCodesBuilder
                     codes={form.couponCodes}
+                    mode={form.codeLimitMode}
                     onChange={(v) => setField("couponCodes", v)}
                     onError={(message) => toast.error(message)}
                   />
+                  {form.couponCodes.length ? (
+                    <CodeLimitChoice
+                      form={form}
+                      setField={setField}
+                    />
+                  ) : null}
                 </div>
               )}
               {form.visibility === "hidden" && (
@@ -1792,6 +1896,18 @@ export default function PromotionsPage() {
                   ) : <span className="text-red-700 font-semibold">None added</span>}
                 />
               ) : null}
+              {form.activationType === "coupon_required" && form.couponCodes.length ? (
+                <ReviewRow
+                  label="Code uses"
+                  strong
+                  value={(form.codeLimitMode || "shared") === "each"
+                    ? (commonCodeLimit(form.couponCodes) ? `Each code ${commonCodeLimit(form.couponCodes)} times` : "Each code its own limit")
+                      + (form.globalUsageLimit ? ` · at most ${form.globalUsageLimit} in total` : "")
+                    : form.globalUsageLimit
+                      ? `${form.globalUsageLimit} in total${form.couponCodes.length > 1 ? ", all codes together" : ""}`
+                      : "No limit"}
+                />
+              ) : null}
               <ReviewRow label="Visibility" value={labelOf(VISIBILITY_OPTIONS, form.visibility)} />
               <ReviewRow
                 label="Customers"
@@ -1990,6 +2106,7 @@ export default function PromotionsPage() {
             catalogOptions={catalogOptions}
             currencySymbol={symbolOf(viewRow.currency)}
             zoneName={zoneName}
+            shopSharePercent={promoShopSharePercent}
             onReport={() => { setReportRow(viewRow); setViewRow(null); }}
             onEdit={canEdit(viewRow.status) ? () => { openEdit(viewRow); setViewRow(null); }
               : canPause(viewRow.status) ? () => { openLiveEdit(viewRow); setViewRow(null); } : null}

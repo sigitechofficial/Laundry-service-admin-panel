@@ -221,8 +221,22 @@ export function PromotionReportModal({ promotion, onClose }) {
               <SectionTitle>By code</SectionTitle>
               <SimpleTable
                 columns={[
-                  { key: "code", header: "Code", render: (r) => <span className="font-mono">{r.code}</span> },
-                  { key: "uses", header: "Uses", align: "right" },
+                  {
+                    key: "code",
+                    header: "Code",
+                    render: (r) => (
+                      <span className={`font-mono ${r.active === false ? "text-gray-400 line-through" : ""}`} title={r.active === false ? "Removed / off" : undefined}>{r.code}</span>
+                    ),
+                  },
+                  { key: "uses", header: "Paid (this period)", align: "right" },
+                  { key: "booked", header: "Booked, not paid", align: "right", render: (r) => r.booked ?? 0 },
+                  { key: "limit", header: "Limit", align: "right", render: (r) => (r.limit != null ? r.limit : "—") },
+                  {
+                    key: "left",
+                    header: "Left",
+                    align: "right",
+                    render: (r) => (r.left == null ? "—" : <span className={r.left === 0 ? "font-semibold text-red-700" : ""}>{r.left === 0 ? "0 · used up" : r.left}</span>),
+                  },
                   { key: "discount", header: isCashback ? "Cashback" : "Discount", align: "right", render: (r) => money(costOf(r), sym) },
                 ]}
                 rows={report.byCode.map((c) => ({ ...c, key: c.code }))}

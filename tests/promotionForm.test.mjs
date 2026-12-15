@@ -91,7 +91,7 @@ describe("More options keeps what Create promotion had", () => {
     const p = buildPayload(moreOptions({ name: "Code", what: "amount", value: "5", who: "code", code: "save5" }));
     assert.equal(p.activationType, "coupon_required");
     assert.equal(p.visibility, "private_code");
-    assert.deepEqual(p.couponCodes, [{ code: "SAVE5", codeType: "shared" }]);
+    assert.deepEqual(p.couponCodes, [{ code: "SAVE5", codeType: "shared", usageLimit: null }]);
   });
 
   it("first order", () => {
@@ -270,7 +270,7 @@ describe("Codes in More options", () => {
     assert.deepEqual(p.couponCodes, [{ code: "SAVE5", codeType: "shared", usageLimit: 100 }]);
   });
   it("Max uses must be a whole number", () => {
-    assert.match(firstError(form({ discountValue: "5", activationType: "coupon_required", couponCodes: [{ code: "SAVE5", usageLimit: 0 }] })), /Max uses for SAVE5/);
+    assert.match(firstError(form({ discountValue: "5", activationType: "coupon_required", couponCodes: [{ code: "SAVE5", usageLimit: 0 }] })), /Uses for SAVE5 must be a whole number/);
   });
   it("codes are at most 30 characters", async () => {
     const { cleanCode } = await import("../src/pages/promotion/promotionCodes.js");

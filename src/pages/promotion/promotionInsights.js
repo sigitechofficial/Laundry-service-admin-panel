@@ -77,6 +77,15 @@ export function promotionAlerts(p, campaign, { now = new Date(), money = (m) => 
   if (p?.activationType === "coupon_required" && !codes.length) {
     out.push({ tone: "danger", text: "Needs a code but has no active code: nobody can use it." });
   }
+  // Codes with their own limit: which are used up (customers get "code used up").
+  const codeTaken = (c) => Number(c.usedCount || 0) + Number(c.bookedCount || 0);
+  const limited = codes.filter((c) => c.usageLimit != null && Number(c.usageLimit) > 0);
+  const usedUp = limited.filter((c) => codeTaken(c) >= Number(c.usageLimit));
+  if (p?.activationType === "coupon_required" && limited.length && usedUp.length === codes.length) {
+    out.push({ tone: "danger", text: `Every code is used up (${usedUp.map((c) => c.code).join(", ")}): nobody can use it.` });
+  } else if (usedUp.length) {
+    out.push({ tone: "warning", text: `Used up: ${usedUp.map((c) => `${c.code} (${c.usageLimit} of ${c.usageLimit})`).join(", ")}. The other codes still work.` });
+  }
   // Same message once, most serious first.
   const rank = { danger: 0, warning: 1, info: 2 };
   return out
@@ -124,6 +133,13 @@ export function formWarnings(form, { priceOf = () => NaN, now = new Date(), isNe
   if (isNew && form.startDate) {
     const today = now.toISOString().slice(0, 10);
     if (form.startDate < today) out.push("The start date has passed: it starts as soon as it goes live.");
+  }
+  // Each code its own limit, but Total uses lower than the codes added up: it stops first.
+  if (form.activationType === "coupon_required" && form.codeLimitMode === "each" && Number(form.globalUsageLimit) > 0) {
+    const sum = (form.couponCodes || []).filter((c) => c.isActive !== false).reduce((n2, c) => n2 + (Number(c.usageLimit) || 0), 0);
+    if (sum > Number(form.globalUsageLimit)) {
+      out.push(`Total Uses is ${form.globalUsageLimit}: the offer stops after ${form.globalUsageLimit} orders in all, before the codes reach their own limits (${sum} together).`);
+    }
   }
   if (form.activationType === "automatic" && form.visibility === "private_code") {
     out.push("Applies automatically but is marked “code only”: customers get it without a code. Choose “Coupon code required” if a code is needed.");

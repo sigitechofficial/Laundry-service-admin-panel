@@ -39,6 +39,10 @@ export const INITIAL = () => ({
   who: "everyone",
   // One or more codes, separated by commas, spaces or new lines.
   code: "",
+  // How the codes are counted: "shared" = all together towards Total orders;
+  // "each" = every code its own limit (codeLimit).
+  codeLimitMode: "shared",
+  codeLimit: "",
   startDate: dayjs().format("YYYY-MM-DD"),
   startTime: "",
   endDate: "",
@@ -74,6 +78,11 @@ export function validate(f, priceOf, { zonesCurrency = "", currencySymbol = "" }
     // A code typed twice is simply saved once; only codes that are not valid stop it.
     if (parsed.invalid.length) return codesProblem({ ...parsed, repeated: [] });
     if (!parsed.codes.length) return "Enter a code: 3–30 letters or numbers";
+    if (f.codeLimitMode === "each") {
+      const n = num(f.codeLimit);
+      if (n == null) return parsed.codes.length > 1 ? "Enter how many times each code can be used" : "Enter how many times the code can be used";
+      if (!(Number.isInteger(n) && n >= 1)) return "Uses per code must be a whole number of 1 or more";
+    }
   }
   if (f.startTime && !TIME_24.test(f.startTime)) return "Start time: use 24-hour time, e.g. 09:00";
   if (f.endTime && !TIME_24.test(f.endTime)) return "End time: use 24-hour time, e.g. 18:30";
@@ -83,6 +92,9 @@ export function validate(f, priceOf, { zonesCurrency = "", currencySymbol = "" }
   if (!promotionCurrency(f, zonesCurrency)) return "Choose the offer's currency: your zones do not share one";
   if (num(f.totalUses) != null && !(Number.isInteger(num(f.totalUses)) && num(f.totalUses) >= 1)) return "Total orders must be a whole number";
   if (num(f.perCustomer) != null && !(Number.isInteger(num(f.perCustomer)) && num(f.perCustomer) >= 1)) return "Uses per customer must be a whole number";
+  if (num(f.perCustomer) != null && num(f.totalUses) != null && num(f.perCustomer) > num(f.totalUses)) {
+    return `Uses per customer (${num(f.perCustomer)}) can't be more than Total orders (${num(f.totalUses)})`;
+  }
   return null;
 }
 
@@ -120,7 +132,14 @@ export function quickOfferToPreset(f) {
     minSubtotal: bulk ? "" : f.minOrder,
     activationType: f.who === "code" ? "coupon_required" : "automatic",
     visibility: f.who === "code" ? "private_code" : "public",
-    couponCodes: f.who === "code" ? parseCodes(f.code).codes.map((code) => ({ code, codeType: "shared" })) : [],
+    couponCodes: f.who === "code"
+      ? parseCodes(f.code).codes.map((code) => ({
+        code,
+        codeType: "shared",
+        ...(f.codeLimitMode === "each" && num(f.codeLimit) ? { usageLimit: num(f.codeLimit) } : {}),
+      }))
+      : [],
+    codeLimitMode: f.who === "code" ? f.codeLimitMode : "shared",
     conditions: [
       ...(f.who === "first" ? [{ conditionType: "FIRST_ORDER", operator: "equals", value: true, logicGroup: "ALL" }] : []),
       // "Only if the order includes…": the chosen items, or else anything from the chosen services.
@@ -144,7 +163,7 @@ export function quickOfferToPreset(f) {
 export function toPayload(f, { zonesCurrency = "" } = {}) {
   const p = quickOfferToPreset(f);
   // Full-form-only fields: benefitConfig (itemOfferConfig) carries them here.
-  const { bundleQuantity, deals, amountApplies: _applies, addOns: _addOns, keptConfig: _kept, ...rest } = p;
+  const { bundleQuantity, deals, amountApplies: _applies, addOns: _addOns, keptConfig: _kept, codeLimitMode: _codeMode, ...rest } = p;
   return {
     ...rest,
     currency: promotionCurrency(f, zonesCurrency) || null,

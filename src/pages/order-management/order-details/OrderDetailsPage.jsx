@@ -1073,6 +1073,9 @@ export default function OrderDetailsPage() {
       commercialTerms?.platformCommissionAmount ??
         Math.max(0, commissionBase - agentLaundryShare)
     );
+    // The shop's part of the promotion discount (Runtime checks → Promotions): already
+    // moved from the shop's share to the platform's in the amounts above.
+    const promotionShopShare = toNumber(commercialTerms?.promotionShopShare ?? 0);
     const driverTip = toNumber(
       paymentSummary?.orderSummary?.driverTip ?? tipAmount
     );
@@ -1123,6 +1126,7 @@ export default function OrderDetailsPage() {
       commissionBase,
       agentLaundryShare,
       platformLaundryShare,
+      promotionShopShare,
       driverTip,
       serviceFeeRevenue,
       agentTotal,
@@ -3017,6 +3021,30 @@ export default function OrderDetailsPage() {
                       paymentCurrencySymbol
                     )})`}
                   />
+                  {Number(commercialTerms.promotionDiscount) > 0 ? (
+                    <>
+                      <OdMetaRow
+                        label="Promotion discount"
+                        value={formatMoney(commercialTerms.promotionDiscount, paymentCurrencySymbol)}
+                      />
+                      <OdMetaRow
+                        label="Paid by shop"
+                        value={`${Number(commercialTerms.promotionShopSharePercent || 0)}% (${formatMoney(
+                          commercialTerms.promotionShopShare,
+                          paymentCurrencySymbol
+                        )})`}
+                      />
+                      <OdMetaRow
+                        label="Paid by platform"
+                        value={formatMoney(commercialTerms.promotionPlatformShare, paymentCurrencySymbol)}
+                      />
+                      <p style={{ margin: 0, fontSize: 11, color: "#64748B" }}>
+                        {[1, 2, 3].includes(Number(commercialTerms.revenueRampStep))
+                          ? "New-shop ramp order: the discount is already shared through the commission base."
+                          : "The shop's part is taken off its commission above (Runtime checks → Promotions)."}
+                      </p>
+                    </>
+                  ) : null}
                   {commercialTerms.differsFromLiveZone ? (
                     <p style={{ margin: 0, fontSize: 11, color: "#64748B" }}>
                       Current zone is now{" "}
@@ -3062,9 +3090,17 @@ export default function OrderDetailsPage() {
                       {formatMoney(earningsBreakdown.commissionBase, paymentCurrencySymbol)})
                     </span>
                     <strong>
-                      {formatMoney(earningsBreakdown.agentLaundryShare, paymentCurrencySymbol)}
+                      {formatMoney(earningsBreakdown.agentLaundryShare + earningsBreakdown.promotionShopShare, paymentCurrencySymbol)}
                     </strong>
                   </div>
+                  {earningsBreakdown.promotionShopShare > 0 ? (
+                    <div className={styles.earningsRow}>
+                      <span>Promotion discount paid by shop</span>
+                      <strong>
+                        −{formatMoney(earningsBreakdown.promotionShopShare, paymentCurrencySymbol)}
+                      </strong>
+                    </div>
+                  ) : null}
                   <div className={styles.earningsRow}>
                     <span>Driver tip</span>
                     <strong>
@@ -3087,9 +3123,17 @@ export default function OrderDetailsPage() {
                       {formatMoney(earningsBreakdown.commissionBase, paymentCurrencySymbol)})
                     </span>
                     <strong>
-                      {formatMoney(earningsBreakdown.platformLaundryShare, paymentCurrencySymbol)}
+                      {formatMoney(earningsBreakdown.platformLaundryShare - earningsBreakdown.promotionShopShare, paymentCurrencySymbol)}
                     </strong>
                   </div>
+                  {earningsBreakdown.promotionShopShare > 0 ? (
+                    <div className={styles.earningsRow}>
+                      <span>Promotion discount paid by shop</span>
+                      <strong>
+                        +{formatMoney(earningsBreakdown.promotionShopShare, paymentCurrencySymbol)}
+                      </strong>
+                    </div>
+                  ) : null}
                   <div className={styles.earningsRow}>
                     <span>Service fee</span>
                     <strong>

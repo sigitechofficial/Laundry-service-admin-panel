@@ -137,7 +137,10 @@ function summaryOf(f, { targetNames, nameOf, priceOf, serviceNameOf, currencySym
     : f.needServiceIds.map(serviceNameOf).filter(Boolean).join(" or ");
   const needs = f.on === "order" && f.needs && needNames ? ` when it includes ${needNames}` : "";
   const codeList = parseCodes(f.code).codes;
-  const who = f.who === "code" ? ` for customers who enter ${codeList.length > 1 ? `any of ${codeList.length} codes (${codeList.join(", ")})` : codeList[0] || "a code"}`
+  const codeUses = f.who === "code" && f.codeLimitMode === "each" && num(f.codeLimit)
+    ? ` (${codeList.length > 1 ? "each code" : "the code"} up to ${num(f.codeLimit)} times)`
+    : f.who === "code" && codeList.length > 1 && num(f.totalUses) ? ` (${num(f.totalUses)} uses, all codes together)` : "";
+  const who = f.who === "code" ? ` for customers who enter ${codeList.length > 1 ? `any of ${codeList.length} codes (${codeList.join(", ")})` : codeList[0] || "a code"}${codeUses}`
     : f.who === "first" ? " on a new customer's first order" : " for everyone";
   // e.g. ", 20 Nov 09:00 – 25 Nov 2026 18:00" (UK time)
   const at = (t) => (t && TIME_24.test(t) ? ` ${t}` : "");
@@ -208,6 +211,7 @@ export default function QuickOfferForm({ open, resume = false, onClose, onSaved,
   const { symbolOf } = useCurrencyUnits();
   const offerCurrency = promotionCurrency(f, zonesCurrency);
   const sym = symbolOf(offerCurrency);
+  const codeCount = parseCodes(f.code).codes.length;
   const askCurrency = !zonesCurrency || Boolean(f.currency);
   const summary = useMemo(
     () => summaryOf(f, { targetNames, nameOf, priceOf, serviceNameOf, currencySymbol: sym }),
@@ -447,6 +451,36 @@ export default function QuickOfferForm({ open, resume = false, onClose, onSaved,
           <Choice label="Who gets it" options={WHO} value={f.who} onChange={set("who")} />
           {f.who === "code" ? (
             <CodesField value={f.code} onChange={(v) => setF((p) => ({ ...p, code: v }))} />
+          ) : null}
+          {f.who === "code" && codeCount ? (
+            <>
+              <Choice
+                label="How the codes are counted"
+                options={codeCount > 1
+                  ? [{ value: "shared", label: "All codes together" }, { value: "each", label: "Each code its own limit" }]
+                  : [{ value: "shared", label: "Total orders" }, { value: "each", label: "Limit on the code" }]}
+                value={f.codeLimitMode}
+                onChange={set("codeLimitMode")}
+              />
+              {f.codeLimitMode === "each" ? (
+                <Field
+                  label={codeCount > 1 ? "Uses for each code" : "Uses for the code"}
+                  hint={codeCount > 1 ? `e.g. 20 = every code can be used 20 times (${codeCount} codes → up to ${num(f.codeLimit) ? num(f.codeLimit) * codeCount : "20 × " + codeCount} orders).` : "The code stops after this many uses."}
+                >
+                  <Input type="number" min="1" step="1" value={f.codeLimit} onChange={set("codeLimit")} placeholder="e.g. 20" style={{ maxWidth: 160 }} />
+                </Field>
+              ) : (
+                <Field
+                  label={codeCount > 1 ? "Uses, all codes together" : "Total orders"}
+                  hint={codeCount > 1 ? "e.g. 20: code A 10 + code B 10, or A 12 + B 8 — then it stops. Empty = no limit. Same as Total orders below." : "Empty = no limit. Same as Total orders below."}
+                >
+                  <Input type="number" min="1" step="1" value={f.totalUses} onChange={set("totalUses")} placeholder="No limit" style={{ maxWidth: 160 }} />
+                </Field>
+              )}
+              {f.codeLimitMode === "each" && num(f.totalUses) && num(f.codeLimit) && num(f.codeLimit) * codeCount > num(f.totalUses) ? (
+                <p className="qo-note">Total orders is {num(f.totalUses)}: it stops after {num(f.totalUses)} orders in all, before the codes reach their limits.</p>
+              ) : null}
+            </>
           ) : null}
         </Section>
 
