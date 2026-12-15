@@ -250,6 +250,10 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     </li>
     <li><a href="#money">Money: what the customer pays</a>
       <ol>
+        <li><a href="#money-prices">How each line is priced</a></li>
+        <li><a href="#money-small">Small orders: card vs cash</a></li>
+        <li><a href="#money-cash">Cash: what the shop hands over</a></li>
+        <li><a href="#money-refund-share">Refunds: the shop's part</a></li>
         <li><a href="#fees">Cancel, no-show and reschedule fees</a></li>
         <li><a href="#live-policies">Current live fee settings</a></li>
         <li><a href="#unpaid-fees">Unpaid fees</a></li>
@@ -370,7 +374,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 
 <main id="top">
 <header class="cover">
-  <div class="eyebrow">Business handbook · 7 December 2026</div>
+  <div class="eyebrow">Business handbook · 14 December 2026</div>
   <h1>How Just Dry Cleaners works</h1>
   <p class="lead">Every rule, flow and screen of the platform in plain language: what the customer does in the app, what the laundry shop does in the shop app, and what the operations team controls in the admin panel. Written for owners, managers, new staff and partners. No technical knowledge needed.</p>
   <ul class="facts" aria-label="At a glance">
@@ -389,6 +393,26 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 
 <section id="changes" data-title="What changed in December 2026">
 <h2>What changed in December 2026</h2>
+<h3 id="changes-14">9 to 14 December 2026</h3>
+<p>All of this is live on the server and the admin panel. The parts inside the apps need <strong>customer app 5.0.18 (24)</strong> and <strong>shop app 5.0.21 (46)</strong>, built 14 December 2026.</p>
+<ul>
+  <li><strong>The bill adds up on small card orders (9 Dec):</strong> when the laundry is less than the minimum order, the bill shows the kept part as "Minimum order top-up". Nobody pays more. See <a href="#money">Card orders</a>.</li>
+  <li><strong>No message when cleaning is finished (10 Dec):</strong> customers get no notification at "Completed at facility"; they hear next at "Out for delivery".</li>
+  <li><strong>Returning customers need 2 completed orders (11 Dec):</strong> a shop gets a customer's new orders first only after completing 2 of their orders in the zone (Runtime checks). The "Returning" badge uses the same number. See <a href="#routing-returning">Returning</a>.</li>
+  <li><strong>Admin Earnings (11 Dec, search 14 Dec):</strong> a new page under Shop Management and a tab on each shop: what the platform earned from each shop and order (commission, service fee, minimum top-up), with ramp orders marked and search by order number across all dates. See <a href="#admin-earnings">Admin Earnings</a>.</li>
+  <li><strong>New-shop ramp is easier to follow (11 Dec):</strong> Runtime checks lists every shop on the ramp; the shop app's Order history shows "New shop 1/3" and where the laundry money went. See <a href="#admin-ramp">Ramp</a>.</li>
+  <li><strong>Money figures fixed (11 Dec):</strong> refunds for items returned uncleaned are no longer taken off twice in shop revenue and settlement; the minimum top-up counts as platform money.</li>
+  <li><strong>Shops awaiting approval cannot get orders (14 Dec):</strong> greyed out in Assign shop, and cannot be linked to a customer. See <a href="#admin-orders">Assign</a>.</li>
+  <li><strong>On hold: undo a mistake (14 Dec):</strong> "Already on hold" in the shop app; the shop can remove a hold until the customer answers. See <a href="#shop-hold-withdraw">A hold added by mistake</a>.</li>
+  <li><strong>On hold: admin manages holds (14 Dec):</strong> "Take off hold" and "Put items on hold" on the order page, and a "Returned uncleaned" breakdown in Payment. See <a href="#admin-order-cards">On-hold items</a>.</li>
+  <li><strong>On-hold details in the shop app:</strong> which piece, its add-ons and how much comes off.</li>
+  <li><strong>Photos for the driver:</strong> up to 3 photos for any collection or delivery option; required for "Collect from Outside" and "Leave at the door". See <a href="#cust-book">Booking</a>.</li>
+  <li><strong>Services screen works like the shop's:</strong> items, add-ons, lines and an estimated total (estimate only). See <a href="#cust-services">Services</a>.</li>
+  <li><strong>Live tracking fixed (14 Dec):</strong> road route and arrival time on real trips, updates while the driver is stopped, smooth van, miles and nearest minute. See <a href="#cust-orders">Live tracking</a>.</li>
+  <li><strong>Smaller fixes:</strong> a £0 or empty own tip removes the tip; alterations explain when no garment or repair is chosen; a finished order no longer shows "On hold" as in progress; removing every item from an invoice draft clears it ("Draft cleared."); one degree sign on wash temperature; Back after the sign-up address step no longer reopens it; admin Edit order add-ons behave like the shop app; route order and directions handle rare addresses better.</li>
+  <li><strong>Handbook additions:</strong> how every line, small order, cash hand-over and refund share is worked out (<a href="#money-prices">Money</a>); what an empty policy box means and how the live cancellation settings combine (<a href="#fees">Fees</a>); slot rules (<a href="#hours">Business hours</a>); every background job and timer (<a href="#admin-timers">Background jobs</a>); which money figure to trust (<a href="#admin-earnings">Admin Earnings</a>).</li>
+</ul>
+<h3 id="changes-8">3 to 8 December 2026</h3>
 <p>Built or changed from 3 to 8 December 2026. All of it is live on the server and the admin panel. The parts inside the apps need <strong>customer app 5.0.14 and shop app 5.0.17</strong> (built 8 December 2026). Customer app 5.0.13 and shop app 5.0.16 were checked against the new server and still work, with the older screens (see <a href="#gaps">Not finished yet</a>).</p>
 <ul>
   <li><strong>Fee policies are live:</strong> cancellation, reschedule and no-show fees now apply in the active zones. Customers see the fee before they cancel or reschedule. See <a href="#live-policies">Current live fee settings</a>.</li>
@@ -471,13 +495,13 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td><span class="chip blue">Confirmed</span> / <span class="chip blue">Awaiting Collection</span></td><td>A shop has the order and will collect it.</td><td>Shop driver</td></tr>
     <tr><td><span class="chip blue">Driver Out for PickUp</span></td><td>Driver is on the way. Card hold is charged now. Live tracking is on.</td><td>Shop driver</td></tr>
     <tr><td><span class="chip blue">Driver Reached Pickup</span></td><td>Driver is at the customer's door (location is checked).</td><td>Shop driver</td></tr>
-    <tr><td><span class="chip blue">PickingUp and Inspection</span></td><td>Bags collected and checked at the door.</td><td>Shop driver</td></tr>
+    <tr><td><span class="chip blue">PickingUp and Inspection</span></td><td>Bags collected and checked at the door. Recorded together with In Transit; the order rests at In Transit.</td><td>Shop driver</td></tr>
     <tr><td><span class="chip blue">In Transit to Facility</span></td><td>On the way to the shop.</td><td>Shop driver</td></tr>
     <tr><td><span class="chip blue">Delivered Laundry to Shop</span></td><td>At the shop, ready to be counted.</td><td>Shop</td></tr>
-    <tr><td><span class="chip blue">Agent Added the Services</span></td><td>Items counted and priced; invoice being prepared.</td><td>Shop</td></tr>
+    <tr><td><span class="chip blue">Agent Added the Services</span></td><td>Items counted and priced. When the shop finalises the invoice, Agent Added the Services, Invoice Generated and Processing are written at the same moment and the order goes straight to Processing (the customer gets "Laundry Invoice Generated" and the "invoice ready" email).</td><td>Shop</td></tr>
     <tr><td><span class="chip blue">Invoice Generated</span></td><td>Final bill made; the balance is charged or due.</td><td>Shop / platform</td></tr>
     <tr><td><span class="chip blue">Processing</span></td><td>Being cleaned.</td><td>Shop</td></tr>
-    <tr><td><span class="chip blue">Completed (At Facility)</span></td><td>Clean and ready to go back.</td><td>Shop</td></tr>
+    <tr><td><span class="chip blue">Completed (At Facility)</span></td><td>Clean and ready to go back. No message to the customer at this step (since 10 Dec 2026).</td><td>Shop</td></tr>
     <tr><td><span class="chip blue">Out for Delivery</span> / <span class="chip blue">Driver Reached</span></td><td>On the way back / at the door.</td><td>Shop driver</td></tr>
     <tr><td><span class="chip warn">Delivery Failed</span></td><td>Nobody to receive it; a new delivery time is needed.</td><td>Customer reschedules</td></tr>
     <tr><td><span class="chip ok">Delivered</span> / <span class="chip ok">Completed</span></td><td>Handed over. Order closed. In practice the driver's "delivered" step moves the order straight from Driver Reached to Completed.</td><td>Shop driver</td></tr>
@@ -510,8 +534,20 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Retries:</strong> only temporary declines are tried again (not enough money, "try again later", bank processing error), up to 3 tries, 30 minutes apart. A hard decline (expired, lost or stolen card, "do not honour", or the bank asking for 3-D Secure) goes straight to <em>Payment failures</em> after the first try.</li>
   <li><strong>The customer can fix it themselves:</strong> when they add a new card or choose another default card, every open card order moves to that card, the failure is cleared and the order leaves Payment failures. It is charged again straight away <strong>only while automatic tries are left</strong>; once all 3 tries are used up, the order goes straight back to Payment failures and admin decides.</li>
   <li><strong>No payment, no delivery:</strong> when the driver taps "Out for delivery" on an unpaid card order, one more charge is tried on the spot. If it fails, the driver sees "Please wait for admin instruction. Payment still needs to be processed." until admin decides.</li>
-  <li><strong>Minimum order:</strong> the minimum paid at booking counts towards the laundry. If the laundry comes to less than the minimum, the difference is not refunded.</li>
+  <li><strong>Minimum order:</strong> the minimum paid at booking counts towards the laundry. If the laundry comes to less than the minimum, the difference is not refunded. Since 9 December 2026 the bill shows that kept difference as its own line, <strong>"Minimum order top-up"</strong>, so the bill adds up to what was paid (example below).</li>
 </ul>
+<div class="tbl bill"><table>
+  <thead><tr><th>Small card order: minimum £20, service fee £5, laundry only £15</th><th class="num"></th></tr></thead>
+  <tbody>
+    <tr><td>Laundry</td><td class="num">£15.00</td></tr>
+    <tr><td>Minimum order top-up</td><td class="num">£5.00</td></tr>
+    <tr><td>Service fee</td><td class="num">£5.00</td></tr>
+    <tr class="total"><td>Total</td><td class="num">£25.00</td></tr>
+    <tr><td>Paid at booking</td><td class="num">−£25.00</td></tr>
+    <tr class="total"><td>Left to pay</td><td class="num">£0.00</td></tr>
+  </tbody>
+</table></div>
+<p>Nobody pays more: the line only explains money already paid. The note "the difference is not refunded" shows only when something is left over. The server builds the bill, so all three apps show it without a new version.</p>
 
 <h3>Cash orders</h3>
 <ul>
@@ -536,15 +572,47 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   </tbody>
 </table></div>
 <p>The offer was worth £89 (every item free), but a discount can only take off what is still to pay. £30 was paid at booking (minimum order £20 + service fee £10), so the discount is £69. It is shared across the items in proportion to their prices. The other £20 of the offer goes to the customer's credit when the order is completed, and the bill says so.</p>
-<div class="note soon"><span class="label">Next release</span>The bill above, with these exact lines and the explanation under it, is being added to the customer app, the shop app and the admin order page so all three show the same thing. The apps need a new version from the app stores to show it.</div>
+<p>The customer app, the shop app and the admin order page all show this same bill (built by the server), with the same lines and explanation.</p>
+
+<h3 id="money-prices">How each line is priced</h3>
+<ul>
+  <li><strong>A line</strong> = item price × how many (at least 1), rounded to the penny. Laundry = all lines added together + all add-ons.</li>
+  <li><strong>Add-ons</strong> are charged for each piece they are on. If no pieces are marked, they are charged for the add-on's own quantity.</li>
+  <li><strong>A 2-piece suit</strong> (an item with "units", for example 2 or 3 pieces) counts as one item for the price. It only prints more tags.</li>
+  <li><strong>Which price:</strong> the zone's own price when admin has set one for that zone, otherwise the main catalogue price. Items the customer chose at booking keep the price they had then; items the shop adds later use the price on that day.</li>
+  <li><strong>Sold by the load</strong> (for example "6 kg load"): each load size is an item with its own fixed price. 2 × 6 kg loads at £18.85 = £37.70. There is no charge per extra kilo.</li>
+  <li><strong>No extra charges:</strong> the system adds no VAT line, no express or priority charge and no delivery charge. Prices are charged exactly as listed; any VAT is already inside the prices and the service fee (check with the accountant how it is declared).</li>
+</ul>
+<div class="tbl"><table>
+  <thead><tr><th>Example: one line with an add-on</th><th class="num">Amount</th></tr></thead>
+  <tbody>
+    <tr><td>3 shirts at £2.95</td><td class="num">£8.85</td></tr>
+    <tr><td>Stain Removal £3 marked on 2 of the 3 shirts</td><td class="num">£6.00</td></tr>
+    <tr class="total"><td>Line total</td><td class="num">£14.85</td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="money-small">Small orders: card and cash work differently</h3>
+<p>Same order both ways: minimum £20, service fee £5, laundry £15, shop share 80%.</p>
+<div class="tbl"><table>
+  <thead><tr><th></th><th>Card</th><th>Cash</th></tr></thead>
+  <tbody>
+    <tr><td>Customer pays</td><td>£25 at booking (£20 + £5)</td><td>£25 to the driver (£15 + £5 top-up + £5 fee)</td></tr>
+    <tr><td>Shop share worked out on</td><td>the laundry only: 80% of £15 = <strong>£12</strong></td><td>the laundry or the minimum, whichever is higher: 80% of £20 = <strong>£16</strong></td></tr>
+    <tr><td>Platform keeps</td><td>£3 commission + £5 fee + £5 top-up = £13</td><td>£4 commission + £5 fee = £9 (the shop hands this over from the cash)</td></tr>
+    <tr><td>A 50% offer on the laundry</td><td>Nothing comes off the bill: £25 was already paid at booking. The £7.50 goes to the customer's credit when the order is completed.</td><td>£7.50 comes off at the door, so the driver collects £17.50.</td></tr>
+  </tbody>
+</table></div>
 
 <h3>Who earns what on one order</h3>
 <div class="note rule"><span class="label">New-shop revenue ramp</span>When admin switches it on, a <strong>new shop's</strong> first three orders are split differently: 1st order 100% to the platform, 2nd 50% / 50%, 3rd 100% to the shop; from the 4th order the zone's normal shop share applies. These three are split on the laundry <strong>after</strong> discount. Tips still go to the shop and the service fee to the platform. It counts the shop's orders, not the customer's. See <a href="#admin-policies">Runtime checks</a>.</div>
 <ul>
   <li><strong>Shop:</strong> the zone's shop share (a percentage, for example 70% or 80%) of the laundry, plus all tips. For cash orders the share is on the laundry or the minimum order, whichever is higher. On card orders where the laundry is below the minimum, the share is worked out on the laundry only and the platform keeps the minimum-order top-up.</li>
-  <li><strong>Platform:</strong> the rest of the laundry plus the whole service fee.</li>
+  <li><strong>Platform:</strong> the rest of the laundry plus the whole service fee (and, on small card orders, the minimum order top-up).</li>
+  <li><strong>Tips are never split.</strong> The booking tip (and a repeat plan's tip) is part of the bill and goes in full to the shop. If the tip is raised after booking, only the extra is added to "Left to pay". A tip added after delivery is charged to the card on its own and paid 100% to the shop, as its own wallet line.</li>
   <li><strong>Customer fees</strong> (cancellation, no-show, reschedule, storage): go to the shop of the order the fee is for, minus the platform's share (Runtime checks, "Platform share of customer fees (%)", default 0%, so 100% to the shop). If no shop had the order yet, the platform keeps the fee. See <a href="#unpaid-fees">Unpaid fees</a>.</li>
-  <li><strong>Discounts and credit are paid by the platform.</strong> The shop's share is worked out on the price before discount, so promotions never reduce what the shop earns.</li>
+  <li><strong>Discounts and credit are paid by the platform.</strong> The shop's share is worked out on the price before discount, so promotions never reduce what the shop earns. Two exceptions: a new shop's first 3 orders (the ramp, see below, where promotions <em>and</em> credit the customer spends come off before the split), and a support-ticket coupon that admin set to be paid by the shop or shared.</li>
+  <li><strong>When the shop is paid:</strong> the earning is worked out on the invoice and credited to the shop's wallet as soon as the order is fully paid. Card: when the balance charge goes through (often before delivery), or straight away if nothing was left to pay. Cash: when the driver records the cash. A cancelled or fully refunded order is never credited, and an earning of £0 (for example a ramp 1st order with no tip) makes no wallet line.</li>
   <li>The zone's minimum order, service fee and shop share are fixed on the order when a shop accepts it. Changing the zone later does not change orders already accepted.</li>
 </ul>
 <div class="tbl"><table>
@@ -555,24 +623,45 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>Platform: £10 share + £5 fee − £10 discount</td><td class="num">£5</td></tr>
   </tbody>
 </table></div>
+<p>Note: the <a href="#admin-earnings">Admin Earnings</a> page shows "Admin earned" <strong>before</strong> the discount: £10 + £5 = £15, and "Customers paid" £60 (the bill before discount). The platform's real take after the promotion is the £5 above, which is what the order page's "Who earns what" shows.</p>
+<div class="tbl"><table>
+  <thead><tr><th>Same order on a new shop's ramp (laundry after the £10 discount = £40)</th><th class="num">Shop</th><th class="num">Platform</th></tr></thead>
+  <tbody>
+    <tr><td>1st order: laundry 100% to the platform</td><td class="num">£0 + £5 tip = £5</td><td class="num">£40 + £5 fee = £45</td></tr>
+    <tr><td>2nd order: 50 / 50</td><td class="num">£20 + £5 = £25</td><td class="num">£20 + £5 = £25</td></tr>
+    <tr><td>3rd order: laundry 100% to the shop</td><td class="num">£40 + £5 = £45</td><td class="num">£5 fee</td></tr>
+    <tr><td>4th order onwards: normal 80% share (as above)</td><td class="num">£45</td><td class="num">£5</td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="money-cash">Cash: what the shop hands over</h3>
+<p>Cash order: laundry £40, service fee £5, tip £3, shop share 80%, 10% promotion (−£4). The driver collects £44. The shop's earning is 80% of £40 = £32 + £3 tip = £35 (the share is on the price before discount). The shop owes the platform £44 − £35 = <strong>£9</strong>: the £8 commission + £5 fee − £4 discount, so the platform pays for the promotion. With a card, the platform holds all the money and owes the shop £35. The wallet shows one net figure: minus means the shop owes cash, plus means the platform owes the shop. See <a href="#admin-settlement">Cash Settlement</a>.</p>
+
+<h3 id="money-refund-share">Refunds: how much the shop gives back</h3>
+<ul>
+  <li><strong>Admin refund (part):</strong> the shop gives back the same share of its earning as the refund is of what the customer paid. Customer paid £60, shop earned £45, admin refunds £15 (25%): the shop gives back 25% of £45 = £11.25 and keeps £33.75; the platform carries the other £3.75. A full refund takes back all £45. The card is refunded first, then cash.</li>
+  <li><strong>Items returned uncleaned ("Don't clean it") on a paid card order:</strong> the customer always pays at least "Pay now". Refund = what the card has paid − the higher of "Pay now" and the new bill after discount. Order 2253: Pay now £30, bill £80 charged in full, pieces worth £50 returned, new bill £30, so £50 went back to the card. If the new bill had been £20, the refund would still be £50, because the £30 paid at booking stays. The shop's earning drops to match the new bill.</li>
+</ul>
 
 <h3 id="fees">Cancellation, no-show and reschedule fees</h3>
-<p>The amounts are set per zone by admin in <a href="#admin-policies">Policies</a>; the values in use today are under <a href="#live-policies">Current live fee settings</a>. The rules are:</p>
+<p>The amounts are set per zone by admin in <a href="#admin-policies">Policies</a>; the values in use today are under <a href="#live-policies">Current live fee settings</a>. All times are UK time.</p>
+<div class="note rule"><span class="label">Empty box = 0</span>On the Cancellation and No Show forms every number box starts empty, and an empty box is saved as 0. So an empty free window means <strong>no free window</strong> (every cancellation before collection is charged), an empty grace time means <strong>no wait on site</strong>, an empty late-driver tolerance means any lateness waives the fee, an empty courtesy count means no courtesy, and an empty per-customer cap means <strong>no cap</strong>. Only forgiveness falls back to 1 in 30 days when left empty. The "defaults" below are what the system uses only if a value was never saved at all.</div>
+<p>The rules are:</p>
 <div class="tbl"><table>
   <thead><tr><th>Situation</th><th>Rule</th></tr></thead>
   <tbody>
-    <tr><td>Cancel before collection, well ahead of the slot</td><td>Free if the collection is further away than the free window (zone setting, default 2 hours).</td></tr>
-    <tr><td>Cancel before collection, close to the slot</td><td>A fee: a fixed amount or a percentage of what was paid at booking (the zone's Fee type).</td></tr>
+    <tr><td>Cancel before collection, well ahead of the slot</td><td>Free if the start of the collection slot is further away than the free window (zone setting, in minutes; live 120).</td></tr>
+    <tr><td>Cancel before collection, close to the slot</td><td>A fee: a fixed amount or a percentage of what was paid at booking (the zone's Fee type), even if the card hold has not been charged yet. Example: 20% of £30 paid at booking = £6.</td></tr>
     <tr><td>First cancellation ever</td><td>Free, if the zone allows it, as long as the driver has not set off.</td></tr>
     <tr><td>Cancel after the driver set off</td><td>Possible until the invoice is generated, if the zone allows it (on by default). The fee is a fixed amount or a percentage of what was paid at booking (the zone's Fee type). The first-cancellation waiver does not apply.</td></tr>
-    <tr><td>Courtesy (on by default)</td><td>A customer's first cancellation in 30 days has its fee capped at £15 (count, days and cap set per zone).</td></tr>
-    <tr><td>Customer not there at collection or delivery</td><td>The driver waits the grace minutes, then records a failed attempt. Only reasons marked as chargeable (by default "Customer not home" and "Customer refused") add a no-show fee to the saved card.</td></tr>
-    <tr><td>Driver was late</td><td>No-show fee waived, and a <strong>collection</strong> reschedule caused by a late driver is free (a delivery reschedule is still charged). The lateness tolerance is set per zone.</td></tr>
-    <tr><td>Forgiveness (on by default)</td><td>No-shows are forgiven up to a number per period (default 1 in 30 days), counted separately for collections and deliveries. Earlier failed attempts count, even forgiven ones, except attempts waived because the driver was late and attempts whose reason carries no fee (since 4 Dec 2026). The same count is used for the per-customer cap.</td></tr>
-    <tr><td>Per-customer cap (zone setting)</td><td>Once a customer has the set number of failed attempts in the window (default 3 in 90 days), "Require Payment After Cap" decides. On (the default): every further no-show is charged and no longer forgiven (a late driver still waives it). Off: further no-shows in that window are free.</td></tr>
-    <tr><td>Collection fails again and again</td><td>After the order's limit of failed collections (default 3), whatever the reason (even a driver emergency), the order is cancelled ("Your order was cancelled after N missed pickup attempts.") and admin is told. Since 7 Dec 2026 a card order's "Pay now" amount is <strong>refunded automatically, minus the last attempt's no-show fee</strong> ("£Y has been refunded to your card (£P paid minus the £F fee)."); a card hold that was never charged is released. A cash order has nothing to refund; the fee goes on a saved card or on the next bill.</td></tr>
+    <tr><td>Courtesy (on by default)</td><td>The first N cancellations in the window have their fee capped at the courtesy amount (count, days and cap set per zone; live: 1 in 30 days, capped at £0, so free). It counts the customer's cancelled orders <em>booked</em> in that window, at any stage before the invoice.</td></tr>
+    <tr><td>Customer not there at collection or delivery</td><td>The driver waits the grace minutes, counted from tapping "I've arrived" (not from the start of the slot), then records a failed attempt. A no-show cannot be marked before the customer's window has started, and the driver must be within 100 metres of the address (fixed, no admin box). A percentage no-show fee is a percentage of the order amount. Only reasons marked as chargeable (by default "Customer not home" and "Customer refused") add a no-show fee to the saved card.</td></tr>
+    <tr><td>Driver was late</td><td>No-show fee waived, and a <strong>collection</strong> reschedule caused by a late driver is free (a delivery reschedule is still charged). "Late" = the driver tapped "I've arrived" more than the tolerance after the <strong>end</strong> of the booked window. The tolerance is set per zone.</td></tr>
+    <tr><td>Forgiveness (on by default)</td><td>No-shows are forgiven up to a number per period (default 1 in 30 days), counted separately for collections and deliveries. Earlier failed attempts count, even forgiven ones, except attempts waived because the driver was late and attempts whose reason carries no fee (since 4 Dec 2026).</td></tr>
+    <tr><td>Per-customer cap (zone setting)</td><td>Once a customer has the set number of failed attempts in the window, "Require Payment After Cap" decides. Unlike forgiveness, the cap counts missed collections <strong>and</strong> deliveries together (live: 2 missed collections + 1 missed delivery reach a cap of 3). On (the default): every further no-show is charged and no longer forgiven (a late driver still waives it). Off: further no-shows in that window are free.</td></tr>
+    <tr><td>Collection fails again and again</td><td>After 3 failed collections on the order (fixed; admin cannot change it in the panel), whatever the reason (even a driver emergency), the order is cancelled ("Your order was cancelled after N missed pickup attempts.") and admin is told. Since 7 Dec 2026 a card order's "Pay now" amount is <strong>refunded automatically, minus the last attempt's no-show fee</strong> ("£Y has been refunded to your card (£P paid minus the £F fee)."); a card hold that was never charged is released. A cash order has nothing to refund; the fee goes on a saved card or on the next bill.</td></tr>
     <tr><td>Delivery fails</td><td>No limit. Each time, the order goes back to the shop (Delivery Failed) and the customer picks a new delivery time.</td></tr>
-    <tr><td>Reschedule</td><td>The fee depends on <em>when</em> the change is made, not which slot changes: any reschedule before collection pays the "at pickup" fee (even a delivery-only change); later ones pay the "at delivery" fee. The first few in 30 days can be free (a separate number before and after collection). Once the laundry is collected, only the delivery slot can change. The customer sees the fee and confirms it first.</td></tr>
+    <tr><td>Reschedule</td><td>The fee depends on <em>when</em> the change is made, not which slot changes: any reschedule before the driver sets off to collect pays the "at pickup" fee (even a delivery-only change); from "I'm on the way" onwards it pays the "at delivery" fee and only the delivery slot can change. The first few in 30 days can be free (a separate number before and after collection, counted across all the customer's orders; reschedules caused by a late driver are not counted). A percentage reschedule fee is a percentage of the order amount. An optional courtesy cap limits the fee on the first N reschedules in a window. The customer sees the fee and confirms it first.</td></tr>
     <tr><td>Cash orders (or no card that works)</td><td>The fee is saved as an unpaid fee and added to the customer's next bill (see <a href="#unpaid-fees">Unpaid fees</a>). A missed delivery fee on a cash order goes on that same order's bill.</td></tr>
     <tr><td>Who keeps fees</td><td>The shop of the order the fee is for, minus the platform's share (default 0%). The platform keeps the fee only if no shop had the order.</td></tr>
   </tbody>
@@ -583,11 +672,12 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <div class="tbl"><table>
   <thead><tr><th>Policy</th><th>Current live settings</th></tr></thead>
   <tbody>
-    <tr><td>Cancellation</td><td>Free more than 120 minutes before the collection slot, otherwise £5. A customer's first cancellation ever is free. 1 courtesy cancellation per 30 days, with its fee capped at £0 (so free). After collection but before cleaning starts: £10.</td></tr>
+    <tr><td>Cancellation</td><td>Free more than 120 minutes before the collection slot, otherwise £5. A customer's first cancellation ever is free. 1 courtesy cancellation per 30 days, with its fee capped at £0 (so free). From the moment the driver sets off to collect until the shop generates the invoice: £10. After the invoice the order cannot be cancelled.</td></tr>
     <tr><td>Reschedule</td><td>Before collection: 2 free per 30 days, then £3. After collection: 1 free, then £5.</td></tr>
-    <tr><td>No-show</td><td>£10 for a missed collection or delivery. The driver waits 10 minutes on site. Waived if the driver was more than 15 minutes late. 1 no-show forgiven per 90 days. After 3 failed attempts in 30 days, every further no-show is charged.</td></tr>
+    <tr><td>No-show</td><td>£10 for a missed collection or delivery. The driver waits 10 minutes on site. Waived if the driver arrived more than 15 minutes after the end of the booked window. 1 no-show forgiven per 90 days (counted separately for collections and deliveries). After 3 failed attempts in 30 days, every further no-show is charged.</td></tr>
   </tbody>
 </table></div>
+<div class="note soon"><span class="label">How the live cancellation settings combine</span>Because the courtesy is 1 cancellation per 30 days capped at £0, a customer's first cancellation of an order booked in the last 30 days is <strong>free at any stage before the invoice</strong>, even inside the 120-minute window or after the driver has set off. The £5 and £10 fees only apply to a second cancellation within those 30 days. Cancellations made by admin, and orders cancelled after too many missed collections, also count as earlier cancellations (for the courtesy and for "first cancellation ever"). Check that this is what is wanted; if not, change the courtesy count to 0 in Policies.</div>
 <div class="note rule"><span class="label">Older orders keep older rules</span>The rules are copied onto an order when it is booked. Orders booked before 4 December 2026 keep the rules they were booked with (in practice no fees), and editing a policy later only changes new orders.</div>
 <h4>What the customer sees before paying a fee</h4>
 <ul>
@@ -711,7 +801,9 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <h3 id="rules-booking">Booking</h3>
 <ul>
   <li>Only open slots are shown. Shops can only open inside the platform's operational hours.</li>
-  <li>Collection slots start at least 2 hours from now (rounded up to the hour) and run 7 days ahead. Delivery slots start at least 24 hours out and run 21 days ahead.</li>
+  <li>Every slot is one hour long. Collection slots start at least 2 hours from now (rounded up to the hour) and run 7 bookable days ahead. Delivery slots start at least 24 hours out and run 21 bookable days ahead.</li>
+  <li>A slot is only offered if at least one shop in the zone that offers every chosen service works that whole hour (collection and delivery). See <a href="#hours">Business hours</a>.</li>
+  <li><strong>No holiday calendar.</strong> To close for a bank holiday, admin switches that weekday off in Operational Hours (it is weekly, so switch it back afterwards), or shops mark the day off. Orders already booked for that day are not moved by themselves.</li>
   <li>Delivery must be at least the slowest chosen service's turnaround after collection. The app moves the delivery date itself ("Your delivery date has been updated to…") and the server refuses a booking that breaks this rule.</li>
   <li>The customer's profile (name and phone) must be complete before booking.</li>
   <li>Before saving wash preferences the customer must accept: "You are responsible if clothes colour bleeds due to the selected wash settings."</li>
@@ -752,16 +844,16 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <div class="tbl"><table>
   <thead><tr><th>Situation</th><th>Rule</th></tr></thead>
   <tbody>
-    <tr><td>Cancel with collection still far away</td><td>Free outside the free window (zone setting, default 2 hours before collection)</td></tr>
+    <tr><td>Cancel with collection still far away</td><td>Free outside the free window (zone setting in minutes before the slot starts; live 120; empty box = no free window)</td></tr>
     <tr><td>Cancel with collection close</td><td>A fee: a fixed amount or a percentage of what was paid at booking (the zone's Fee type)</td></tr>
     <tr><td>First cancellation ever</td><td>Free before the driver sets off (zone setting)</td></tr>
     <tr><td>Cancel after the driver set off</td><td>Until the invoice, if the zone allows it (on by default); a fixed amount or a percentage</td></tr>
-    <tr><td>Courtesy</td><td>First cancellation in 30 days: fee capped at £15 (on by default)</td></tr>
+    <tr><td>Courtesy</td><td>First N cancellations in the window: fee capped at the courtesy amount (live: 1 in 30 days, capped at £0 = free, at any stage before the invoice)</td></tr>
     <tr><td>Customer not there</td><td>Driver waits the grace minutes; only chargeable reasons ("Customer not home", "Customer refused") add a no-show fee</td></tr>
     <tr><td>Driver was late</td><td>No-show fee waived; a collection reschedule is free (a delivery reschedule is not)</td></tr>
     <tr><td>Forgiveness</td><td>On by default: 1 no-show forgiven per 30 days, counted separately for collections and deliveries. Attempts waived for a late driver, or with a reason that carries no fee, are not counted</td></tr>
-    <tr><td>Per-customer cap</td><td>After the set number of failed attempts in the window (default 3 in 90 days), further no-shows are always charged ("Require Payment After Cap", on by default); with that switch off they are free</td></tr>
-    <tr><td>Reschedule</td><td>Fee depends on when: before collection the "at pickup" fee, afterwards the "at delivery" fee; the first few in 30 days can be free. A reason is required. After collection only the delivery can change. The customer sees the fee and confirms first.</td></tr>
+    <tr><td>Per-customer cap</td><td>After the set number of failed attempts in the window (collections and deliveries counted together; empty box = no cap), further no-shows are always charged ("Require Payment After Cap", on by default); with that switch off they are free</td></tr>
+    <tr><td>Reschedule</td><td>Fee depends on when: before the driver sets off the "at pickup" fee, from "I'm on the way" the "at delivery" fee; the first few in 30 days can be free. A reason is required. After collection only the delivery can change. The customer sees the fee and confirms first.</td></tr>
     <tr><td>Cash orders</td><td>Fees are saved as unpaid fees and added to the next bill; cash is blocked with unpaid fees from 2 or more orders</td></tr>
     <tr><td>Who gets fees</td><td>The shop of that order, minus the platform's share (default 0%)</td></tr>
   </tbody>
@@ -771,9 +863,10 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Cancel</strong> is possible until the invoice is generated. From "Invoice Generated" on, the customer cannot cancel.</li>
   <li><strong>Reschedule</strong> is blocked during Processing, when the driver has reached the door for delivery, after delivery or completion, and on cancelled orders. It is still possible during Out for Delivery and after a failed delivery.</li>
   <li>The driver cannot choose a new time; the customer or support does.</li>
-  <li>After the limit of failed collections (default 3, any reason) the booking is cancelled and the "Pay now" amount is refunded to the card automatically, minus the last attempt's no-show fee (since 7 Dec 2026). Failed deliveries have no limit.</li>
+  <li>After 3 failed collections (fixed, any reason) the booking is cancelled and the "Pay now" amount is refunded to the card automatically, minus the last attempt's no-show fee (since 7 Dec 2026). Failed deliveries have no limit.</li>
   <li>When the customer cancels after the card was charged, "Pay now" minus the fee is refunded to the card automatically.</li>
-  <li>Marking a failed attempt needs the driver within the zone's distance of the address (for example 100 m) and is locked until the on-site wait is over.</li>
+  <li>Marking a failed attempt needs the driver within 100 m of the address (fixed) and is locked until the on-site wait (counted from "I've arrived") is over, and never before the booked window starts.</li>
+  <li><strong>Reschedule while items are on hold</strong> (known issue): the server also allows a reschedule during On Hold, Issue Resolving, Issue Resolved, Return to Processing, Waiting for agent and Refunded. It is free there and is not limited to the delivery slot. See <a href="#known-issues">Known issues</a>.</li>
   <li>Orders booked from 21 Nov 2026 keep a copy of the cancellation, reschedule and no-show rules from the day they were booked. Editing a policy only changes new orders.</li>
   <li>The free cancellation window and reschedule times are worked out in UK time, not the phone's time.</li>
   <li>A driver cannot mark a no-show before the customer's window starts ("The collection window starts at 10:00. You can mark the customer as not available only once it has started.").</li>
@@ -863,13 +956,13 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 </ul>
 
 <h3 id="cust-services">Services</h3>
-<p>A price list: every service with "Ready in X days", its categories and per-item prices, and a calculator that shows an estimated total. It is for browsing; the booking itself starts from New Order. This list is loaded without the customer's zone, so prices can differ from what the customer's zone charges.</p>
+<p>Since customer app 5.0.15 the Services screen works like the shop app's "Add services": service cards with photos (from the website, for Wash, Dry &amp; Fold, Wash &amp; Iron, Alteration &amp; Repair, Press Only, Jewish Drycleaning Items and Duvets &amp; Bulky Items; Dry Clean and Eco Dry Clean keep their symbol), a category list whose tabs follow the scroll, and item cards. An "Add-ons &amp; Lines" sheet adds lines, add-ons and "Which pieces?". "Your Selection" / "View Summary" shows an <strong>"Estimated total"</strong> with "This is an estimate. The shop checks your items and confirms the final price." Nothing from this screen goes with a booking; the booking starts from New Order. Prices and add-ons reload each time the screen opens, so anything admin switched off or repriced drops out or changes. It uses the zone of the last address looked up in New Order in that session; without one it loads without a zone, so prices can differ from the customer's zone.</p>
 
 <h3 id="cust-book">Booking an order</h3>
 <ol class="journey">
-  <li><div><h4>Where and when</h4><p>Pick a saved address or search a UK postcode ("Please enter a full UK postcode (e.g. SW10 0AA)"). Choose the address type, the collection date and slot and how to collect (in person, outside, reception or porter), then the delivery date and slot and how to deliver (in person, leave at the door, reception or porter). Only slots that are open are shown ("No time slots available for this day. Please select another date."). Collection: the next 7 days, from 2 hours ahead (today drops off after 7 pm). Delivery: the earliest slot is 24 hours after the chosen collection, or collection plus the slowest service's turnaround if that is later; the date list covers turnaround + 7 days (between 7 and 21 days). A free-text "Driver Instructions" box goes with the order. With <strong>"Collect from Outside"</strong> a <strong>"Pickup location photo"</strong> is required ("Show us where you'll leave your bags"): 1 to 3 photos, taken in the app or chosen from the gallery. Without one the app says "Please add a photo in Driver Instructions". The photos show again on the summary under Driver Instructions and on the order details. "Use my current location" and the last 5 addresses (with Clear) speed this up. An address outside every zone cannot be booked.</p></div></li>
+  <li><div><h4>Where and when</h4><p>Pick a saved address or search a UK postcode ("Please enter a full UK postcode (e.g. SW10 0AA)"). Choose the address type, the collection date and slot and how to collect (in person, outside, reception or porter), then the delivery date and slot and how to deliver (in person, leave at the door, reception or porter). Only slots that are open are shown ("No time slots available for this day. Please select another date."). Every slot is <strong>one hour</strong>. Collection: the next 7 days that have a bookable slot (closed days are skipped), starting 2 hours from now rounded up to the next full hour; today disappears once no slot can start 2 hours ahead and end by closing time (about 17:00 with 20:00 closing). Delivery: the earliest slot is 24 hours after the chosen collection, or collection plus the slowest service's turnaround if that is later, and the list shows 21 bookable days. Turnaround is counted in whole days: "24-48 hours" means delivery at least 2 calendar days after the collection date, "48-72 hours" at least 3. The 2-hour lead time and the 24-hour gap come from the slot list; the server re-checks the dates and the shop hours, not those two gaps. A free-text "Driver Instructions" box goes with the order. Every collection and delivery option offers <strong>"Photos for the driver"</strong> ("Optional · up to 3, e.g. your front door or gate"). A photo is <strong>required</strong> for "Collect from Outside" ("Pickup location photo · Show us where you'll leave your bags") and, since customer app 5.0.15, for <strong>"Leave at the door"</strong> ("Drop-off location photo · Show us where we should leave your order"); with both the card reads "Pickup &amp; drop-off photo". 1 to 3 photos, taken in the app or chosen from the gallery. Without one the app says "Please add a photo in Driver Instructions". The photos show again on the summary under Driver Instructions and on the order details. "Use my current location" and the last 5 addresses (with Clear) speed this up. An address outside every zone cannot be booked.</p></div></li>
   <li><div><h4>What</h4><p>Tick the services (for example Dry Cleaning, Wash &amp; Iron), the number of bags and items, and whether everything goes in one bag. Set preferences per service (temperature, detergent, softener, tumble dry, ironing, instructions). Before preferences are saved the customer must accept "You are responsible if clothes colour bleeds due to the selected wash settings." For repairs, choose the garment, the repair and quantity, and add up to 5 photos per garment. If bags or items are left empty the app asks "Go Back &amp; Add" or "Proceed Anyway". If the delivery date is too soon for the slowest service's turnaround, the app moves it ("Your delivery date has been updated to…") and offers "Use suggested date" or "Change delivery date"; the server refuses a delivery that is too soon.</p></div></li>
-  <li><div><h4>Summary and payment</h4><p>Driver tip (£0, £1, £2, £5 or an own amount; the card's text says the tip goes "directly to the courier", although the system pays all tips to the shop), coupon code, offers on this order, credit note, payment by card or cash, and how often (Just once, Weekly, Every two weeks, Every four weeks). The total to pay now is minimum order + service fee + tip. The button reads <strong>"Pay Now"</strong> for card (the card is authorised with the card sheet) or <strong>"Book Now"</strong> for cash (nothing is paid now).</p></div></li>
+  <li><div><h4>Summary and payment</h4><p>Driver tip (£0, £1, £2, £5 or an own amount; since customer app 5.0.16 an own amount of 0, or left empty, removes the tip; the card's text says the tip goes "directly to the courier", although the system pays all tips to the shop), coupon code, offers on this order, credit note, payment by card or cash, and how often (Just once, Weekly, Every two weeks, Every four weeks). The total to pay now is minimum order + service fee + tip. The button reads <strong>"Pay Now"</strong> for card (the card is authorised with the card sheet) or <strong>"Book Now"</strong> for cash (nothing is paid now).</p></div></li>
 </ol>
 <h4 id="cust-checkout">More on the summary screen</h4>
 <ul>
@@ -890,7 +983,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <tbody>
     <tr><td>Header</td><td>Order number, status, when it was placed.</td></tr>
     <tr><td>Schedule</td><td>Collection and delivery times, service zone, UK time and their own time. <strong>"Add to calendar"</strong> (not shown on Completed, Cancelled or Refunded orders); see <a href="#cust-calendar">Add to calendar</a>.</td></tr>
-    <tr><td>Pickup location photo</td><td>Only for "Collect from Outside": the photo(s) the customer took of where the bags will be left. Tap to see full size.</td></tr>
+    <tr><td>Photos for the driver</td><td>Shown for any option the customer added photos to (for example where the bags will be left, or where to leave the order). Tap to see full size.</td></tr>
     <tr><td>Address and frequency</td><td>Address, frequency, bags, items inspected; for repeat orders Pause, Resume, Turn off, the tip on each order (Change / Remove) and "All orders in this recurring service".</td></tr>
     <tr><td>Services</td><td>What they chose, and separately what the shop added on the invoice.</td></tr>
     <tr><td>Buttons</td><td>While the driver can be followed (Awaiting Collection, Driver Out for PickUp, Completed (At Facility), Out for Delivery) one blue <strong>"Track driver on map"</strong> button at the top. Below it one row of small tiles: <strong>Status</strong> (the order timeline), <strong>Receipt</strong> (after the invoice) and <strong>Manage</strong> (cancel or reschedule); a tile is left out when it does not apply. Then "On hold · your reply needed" when items wait for an answer, the grey live-tracking hint box when the map is not available, Rate your order and Add extra tip.</td></tr>
@@ -915,6 +1008,11 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 
 <h4>Live tracking</h4>
 <p>While the driver is out for collection or delivery, the customer sees the driver on a map with an arrival estimate. The map can be opened from Awaiting Collection and from "Completed (At Facility)", before the driver taps "On the way".</p>
+<ul>
+  <li><strong>Since 14 Dec 2026</strong> (shop app 5.0.20+, customer app 5.0.17+): the road route and arrival time come from Google's Routes API and now really show on trips (before, real trips often had no route or time). The route refreshes every 60 seconds, or at once if the driver leaves it. The driver's phone keeps sending its position even when standing still (at least every 15 seconds) and retries after 20 seconds if sending fails.</li>
+  <li>The arrival time is rounded to the nearest minute and counts down along the road between refreshes; distance is in miles ("2.4 miles", "1 mile", "150 yards" under 0.1 mile), as the map apps show.</li>
+  <li>The van moves smoothly and keeps its direction when stopped; new Just Dry Cleans van and house markers; the map stays north-up and keeps the van and the address in view, clear of the bottom card; the route line shows only the road still ahead. Panning stops follow mode. After 45 seconds without a new position the banner says how old it is.</li>
+</ul>
 
 <h4>When something needs the customer</h4>
 <ul>
@@ -993,7 +1091,8 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Driver at the door:</strong> when the driver taps "Notify", the customer gets a push and, the first time, an SMS ("your driver has arrived…"). After three pushes only SMS is sent; at most once every 2 minutes per order. Calls go through a masked number.</li>
   <li><strong>Emails:</strong> welcome, booking confirmation, driver arrived, invoice ready, and failed or final collection attempt (with any fee).</li>
   <li><strong>Tapping a notification</strong> opens the order for "Rate your order" (which also opens the rating sheet) and "Refund issued"; "New time for order #…" opens the Add to calendar sheet; an item on hold or an on-hold reminder opens the on-hold answer sheet; the app update notice shows the "Update available" prompt. Other notifications just open the app.</li>
-  <li>Status changes, an item on hold, a failed attempt, a failed card payment.</li>
+  <li><strong>Status pushes:</strong> driver on the way, driver arrived (+ email), driver picked up, reached the shop, invoice generated (+ email), out for delivery, driver reached you, delivered. Also an item on hold, a failed attempt, a failed card payment, and "Agent/Driver Updated Invoice" when the shop updates the invoice or resolves a hold. <strong>No push</strong> when a shop accepts the order, at Processing, or (since 10 Dec 2026) when the shop marks "Completed at facility": the customer hears next at "Out for delivery".</li>
+  <li><strong>Hold removed:</strong> "Order #X: &lt;item&gt; is no longer on hold" when the shop or admin takes an item off hold (push only).</li>
   <li>Shop changed by admin ("Shop updated"), next repeat order booked, cashback added, refund issued, please rate your order.</li>
   <li>Messages sent by the team from Send Notifications.</li>
   <li><strong>"New time for order #…"</strong> (push): the pickup or delivery time changed, with the new window and "Tap to update your calendar." Tapping it opens Add to calendar.</li>
@@ -1063,6 +1162,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>"I'm on the way": the customer's card is charged for "Pay now" and the customer can follow the driver on the map. If the card hold has run out, a fresh charge is made; if it fails, the driver cannot set off.</li>
   <li>Running late? Quick buttons send "I'm up to 15 min late" to the customer or "I'm more than 15 min late" to the office.</li>
   <li>"I've arrived": the app checks the driver is within the allowed distance. If not, it says "You are not at the customer location"; "Proceed anyway" is allowed but recorded and reported to admin. Buttons "Msg customer / I'm arrived" and "Msg office / I'm arrived" tell them the driver is there: the first 3 taps send a push (the first also an SMS), after that SMS only, at most once every 2 minutes.</li>
+  <li>Customers must add a "Drop-off location photo" for "Leave at the door", but the shop app's "Leave at the door" card does not show it yet; it only shows as the thumbnail on the order card in the lists (see <a href="#known-issues">Known issues</a>).</li>
   <li>If the customer chose collection from outside, a "Pickup at the door" card shows their instructions and the photos of the pickup spot the customer took when booking. The order cards and the invoice screen also show a "Pickup location photo".</li>
   <li>Collect the bags ("Confirm Pickup &amp; Add Proof"). The <strong>number of bags is required</strong> ("Please enter number of bags") and a <strong>proof photo is required</strong>. The item count is optional, with a "Missing Information … Proceed Anyway" warning. "Print bag tags" prints one tag per bag (see <a href="#printing">Garment tags and receipts</a>).</li>
   <li>"Navigate to Facility" takes the driver to the shop and records the drop-off when the bags arrive (the screen also reminds them the invoice should be finalised within 1 hour of pickup). Drivers are told "Pickup journey is complete. Shop will handle services and delivery." Only the shop can add services and create the invoice.</li>
@@ -1117,6 +1217,16 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>The invoice changed after the hold:</strong> the hold follows its line only to a line with the same number of pieces and the same add-ons. It never moves to another garment that only shares an add-on; instead the line shows as changed and the shop or admin chooses it (see above).</li>
   <li><strong>Garment tags</strong> show only the add-ons of that piece.</li>
   <li>Admin sees the same piece, its add-ons and what comes off, and can use "Change piece" (see <a href="#admin-orders">Orders</a>).</li>
+  <li><strong>On Hold Item Details in the shop app</strong> (5.0.18+): the piece ("Item 1 · Piece 2 of 6"), "Add-ons on this piece" (or "No add-ons"), "Invoice line" when the piece is not known, and the amount: "Comes off if the customer says don't clean" before the answer, "Comes off the bill" after. Holds from before 8 Dec show no amount.</li>
+</ul>
+
+<h4 id="shop-hold-withdraw">A hold added by mistake (since 14 December 2026, shop app 5.0.21)</h4>
+<ul>
+  <li>In the On-hold item list an item fully on hold is greyed out with <strong>"Already on hold"</strong> ("You've already put &lt;item&gt; on hold"); a partly held item says "1 of 3 on hold", a service whose items are all held "All on hold".</li>
+  <li><strong>Before sending:</strong> each item in the list has "Remove" ("Remove this item? … Nothing has been sent to the customer yet.").</li>
+  <li><strong>After sending:</strong> On Hold Item Details has <strong>"Remove hold"</strong> ("Remove this hold? Only if it was put on hold by mistake. &lt;item&gt; comes off hold and the customer is told it will be cleaned as normal."). Only while the order is On hold and the customer has not answered that item; otherwise "The customer has already answered this item, so it can't be removed. Ask the office if it needs changing."</li>
+  <li>The hold is deleted. The order stays On hold if other items wait, goes to Issue Resolving if the rest are answered, or back to the status before the hold if nothing is left. The customer gets a push "Order #X: &lt;item&gt; is no longer on hold" ("The shop took &lt;item&gt; off hold. It will be cleaned as normal…").</li>
+  <li>Admin can also take items off hold (even after the customer answered) and add holds; see <a href="#admin-order-cards">On-hold items</a>.</li>
 </ul>
 
 <h3 id="shop-hold-remind">Reminding the customer to answer</h3>
@@ -1235,7 +1345,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <ul>
   <li><strong>Filters:</strong> country, city, zone and period (all time, today, last 7 days, this month, custom).</li>
   <li><strong>Attention tiles</strong> that open the right list: Action required, Unassigned shop, Payment holds, On hold.</li>
-  <li><strong>Figures:</strong> platform revenue (the platform's share), total orders and completed, active customers (whole platform), shop assignment rate, average hours from booking to completion, completed orders.</li>
+  <li><strong>Figures:</strong> platform revenue (only the platform's commission on laundry; it leaves out service fees and minimum top-ups, so it is lower than "Admin earned" on <a href="#admin-earnings">Admin Earnings</a>), total orders and completed, active customers (whole platform), shop assignment rate, average hours from booking to completion, completed orders.</li>
   <li><strong>Charts:</strong> the order pipeline (pending, in progress, out for delivery, completed), platform revenue by collection day, sales this month / last month / this year by shop and by service, each with a link to the full report.</li>
 </ul>
 
@@ -1247,7 +1357,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>All Orders</td><td>Every order, every filter, CSV download.</td></tr>
     <tr><td>Pending</td><td>Orders in progress.</td></tr>
     <tr><td>Complete / Cancelled</td><td>Finished and cancelled orders.</td></tr>
-    <tr><td>On Hold</td><td>Orders waiting on a customer or shop answer. The reason names the held item and issue (for example "Dry Clean · Silk Dress: Colour may run (+1 more)"). Admin can assign, view or delete here but cannot resolve a hold; only the customer (clean or return) and the shop (resolve or update the invoice) can. On the order page admin can remind the customer when the shop's reminders are by hand.</td></tr>
+    <tr><td>On Hold</td><td>Orders waiting on a customer or shop answer. The reason names the held item and issue (for example "Dry Clean · Silk Dress: Colour may run (+1 more)"). Admin can assign, view or delete here. Resolving a hold (finishing it on the invoice) stays with the shop, but since 14 December 2026 admin can <strong>take an item off hold</strong> and <strong>put more items on hold</strong> from the order page (see <a href="#admin-order-cards">On-hold items</a>). On the order page admin can remind the customer when the shop's reminders are by hand.</td></tr>
     <tr><td>Payment Failures</td><td>Card balances that failed after the automatic retries.</td></tr>
     <tr><td>Missed pickup refunds</td><td>Old orders cancelled after missed collections that were never refunded. See <a href="#admin-missed-refunds">below</a>.</td></tr>
   </tbody>
@@ -1277,8 +1387,9 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <h4>Assign or reassign a shop</h4>
 <ul>
   <li>Only before the driver sets off to collect, while the invoice is not final and the order is not completed, cancelled or refunded. Otherwise the button is hidden.</li>
-  <li>The window shows the order and zone, the current shop, every shop this customer used before (with "Returning" for 2+ completed orders), and the zone's active shops: current first, then nearest to the collection address, then most orders by this customer, then A–Z. Filters: Nearby (within 5 km), Open now, Returning customers only, and a search.</li>
+  <li>The window shows the order and zone, the current shop, every shop this customer used before (with "Returning" once the shop has completed the number of this customer's orders set in Runtime checks, 2 by default), and the zone's active shops: current first, then nearest to the collection address, then most orders by this customer, then A–Z. Filters: Nearby (within 5 km), Open now, Returning customers only, and a search.</li>
   <li>Each shop shows: open or closed, distance, today's hours, orders by this customer, slot room ("Slot 2/4", "Slot full · admin can still assign") and "Customer excluded".</li>
+  <li><strong>Shops awaiting approval cannot be picked</strong> (since 14 December 2026): a shop still in Onboarding requests, a rejected shop or a blocked shop is listed last, greyed out with "Awaiting approval" or "Not approved" and the reason (for example "Waiting for admin approval (onboarding request)"). The server also refuses it: "&lt;Shop&gt; cannot be given orders: &lt;reason&gt;". Linking a customer to such a shop (Customer → Shops) is refused the same way.</li>
   <li>Admin can assign even to a full or excluded shop (excluded asks first: "This customer is excluded from Shop (bad experience). Assign anyway?"), but only to a shop that offers every service on the order. The window shows "Order services: … Only shops offering all of them can take this order." (and "No shop in this zone offers all of them." when none does). A shop that lacks one is greyed out at the bottom of the list with the reason, for example "Doesn't offer Eco Dry Clean".</li>
   <li>On assign: the new shop, the old shop and the customer are notified ("Shop updated"). If two people change the same order at once, only one change goes through.</li>
 </ul>
@@ -1296,11 +1407,11 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Edit:</strong> only once the shop has added the services (Agent Added the Services) or an invoice exists.</li>
   <li><strong>Issue refund:</strong> reason required; "Full remaining" or "Partial amount"; paid back by "Card via Stripe" or "Cash (manual)" (staff hand the cash back). The window shows how much shop commission is taken back.</li>
   <li><strong>Change payment method:</strong> only after the invoice, while a balance is still due and not yet charged. A reason is required (customer asked for cash or card, card declined, no usable card, shop asked, admin correction, other with a note). Switching to cash cancels the 2-hour card charge and tells the shop to collect cash; switching to card turns the charge back on. An order booked as cash cannot be switched to card. The shop gets a "Payment method changed" notification and the order shows "Admin switched this order to CASH/CARD".</li>
-  <li><strong>Payment card:</strong> amount due, method, rates fixed for this order (minimum, service fee, shop share), and "Who earns what": the shop's total and the platform's total, line by line. The platform's total is after the discount the customer got (on a new-shop ramp order the discount is already inside the shares), so shop + platform = what the customer pays. The invoice's discount shows as its own "Promotion discount" line between the fees and Amount Due, and Total is after the discount.</li>
+  <li><strong>Payment card:</strong> amount due, method, rates fixed for this order (minimum, service fee, shop share), and "Who earns what": the shop's total and the platform's total, line by line. The platform's total is after the discount the customer got (on a new-shop ramp order the discount is already inside the shares), so shop + platform = what the customer pays. On small card orders the minimum order top-up sits in the platform's total ("Minimum order top-up (card: not part of the shop share)"). The header and Order items total use the customer bill, top-up included. See <a href="#money">Who earns what on one order</a>. <strong>"Returned uncleaned (on hold)"</strong> (since 14 Dec 2026): each item that went back uncleaned with its piece, "pieces × price", each add-on, and the customer's reason and note; the badge reads "Comes off when the shop finishes" or "Off the bill"; the footer shows "Total taken off the bill" and "Still to come off" (older holds show an estimate or "amount not known for an older hold"). The invoice's discount shows as its own "Promotion discount" line between the fees and Amount Due, and Total is after the discount.</li>
   <li><strong>Promotions card:</strong> each offer with its code (or Automatic), status (Holding, Paid, Released, Refunded), amount and the items it reduced, plus customer credit. An offer can be removed from an unpaid order (the reason is optional; "Removed by admin" is saved if blank); paid orders need a refund instead.</li>
   <li><strong>Recurring card:</strong> where the series started (opens the series page), services each time, the tip on each order (Change / Remove), every order of the series, then plan, next run, Pause / Resume / Turn off. See <a href="#recurring">Repeat orders</a>.</li>
 </ul>
-<div class="note soon"><span class="label">Next release</span>A "Customer bill" block on the Payment card: laundry, service fee, total before discount, discount, total after discount, paid at booking, left to pay, and the explanation when a discount was smaller than the offer.</div>
+<p><strong>Customer bill</strong> block on the Payment card (once the invoice is made): laundry, minimum order top-up, service fee, total before discount, discount, total after discount, paid at booking, left to pay, and the explanation when a discount was smaller than the offer. It is the same bill the customer and the shop see.</p>
 
 <h4 id="admin-order-cards">Order page: answering "what happened?"</h4>
 <ul>
@@ -1311,13 +1422,13 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Customer review</strong> for the order, and the <strong>Activity timeline</strong> of every status change.</li>
   <li><strong>Invoice:</strong> "View / Print Invoice" is always there. Until the shop saves the invoice (as a draft or final) it opens "Invoice not created yet" with the reason for the order's stage, for example "The items are still on their way to the shop." or "This order was cancelled before the shop made an invoice, so there is none to show." Once there is an invoice it opens as <strong>"Shop receipt"</strong> (the default: the receipt line for line as the shop app prints it, with the customer's address including postcode or city, and country) or <strong>"A4"</strong>; either can be printed.</li>
   <li><strong>Automatic refunds</strong> (since 8 Dec 2026): when an automatic card refund failed, the order shows "Automatic refund not sent yet" with its state ("Retrying automatically", "Refund failed", "Stopped" or "Refund sent"), <strong>"Retry now"</strong> and a stop button ("Stop retrying, e.g. after refunding the customer by hand").</li>
-  <li><strong>On-hold items</strong> (card "On-hold items (N)", moved up under Shop and open while the order is on hold): for each held item the photo (click to enlarge), pieces, the customer's answer ("Waiting for customer", "Clean it · customer accepts risk" or "Return uncleaned · off the bill"), Risk, Shop's note, "Why it goes back", Customer's note, and a timeline: Put on hold, Customer answered, Shop resolved. Pieces of one item show as "Piece 1 of 3". Each hold shows "Line: … · chosen by automatic / the shop / the customer / an admin"; "Line changed / not chosen — choose before the shop can finish" warns when the invoice changed. <strong>"Change line"</strong> lets admin pick the line (and tick "Also remove" for add-ons), then "Save line" (see <a href="#shop-hold-lines">Pieces and invoice lines</a>). When the line knows its pieces, the card shows "Piece k of n", the add-ons on that piece, the other pieces' add-ons and the amount that comes off if it goes back uncleaned, with <strong>"Change piece"</strong>. Invoice add-ons show which pieces they are on ("Re-Clean · piece 1"). While the customer has not answered, the card also shows the reminders and "Remind customer" (see <a href="#shop-hold-remind">Reminding the customer</a>).</li>
+  <li><strong>On-hold items</strong> (card "On-hold items (N)", moved up under Shop and open while the order is on hold): for each held item the photo (click to enlarge), pieces, the customer's answer ("Waiting for customer", "Clean it · customer accepts risk" or "Return uncleaned · off the bill"), Risk, Shop's note, "Why it goes back", Customer's note, and a timeline: Put on hold, Customer answered, Shop resolved. Pieces of one item show as "Piece 1 of 3". <strong>"Take off hold"</strong> (since 14 Dec 2026): "The item is cleaned as normal and stays on the bill. The hold is deleted, so it no longer shows to the customer or the shop." Allowed while the order is On hold or Issue Resolving and the shop has not finished that hold, even after the customer answered. The customer gets the push "We took &lt;item&gt; off hold". <strong>"Put items on hold"</strong> ("Found something else? The customer is asked about it too."): item → "Which line of the invoice" → "Which piece" → Risk → "Note for the customer" (required only for "Other (see note)") → "Photo (optional)". Admin can add holds while the order is Agent Added the Services, Invoice Generated, Processing, On hold or Issue Resolving (the shop only in the first three). The order goes back to On hold and the customer gets the usual push, WhatsApp and email. Both need Order Management permission. The shop is <strong>not</strong> notified when admin adds or removes a hold (see <a href="#known-issues">Known issues</a>). Each hold shows "Line: … · chosen by automatic / the shop / the customer / an admin"; "Line changed / not chosen — choose before the shop can finish" warns when the invoice changed. <strong>"Change line"</strong> lets admin pick the line (and tick "Also remove" for add-ons), then "Save line" (see <a href="#shop-hold-lines">Pieces and invoice lines</a>). When the line knows its pieces, the card shows "Piece k of n", the add-ons on that piece, the other pieces' add-ons and the amount that comes off if it goes back uncleaned, with <strong>"Change piece"</strong>. Invoice add-ons show which pieces they are on ("Re-Clean · piece 1"). While the customer has not answered, the card also shows the reminders and "Remind customer" (see <a href="#shop-hold-remind">Reminding the customer</a>).</li>
 </ul>
 
 <h4 id="admin-edit-order">Edit order</h4>
 <p>Opens once the shop has added the services or an invoice exists. Admin can change the status, frequency, shop, collection and delivery method, slots, addresses, both drivers, items and prices, and the tip, then "Save invoice". Admin cannot create new orders; orders only come from the customer app, the website and repeat plans.</p>
 <ul>
-  <li><strong>Works like the shop app</strong> (since 8 Dec 2026): clicking an item row (or +) adds one; − only takes off plain pieces. Add-ons make their own line under the item (Line 1, Line 2 …) with its own quantity; clicking a line adds one more with the same add-ons. In the add-ons window, clicking an add-on adds one of that add-on, and multi-piece lines show which pieces it is on.</li>
+  <li><strong>Works like the shop app</strong> (since 8 Dec 2026): clicking an item row (or +) adds one; − only takes off plain pieces. Add-ons make their own line under the item (Line 1, Line 2 …) with its own quantity; clicking a line adds one more with the same add-ons. In the add-ons window (since 9 Dec 2026): "Add-ons" on the plain item starts with <strong>all</strong> its plain pieces, so they become one add-on line instead of a new 1-piece line per click. On a multi-piece line the first click puts the add-on on every piece, and the piece chips take pieces off. Choosing the same add-ons again joins the existing line (no duplicate). On a 1-piece line a click raises the count.</li>
   <li>Lines made in the shop app are kept when admin saves. Before, admin's save merged them into one line.</li>
   <li>If the price changes on a paid order, the money follows the rules in <a href="#money-cases">Money back and extra charges</a>.</li>
 </ul>
@@ -1357,7 +1468,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <thead><tr><th>Page</th><th>What it is for</th></tr></thead>
   <tbody>
     <tr><td>Service Dashboard</td><td>The whole catalogue as a tree: service → category → item, with prices, add-ons, preferences and repairs. Drag to sort. Set a different price per zone (used only while "Zone catalog overlays" is on) or hide an item in a zone (applies even when that switch is off).</td></tr>
-    <tr><td>Services</td><td>Name, price, turnaround (in days), image, and <strong>"Badge (optional)"</strong> (up to 30 characters, for example "Premium · Eco" on Eco Dry Clean). A service can be <strong>priced by weight</strong>: a base price for a base weight (kg) plus a price per extra kg.</td></tr>
+    <tr><td>Services</td><td>Name, price, turnaround (in days), image, and <strong>"Badge (optional)"</strong> (up to 30 characters, for example "Premium · Eco" on Eco Dry Clean). Services sold by the load (for example Wash, Dry &amp; Fold) use items such as "6 kg load", each with its own fixed price; there is no price per extra kilo. The "Base price" and "Base weight" boxes on the service form are not saved. Switches <strong>"Number of bags"</strong> and <strong>"Number of items"</strong> decide what the customer is asked when booking that service (on 9 Dec 2026 "Number of items" was switched off for Wash, Dry &amp; Fold on live, so customers are asked for bags only).</td></tr>
     <tr><td>Categories</td><td>Groups of items, and the add-ons that go with them.</td></tr>
     <tr><td>Items (inside a category)</td><td>Name, price, <strong>Unit count</strong> (how many pieces one item is, for example a 2-piece suit; this decides how many garment tags print) and <strong>Availability</strong> ("Enabled in customer/agent apps").</td></tr>
     <tr><td>Zone scope</td><td>A switch between the Master catalog and one zone. Labels: "Zone override" (this zone has its own price), "Staged" (saved, but used only when Zone catalog overlays is on), "Hidden by parent" (hidden because its category or service is hidden); Reset goes back to the master price. The catalogue can be downloaded as CSV.</td></tr>
@@ -1401,7 +1512,8 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>Orders</td><td>All the shop's orders.</td></tr>
     <tr><td>Customers</td><td>Everyone who ordered here: returning, assigned, excluded, spend. Assign, Unlink, Exclude, Include. Recent routing changes.</td></tr>
     <tr><td>Rejected</td><td>Orders the shop declined and why.</td></tr>
-    <tr><td>Revenue</td><td>Total earnings, available balance and withdrawn, with sub-tabs Orders, Withdrawals, Payouts and Cash remitted.</td></tr>
+    <tr><td>Revenue</td><td>Total earnings, available balance and withdrawn, with sub-tabs Orders, Withdrawals, Payouts and Cash remitted. Order rows show the ramp badge and a "Minimum order top-up" figure; "Platform take" = service fee + commission + minimum top-up.</td></tr>
+    <tr><td>Admin earnings</td><td>Since 11 Dec 2026: what the platform earned from this shop, order by order. See <a href="#admin-earnings">Admin Earnings</a>.</td></tr>
     <tr><td>Report</td><td>Performance for a period: collections and deliveries early, on time or late; tips split into card, cash and extra tips; "Download PDF".</td></tr>
     <tr><td>Reviews</td><td>Customer reviews and star spread.</td></tr>
     <tr><td>Staff</td><td>The shop's employees and their permissions.</td></tr>
@@ -1412,6 +1524,17 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   </tbody>
 </table></div>
 <p><strong>Two delete buttons on the shop page:</strong> "Delete &amp; Anonymize" (header) wipes the owner's name ("Deleted User"), email, phone and password and blocks login, but keeps every order. "Delete shop" (Settings → Danger zone) removes the shop record and is refused while the shop has active orders.</p>
+
+<h4 id="admin-earnings">Admin Earnings (since 11 December 2026)</h4>
+<p>Shop Management → <strong>Admin Earnings</strong> (Shop Management permission): "What admin earned from each shop: commission, service fee and minimum top-up". The same figures for one shop are on the shop page tab <strong>"Admin earnings"</strong>.</p>
+<ul>
+  <li><strong>Tiles:</strong> Customers paid, Shops earned, Admin earned, New-shop ramp orders. <strong>Periods:</strong> Today up to All time, by collection date.</li>
+  <li><strong>Per shop, then per order:</strong> Customer paid, Shop earned ("Shop share incl. driver tips"), Admin earned ("Commission + service fee + minimum top-up"). Ramp orders carry the badge "New shop · order N".</li>
+  <li><strong>What counts:</strong> only orders that were collected and finished (Delivered or Completed) with something still paid. Refunds are taken off; items returned uncleaned are not taken off twice.</li>
+  <li><strong>"Customers paid"</strong> is the bill <em>before</em> discount (laundry + service fee + booking tip + minimum top-up), minus refunds. <strong>"Admin earned"</strong> does not take promotions or credit off. Example: laundry £50, fee £5, tip £5, promotion −£10: the page shows Customers paid £60, Shop earned £45, Admin earned £15. The customer really paid £50 and the platform's real take after the promotion is £5.</li>
+  <li><strong>Search by order number</strong> (since 14 Dec 2026), for example "2253" or "#2253": on the page it searches every shop and every date (up to 50 results, exact matches first) and shows "N orders matching … · all dates". On the shop tab the search ignores the period too; the totals stay for the chosen period.</li>
+</ul>
+<div class="note rule"><span class="label">Which money figure to use</span>Dashboard "platform revenue" = commission only. Reports "Gross" and Daily Earnings = bills before discount (laundry + fee + tip), without refunds or minimum top-ups. Top Shops "Net payout" still includes the service fee. For the real split per shop and per order use <strong>Admin Earnings</strong> or the shop's Revenue tab: they count minimum top-ups and refunds.</div>
 
 <h4>Shop Employees and Shop Dashboard</h4>
 <p>Shop Employees lists staff across all shops (add, view, edit, delete for good). The Shop Dashboard is an overview: total, active and inactive shops, employees, revenue, orders and the top shops.</p>
@@ -1463,7 +1586,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <tbody>
     <tr><td>Overall Policies</td><td>Read-only list of each zone's fees and minimum order.</td></tr>
     <tr><td>Cancellation Policy</td><td>Free window before collection, the fee before collection and after collection started (Fee type: a fixed amount or a percentage of what was paid at booking), "Allow cancel unprocessed" (whether customers may cancel after collection, until the invoice), first-cancellation leniency, courtesy (number of courtesy cancellations, window in days, fee cap), the cancel reasons customers pick, start dates.</td></tr>
-    <tr><td>No Show Policy</td><td>Collection and delivery no-show fees, grace minutes on site, waiver when the driver was late (on by default; optional tolerance in minutes), waiting time for call / SMS, forgiveness (how many no-shows are forgiven per period, default 1 in 30 days, when switched on), and a per-customer cap (after that many failed attempts in the window, default 3 in 90 days, further no-shows are charged and not forgiven while "Require Payment After Cap" is on, the default; free when it is off). Fee settings cannot be saved with a percentage over 100, a negative amount or a count or time that is not a whole number.</td></tr>
+    <tr><td>No Show Policy</td><td>Collection and delivery no-show fees, grace minutes on site, waiver when the driver was late (on by default; optional tolerance in minutes), forgiveness (how many no-shows are forgiven per period, default 1 in 30 days, when switched on), and a per-customer cap (after that many failed attempts in the window, default 3 in 90 days, further no-shows are charged and not forgiven while "Require Payment After Cap" is on, the default; free when it is off). An empty box saves as 0 (see <a href="#fees">Empty box = 0</a>). <strong>Saved but not used:</strong> "Waiting time for call / SMS", "Waiver Type", the waiver amounts, "Storage Fee Per Day" on this form (the real storage fee is on its own page) and "After Pickup (Hours)" on the Cancellation form. Fee settings cannot be saved with a percentage over 100, a negative amount or a count or time that is not a whole number.</td></tr>
     <tr><td>Reschedule Policy</td><td>Fees to move a collection or a delivery (fixed or %), per zone, and how many are free.</td></tr>
     <tr><td>Storage Fee</td><td>Free days, daily fee and maximum for orders left at the shop after a failed delivery; a default for all zones plus zone overrides. Not saved on the live system yet, so no storage fee is charged. See <a href="#storage-fee">Storage fee</a>.</td></tr>
     <tr><td>Fail attempt settings</td><td>The checklist a driver goes through before marking a failed attempt (separately for collection and delivery, per zone if needed), and the fail reasons. Each reason says whether it may charge a no-show fee, needs the checklist and needs a note. Drivers only pick the reason; they do not see the fee.</td></tr>
@@ -1491,8 +1614,40 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>Recurring test mode</td><td>Off</td><td>Minutes instead of weeks between repeat orders. For testing only.</td></tr>
     <tr><td>On-hold reminders to customers</td><td>On · 6 h · 3</td><td>"Send reminders automatically", "Hours before each reminder" (1–168) and "Most reminders per hold" (1–10); saved with "Save on-hold reminders". Off: the shop app and the order page show "Remind customer" for every shop. See <a href="#shop-hold-remind">Reminding the customer</a>.</td></tr>
     <tr><td>Customer fees</td><td>On · 2 orders · 0%</td><td>"Add unpaid fees to the customer's next bill"; "Block cash orders after unpaid fees from this many orders" (0–20, 0 = never); "Platform share of customer fees (%)" (0–100). See <a href="#unpaid-fees">Unpaid fees</a>.</td></tr>
-    <tr><td>Automatic card refunds</td><td>On · 6 tries · 1 min · 360 min</td><td>When items go back uncleaned or a paid invoice is lowered, the difference goes back to the card by itself. "Retry when Stripe fails", tries before alerting admins (1–20), first wait and longest wait (each wait is 4 times the one before). Off: admins are alerted at once and refund by hand. The card also shows which Stripe account the server uses and whether the Stripe webhook is set up.</td></tr>
+    <tr><td>Automatic card refunds</td><td>On · 6 tries · 1 min · 360 min</td><td>When items go back uncleaned or a paid invoice is lowered, the difference goes back to the card by itself. "Retry failed refunds automatically", tries before alerting admins (1–20), first wait and longest wait (each wait is 4 times the one before). Off: admins are alerted at once and refund by hand. The card also shows which Stripe account the server uses and whether the Stripe webhook is set up.</td></tr>
     <tr><td>Support policy</td><td>See <a href="#support-settings">Support policy settings</a></td><td>Who can open tickets, report windows, reply promises, shop reply time and photos. Saved with "Save support policy".</td></tr>
+  </tbody>
+</table></div>
+
+<h4 id="admin-timers">Background jobs and timers</h4>
+<p>These run by themselves on the server, all the time. None can be rescheduled from the admin panel except where a Runtime checks setting is named.</p>
+<div class="tbl"><table>
+  <thead><tr><th>Job</th><th>How often</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Held orders and head-start</td><td>Every 5 min</td><td>Sends held orders (booked at night, all shops closed, or every shop full) to shops once one can take them. Ends the preferred shop's head-start and offers the order to all shops, so the switch can come up to about 5 minutes after the head-start ends.</td></tr>
+    <tr><td>Card balance after invoice</td><td>Every 60 s</td><td>Charges the card 2 hours after the invoice is finalised; up to 3 tries, 30 minutes apart (Runtime checks).</td></tr>
+    <tr><td>Repeat orders</td><td>Every 30 s</td><td>Creates the next order of each plan when due (one interval, 7, 14 or 28 days, after the previous order was placed). Its dates are the previous ones plus one interval, and the collection must be tomorrow or later, otherwise it jumps a whole interval. Pauses after 3 failures in a row, or when cash is blocked by unpaid fees.</td></tr>
+    <tr><td>Promotions</td><td>Every 60 s</td><td>Starts and ends scheduled promotions, completes campaigns, releases 15-minute checkout holds (an offer with limited uses or budget keeps one use for the customer for 15 minutes at checkout), settles or reverses offers on closed orders.</td></tr>
+    <tr><td>Emails</td><td>Every 15 s</td><td>Sends queued emails. Sent emails older than 30 days are deleted every 6 hours.</td></tr>
+    <tr><td>On-hold reminders</td><td>Every 10 min</td><td>"Reminder: your answer is needed": every 6 hours, at most 3, never two within 30 minutes (Runtime checks). <strong>After the last reminder nothing else happens</strong>: the items are not cleaned or returned by themselves and the order stays On hold until the customer, the shop or admin acts. No storage fee applies to on-hold orders.</td></tr>
+    <tr><td>Storage fee</td><td>Every 15 min</td><td>Storage reminders, "Storage fee has started", admin "Items not collected", unpaid storage to the next order. Does nothing until a storage policy is saved.</td></tr>
+    <tr><td>Calendar updates</td><td>Every 5 min</td><td>Finds orders whose collection or delivery time changed, or that were cancelled, and sends one calendar email (and a push for a new time).</td></tr>
+    <tr><td>Automatic refund retries</td><td>Every 60 s</td><td>Retries failed automatic card refunds after 1, 4, 16, 64, 256 and 360 minutes (6 tries), then alerts admin.</td></tr>
+    <tr><td>Live tracking clean-up</td><td>Every hour</td><td>Deletes tracking data 6 hours after a trip ends, and trips still "live" after 24 hours.</td></tr>
+  </tbody>
+</table></div>
+<div class="tbl"><table>
+  <thead><tr><th>Other timers</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Shop accepts a new order</td><td>30 minutes, then the offer disappears and admin assigns. Orders held overnight can be accepted until 1 hour after the platform opens.</td></tr>
+    <tr><td>Shop counts as "online"</td><td>30 minutes after its app was last used. New orders also reach the shop app by checking every 12 seconds.</td></tr>
+    <tr><td>Invoice countdown in the shop app</td><td>60 minutes from collection. It is only a reminder: nothing happens when it runs out (no alert, no penalty). No admin box.</td></tr>
+    <tr><td>Same order tapped twice</td><td>Ignored within 2 minutes.</td></tr>
+    <tr><td>Rating request</td><td>One push, "Rate your laundry order", at delivery. No reminder and no time limit for rating.</td></tr>
+    <tr><td>Live tracking</td><td>The driver's phone sends its position about every 3 seconds (or 20 metres) when moving and at least every 15 seconds when standing still. Route and arrival time refresh every 60 seconds, or at once if the driver goes more than 100 metres off the route. The customer's map calls the position out of date after 45 seconds.</td></tr>
+    <tr><td>App update check</td><td>3 seconds after opening, then at most every 30 minutes when the app is reopened.</td></tr>
+    <tr><td>Customer credit</td><td>Expires 365 days after it was earned.</td></tr>
+    <tr><td>Shop withdrawal</td><td>Minimum £1.</td></tr>
   </tbody>
 </table></div>
 
@@ -1522,7 +1677,9 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Who joins:</strong> only shops whose address is created while the ramp is on for their zone (registered in the shop app or added by admin). Shops that already exist stay on the normal zone share.</li>
   <li><strong>The split</strong>, on the laundry after discount: 1st order 0% shop / 100% platform, 2nd 50% / 50%, 3rd 100% shop / 0% platform. 4th onward: the zone's normal shop share, worked out as usual on the price before discount. Tips always go to the shop and the service fee to the platform.</li>
   <li><strong>When it counts:</strong> an order takes the next step when a shop accepts it or admin assigns it, and the split is fixed on the order then, like the other rates. A step that is used is not given back if the order is later cancelled. While the ramp is switched off (or the zone is left out), the shop's orders use the normal share and do not use up steps; they continue when it is switched on again.</li>
-  <li>The order page (Payment card) says "New-shop ramp, order N of this shop" with that order's split.</li>
+  <li>The order page (Payment card) says "New-shop ramp, order N of this shop" with that order's split. Admin Earnings and the shop's Revenue tab show the badge "New shop · order N".</li>
+  <li>On ramp orders 1–3 everything taken off the bill comes off before the split: promotions, old-style coupons <strong>and</strong> customer credit used. On small card orders the minimum top-up still goes to the platform. Worked example under <a href="#money">Who earns what on one order</a>.</li>
+  <li><strong>In the shop app</strong> (5.0.21): Me → Order history shows a blue chip "New shop 1/3" (2/3, 3/3) under the status, and a line "1st new-shop order: laundry goes to Just Dry Cleans", "2nd new-shop order: laundry split 50 / 50" or "3rd new-shop order: laundry is all yours". Drivers do not see it.</li>
   <li>Shop Management → All Shops → Show "New-shop ramp" (all / orders left / finished) lists every shop on the ramp, how many of its 3 ramp orders are used, what the next one will be, and which orders used them (with a link to each order).</li>
 </ul>
 <h3 id="admin-promotions">Promotions, Campaigns, Banners</h3>
@@ -1612,7 +1769,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <tbody>
     <tr><td>Daily Earnings</td><td>Revenue of completed orders per day, zone or shop</td></tr>
     <tr><td>Top Services / Service Demand</td><td>Which services and categories sell most</td></tr>
-    <tr><td>Top Shops</td><td>Per shop: completed orders, gross revenue (bill totals), the zone commission % and amount, "Driver commission" (what the shop's drivers earned for collections and deliveries), "Deduction" (reschedule charges) and "Net payout" = gross − commission − driver commission − deduction</td></tr>
+    <tr><td>Top Shops</td><td>Per shop: completed orders, gross revenue (bill totals), the zone commission % and amount, "Driver commission" (what the shop's drivers earned for collections and deliveries), "Deduction" (always £0: reschedule fees go to the shop through Unpaid fees, not off the payout) and "Net payout" = gross − commission − driver commission. Gross is the bills before discount (laundry + service fee + tip), so Net payout still contains the service fee and is higher than what the shop really earns. "Commission %" is the zone's <em>current</em> %, not the one fixed on each order. Driver commission is only filled when admin types it on Edit order. Counts Delivered and Completed orders by collection date. For the real split use <a href="#admin-earnings">Admin Earnings</a>.</td></tr>
     <tr><td>Payments</td><td>Card vs cash, and why cards failed</td></tr>
     <tr><td>Cancellations</td><td>Cancel reasons, no-shows and fees</td></tr>
     <tr><td>Customers / Drivers</td><td>Spend, new vs repeat; collections, deliveries, on-time %</td></tr>
@@ -1672,7 +1829,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <section id="routing" data-title="How an order finds a shop">
 <h2>How an order finds a shop</h2>
 <ol class="journey">
-  <li><div><h4>Preferred shop first</h4><p>If admin assigned the customer to a shop, only that shop is tried. Otherwise the shops that completed this customer's earlier orders in the same zone are tried, most recent first. The first one that can take it gets the order alone for the head-start time (default 10 minutes, set in Runtime checks). It sees a countdown; the notification says "A returning customer placed order X. You have 10 minutes to accept."</p></div></li>
+  <li><div><h4>Preferred shop first</h4><p>If admin assigned the customer to a shop, only that shop is tried. Otherwise the shops that have completed at least the set number of this customer's orders in the same zone (Runtime checks, default 2) are tried, most recent first (up to 10). Shops awaiting approval, rejected or blocked are skipped. If no shop qualifies, the order goes to everyone. The first one that can take it gets the order alone for the head-start time (default 10 minutes, set in Runtime checks). It sees a countdown; the notification says "A returning customer placed order X. You have 10 minutes to accept."</p></div></li>
   <li><div><h4>Everyone in the zone</h4><p>When the head-start ends, or the preferred shop declines, every suitable shop in the zone is offered the order at once, nearest first. The shop has 30 minutes to accept.</p></div></li>
   <li><div><h4>First accept wins</h4><p>The first valid accept gets the order. Every other shop gets "This order was accepted by another agent" and the card disappears; a shop that still tries to accept is told "This order was already taken".</p></div></li>
   <li><div><h4>Nobody can take it</h4><p>The order waits (the customer is never refused) and stays in admin's Orders → Action Required as "Needs shop assignment". When no shop could even be offered it, admin also gets "Order needs manual assignment" (once per order per day) and the order is held and offered again when shops open or a slot frees up. An offer that simply ran out of time is not sent again. Admin can always assign it by hand.</p></div></li>
@@ -1827,7 +1984,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>No shop can take a held order when it is released</td><td>It goes back to held and admin gets "Order needs manual assignment" (once a day per order).</td></tr>
     <tr><td>Admin assigns a closed shop</td><td>Allowed. The assign window shows each shop's open or closed state and today's hours, so admin can choose.</td></tr>
     <tr><td>Shop accepts an order</td><td>Accept itself does not check hours; the New list already only shows orders that fit.</td></tr>
-    <tr><td>Collecting or delivering an accepted order</td><td>Not limited by the shop's hours. The driver can work the job at the booked slot even if the shop has since changed its hours. The <strong>delivery</strong> slot is not checked against the shop's hours at all, only the collection slot.</td></tr>
+    <tr><td>Collecting or delivering an accepted order</td><td>Not limited by the shop's hours. The driver can work the job at the booked slot even if the shop has since changed its hours. After a shop accepts, the delivery slot is not checked again against <em>that</em> shop's hours (only, at booking, against some shop in the zone).</td></tr>
     <tr><td>Customer reschedules before any shop accepted</td><td>Sent again with the new times, using the same rules (held if nobody can take it now).</td></tr>
     <tr><td>Customer reschedules an accepted order</td><td>The order stays with the same shop, which is notified of the new times. The new times are not checked against that shop's hours.</td></tr>
     <tr><td>Repeat order is created at night or while all shops are closed</td><td>Held and sent like a normal booking.</td></tr>
@@ -1835,8 +1992,9 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>Shop opens in the morning</td><td>The app refreshes by itself at the opening time and held orders for the zone are sent out.</td></tr>
   </tbody>
 </table></div>
-<div class="note rule"><span class="label">In short</span>Customers can book any slot inside platform hours, at any time of day. A shop is offered an order only if the collection slot is inside that shop's hours, and only while the shop is open or has its app open. After a shop accepts, hours no longer limit the order.</div>
-<div class="note soon"><span class="label">Possible next step</span>Two gaps: the delivery slot is not matched to the shop's hours, and a rescheduled accepted order is not checked against the shop's hours. Both can be added if shops should never get work outside their hours.</div>
+<div class="note rule"><span class="label">Which slots customers see</span>Since 24 November 2026 the slot list only offers one-hour slots that fit fully inside the working hours of <strong>at least one</strong> shop in the customer's zone that is active, not on hold and offers every chosen service. This applies to collection <strong>and</strong> delivery slots. The server refuses a booking otherwise: "No shop can collect at this time. Please choose another collection slot." / "No shop can deliver at this time…". Reschedules and repeat orders are not checked this way.</div>
+<div class="note rule"><span class="label">In short</span>Customers can book slots that some shop in their zone works, at any time of day. A shop is offered an order only if the collection slot is inside that shop's hours, and only while the shop is open or has its app open. After a shop accepts, hours no longer limit the order.</div>
+<div class="note soon"><span class="label">Possible next step</span>Two gaps: the delivery slot is not matched to the accepting shop's own hours, and a rescheduled accepted order is not checked against the shop's hours. Both can be added if shops should never get work outside their hours.</div>
 
 <h3 id="capacity">Slot capacity: how many orders a shop can take per hour</h3>
 <p>Admin controls this in <a href="#admin-runtime">Policies → Runtime checks</a> with the switch "Use slot capacity for all shops".</p>
@@ -2251,7 +2409,13 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>Support tickets, shop pushes</td><td>Ticket pushes to a shop go to the shop owner's phone only; managers, who can answer issues in the app, get no push.</td><td>A question from support can wait unseen when the owner is not the one handling issues.</td></tr>
     <tr><td>Storage fee</td><td>Built, but no storage fee policy exists on the live system yet.</td><td>Orders left at the shop after a failed delivery are stored free. Fees will only apply to orders booked after admin saves a policy.</td></tr>
     <tr><td>Shop app, cash order at the door</td><td>The "Leave at the door" card ("…then tap Delivered to customer.") still shows on a cash order with money due, although the driver cannot finish without collecting cash.</td><td>Confusing for drivers; the right action is "Delivery failed — customer unavailable".</td></tr>
-    <tr><td>Business hours</td><td>Only the collection slot is matched to the shop's hours; the delivery slot and a rescheduled accepted order are not.</td><td>A shop can get deliveries outside its hours.</td></tr>
+    <tr><td>Business hours</td><td>At booking both slots must fit some shop in the zone, but after a shop accepts, the delivery slot and a rescheduled order are not matched to <em>that</em> shop's hours.</td><td>A shop can get deliveries outside its hours.</td></tr>
+    <tr><td><span class="chip warn">Fees</span> Reschedule while on hold</td><td>The server allows a reschedule during On Hold, Issue Resolving, Issue Resolved, Return to Processing, Waiting for agent and Refunded. It is free there and can overwrite the collection time even though the laundry was already collected.</td><td>Block reschedule in those statuses, or treat it as delivery-only with the "at delivery" fee.</td></tr>
+    <tr><td>Shop app, "Leave at the door" photo</td><td>The customer must add a drop-off photo, but the "Leave at the door" card in the shop app does not show it (only the small thumbnail on the order card).</td><td>Drivers may miss where to leave the order.</td></tr>
+    <tr><td>On hold added or removed by admin</td><td>The shop gets no notification, and a hold added by admin is still labelled "Shop's note".</td><td>The shop learns about it only when it opens the order.</td></tr>
+    <tr><td>Customer push wording</td><td>After the shop updates the invoice or resolves a hold the customer gets "Agent/Driver Updated Invoice" / "Your agent/driver has updated invoice".</td><td>Technical wording; could read "Your bill was updated".</td></tr>
+    <tr><td>Repeat orders after a same-day collection</td><td>From reading the code: when the previous collection was the same day the plan's next order was made, the next order looks like it jumps one extra interval ahead. Not tested.</td><td>Test before telling customers.</td></tr>
+    <tr><td>Admin service form</td><td>"Base price" and "Base weight" are not saved; the Edit order "Priority Order" and "Delivery Fee" do nothing.</td><td>Looks like settings that don't exist.</td></tr>
       <tr><td><span class="chip warn">Payments</span> Stripe webhook</td><td>The Stripe webhook is built but its secret is not added on the live server yet (checked 9 Dec 2026: it answers "not set up").</td><td>The app's own refunds and charges work. Refunds, disputes or failed payments done directly in the Stripe dashboard are not recorded or alerted in admin until it is set up.</td></tr>
     <tr><td><span class="chip warn">Money</span> Bill goes up after the shop was paid its share</td><td>When a card order's price goes up after the shop's earning was already credited, the customer is charged the difference but the shop's earning is not raised.</td><td>Check the shop's earning by hand on such orders (a price going down is handled: the shop's share is taken back).</td></tr>
     <tr><td><span class="chip warn">Money</span> Cash bills changed after payment</td><td>The system does not move cash; admin gets "Paid order changed (cash)".</td><td>Staff settle the difference with the customer by hand.</td></tr>
@@ -2259,7 +2423,6 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 </table></div>
 <h3>Waiting for the next release</h3>
 <ul>
-  <li><span class="chip warn">Next release</span> The same bill in all three apps (total before and after discount, paid at booking, left to pay, and why a discount was smaller than the offer). The customer and shop apps need a new store version.</li>
   <li><span class="chip warn">New app version needed</span> The printer fixes (no more "true/false" on tags, correct £ and # signs) and the newest slot-capacity banner are in the shop app code; shops see them after updating the app.</li>
   <li><span class="chip warn">New app version needed</span> Customer app 5.0.10 (build 16) and shop app 5.0.13 (build 38), built 7 December 2026, carry the app side of everything in <a href="#changes">What changed in December 2026</a>: support tickets (Help &amp; support, Issues), the fee notices before cancelling or rescheduling, Unpaid fees and storage screens, choosing the on-hold line and one photo per piece, bold customer choices on tags and printing once. Rules worked out by the server (fees, refunds, unpaid fees on the bill) apply whatever app version is used.</li>
   <li><span class="chip warn">Not tested</span> The iPhone parts of the calendar work (customer "Add to calendar" writing the event itself, the shop app's phone calendar and its background updates) have not been tried on a real iPhone yet.</li>
@@ -2358,7 +2521,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <details><summary>A basket offer limited to two services discounted everything.</summary><p>"Basket contains service" only decides who qualifies; Whole Order Discount always covers the whole basket. Use Service Discount with those two services as the targets.</p></details>
 <details><summary>A customer gave a shop 1 star. Will their next order still go to that shop?</summary><p>Yes, until admin acts. A bad review only notifies the shop and shows in the Shop Ratings report. To stop it, admin excludes that shop for the customer (Customer → Shops → Exclude). The orders then go to the preferred shop, the next shop in the customer's history, or everyone else in the zone. See <a href="#routing-review">Bad review or bad experience</a>.</p></details>
 <details><summary>Why does the old shop no longer get this customer's orders first?</summary><p>Admin gave the customer a preferred shop. From then on only that shop gets the head-start; the old shop competes with every other shop. See <a href="#routing-move">Moving a customer to another shop</a>.</p></details>
-<details><summary>When is a customer "returning"?</summary><p>For the head-start, after a shop completes 1 order for them in the zone. The "Returning" badge in admin needs 2 completed orders at that shop. See <a href="#routing-returning">When a customer becomes "returning"</a>.</p></details>
+<details><summary>When is a customer "returning"?</summary><p>Once a shop has completed the number of their orders set in Runtime checks ("Completed orders before a shop gets the head-start", default 2) in the zone. The same number is used for the head-start and the "Returning" badge in admin. See <a href="#routing-returning">When a customer becomes "returning"</a>.</p></details>
 <details><summary>A customer booked at night. When do shops see it?</summary><p>The order is held and sent when a shop in the zone opens or opens its app. Shops can accept it until 1 hour after the platform opens; after that admin assigns it. See <a href="#hours">Business hours</a>.</p></details>
 <details><summary>Our shop is open but did not get an order in our area.</summary><p>Check the collection slot: it must be inside your business hours on the collection day. A Saturday collection is never offered to a shop whose Saturday is a day off.</p></details>
 <details><summary>A shop is closed. Can it still deliver?</summary><p>Yes. Once a shop has accepted an order, collecting and delivering are not limited by its hours. Only new offers depend on hours.</p></details>
@@ -2378,7 +2541,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 </section>
 
 <footer>
-  <p>Just Dry Cleaners business handbook · 7 December 2026. Written from the live platform and the technical system documentation. Items marked <span class="chip warn">Next release</span> are built and tested but not yet live, or need a new app version.</p>
+  <p>Just Dry Cleaners business handbook · 14 December 2026. Written from the live platform and the technical system documentation. Items marked <span class="chip warn">Next release</span> are built and tested but not yet live, or need a new app version.</p>
 </footer>
 </main>
 <aside class="otp" aria-label="On this page">
