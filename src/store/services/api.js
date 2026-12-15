@@ -2677,7 +2677,7 @@ export const api = createApi({
       providesTags: ["RevenueRampPolicy"],
     }),
 
-    /** Shops on the new-shop ramp, with their ramp orders (Runtime checks list). */
+    /** Shops on the new-shop ramp, with their ramp orders (All Shops → Show "New-shop ramp"). */
     getRevenueRampShops: builder.query({
       query: () => ({
         url: "admin/revenueRampPolicy/shops",
@@ -2695,7 +2695,7 @@ export const api = createApi({
       invalidatesTags: ["RevenueRampPolicy"],
     }),
 
-    /** Shops with their own slot capacity switched on (Runtime checks list). */
+    /** Shops with their own slot capacity switched on (All Shops → Show "New-shop ramp"). */
     getShopCapacityOverrides: builder.query({
       query: () => ({
         url: "admin/runtimeSettings/shopCapacityOverrides",

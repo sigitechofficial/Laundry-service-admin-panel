@@ -11,6 +11,8 @@ import {
 import useToaster from "../../components/ui/Toaster";
 import DeleteShopModal from "./DeleteShopModal";
 import { useShopListTableFilters } from "./useShopListTableFilters";
+import RampShopsTable from "./RampShopsTable";
+import { isRampView } from "./rampShops";
 import ShopDirectoryToolbar from "./ShopDirectoryToolbar";
 import ListPagination from "../order-management/ListPagination";
 import { useOrderListPageData } from "../order-management/useOrderListPageData";
@@ -41,6 +43,9 @@ export default function Shops() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [shopToDelete, setShopToDelete] = useState(null);
   const [viewRow, setViewRow] = useState(null);
+  // "" = all shops; "ramp…" = the new-shop ramp list (was on Runtime checks).
+  const [listView, setListView] = useState("");
+  const rampView = isRampView(listView);
   const navigate = useNavigate();
   const { success, error } = useToaster();
 
@@ -300,15 +305,17 @@ export default function Shops() {
             onStatusIdChange={tableFilters.setStatusId}
             dateRange={tableFilters.dateRange}
             onDateRangeChange={tableFilters.setDateRange}
-            onClearFilters={tableFilters.clearFilters}
-            hasActiveFilters={tableFilters.hasActiveFilters}
+            onClearFilters={() => { tableFilters.clearFilters(); setListView(""); }}
+            hasActiveFilters={tableFilters.hasActiveFilters || Boolean(listView)}
+            view={listView}
+            onViewChange={setListView}
             isRefreshing={Boolean(isTableLoading && shopsData.length)}
             onExport={csv.run}
             isExporting={csv.isExporting}
             exportCount={totalRows}
           />
         }
-        footer={
+        footer={rampView ? null : (
           <ListPagination
             page={tableFilters.page}
             pageSize={tableFilters.pageSize}
@@ -317,14 +324,18 @@ export default function Shops() {
             onPageSizeChange={tableFilters.setPageSize}
             noun="shops"
           />
-        }
+        )}
       >
-        <Table
-          columns={customerColumns}
-          rows={shopsData}
-          rowKey={(row) => row.id}
-          empty={emptyMessage}
-        />
+        {rampView ? (
+          <RampShopsTable view={listView} search={tableFilters.debouncedSearch} zoneId={tableFilters.zoneId} />
+        ) : (
+          <Table
+            columns={customerColumns}
+            rows={shopsData}
+            rowKey={(row) => row.id}
+            empty={emptyMessage}
+          />
+        )}
       </DirectoryTableWrap>
 
       <DirectoryViewModal

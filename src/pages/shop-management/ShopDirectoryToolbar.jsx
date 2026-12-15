@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { Field, Input, Select } from "../../design-system";
 import { useGetAllZonesQuery } from "../../store/services/api";
+import { SHOP_LIST_VIEWS, isRampView } from "./rampShops";
 import {
   DirectoryClearButton,
   DirectoryExportButton,
@@ -41,6 +42,8 @@ export default function ShopDirectoryToolbar({
   onDateRangeChange,
   onClearFilters,
   hasActiveFilters,
+  view = "",
+  onViewChange,
   isRefreshing = false,
   onExport,
   isExporting = false,
@@ -88,8 +91,20 @@ export default function ShopDirectoryToolbar({
           id="shop-directory-search"
           value={searchInput ?? ""}
           onChange={onSearchInputChange}
-          placeholder="Shop name, email, or address"
+          placeholder={isRampView(view) ? "Shop name or order number" : "Shop name, email, or address"}
         />
+        {onViewChange ? (
+          <DirectoryToolSelect>
+            <Select
+              aria-label="Show"
+              value={view || ""}
+              onChange={(value) => onViewChange(value)}
+              options={SHOP_LIST_VIEWS}
+              placeholder="All shops"
+            />
+          </DirectoryToolSelect>
+        ) : null}
+        {isRampView(view) ? null : (
         <DirectoryToolSelect>
           <Select
             aria-label="Shop status"
@@ -99,6 +114,7 @@ export default function ShopDirectoryToolbar({
             placeholder="All statuses"
           />
         </DirectoryToolSelect>
+        )}
         <DirectoryToolSelect>
           <Select
             aria-label="Zone"
@@ -108,6 +124,7 @@ export default function ShopDirectoryToolbar({
             placeholder={zoneOptions.length <= 1 ? "No zones loaded" : "All zones"}
           />
         </DirectoryToolSelect>
+        {isRampView(view) ? null : (
         <DirectoryTool
           as="button"
           type="button"
@@ -116,10 +133,11 @@ export default function ShopDirectoryToolbar({
         >
           {datesActive ? "Registered dates · on" : "Registered dates"}
         </DirectoryTool>
+        )}
         <DirectoryToolbarEnd>
           {hasActiveFilters ? <DirectoryClearButton onClick={onClearFilters} /> : null}
           {isRefreshing ? <span style={{ fontSize: 13, color: "#5c6673" }}>Refreshing…</span> : null}
-          {onExport ? (
+          {onExport && !isRampView(view) ? (
             <DirectoryExportButton
               onClick={onExport}
               loading={isExporting}
@@ -129,7 +147,7 @@ export default function ShopDirectoryToolbar({
         </DirectoryToolbarEnd>
       </DirectoryToolbar>
 
-      {moreOpen ? (
+      {moreOpen && !isRampView(view) ? (
         <DirectoryMorePanel>
           <Field label="Registered from" htmlFor="shop-directory-start">
             <Input
