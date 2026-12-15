@@ -1103,10 +1103,12 @@ export default function OrderDetailsPage() {
         refundSummary?.otherRefunded != null ? toNumber(refundSummary.otherRefunded) : null,
       platformLaundryShare,
       serviceFee: serviceFeeRevenue,
+      revenueRampStep: commercialTerms?.revenueRampStep ?? null,
     });
     const {
       adminTotal,
       platformMinimumTopUp,
+      discountOffPlatform,
       customerGross,
       discount,
       offBillRefunded,
@@ -1132,6 +1134,7 @@ export default function OrderDetailsPage() {
       agentTotal,
       adminTotal,
       platformMinimumTopUp,
+      discountOffPlatform,
       customerGross,
       discount,
       refunded,
@@ -3145,6 +3148,14 @@ export default function OrderDetailsPage() {
                       <span>Minimum order top-up (card: not part of the shop share)</span>
                       <strong>
                         {formatMoney(earningsBreakdown.platformMinimumTopUp, paymentCurrencySymbol)}
+                      </strong>
+                    </div>
+                  ) : null}
+                  {earningsBreakdown.discountOffPlatform > 0 ? (
+                    <div className={styles.earningsRow}>
+                      <span>Discount given to the customer</span>
+                      <strong>
+                        −{formatMoney(earningsBreakdown.discountOffPlatform, paymentCurrencySymbol)}
                       </strong>
                     </div>
                   ) : null}

@@ -56,5 +56,41 @@ test("older backend without bill totals / refund split keeps the old numbers", (
   assert.equal(m.customerGross, 40);
   assert.equal(m.offBillRefunded, 10);
   assert.equal(m.customerNet, 25);
-  assert.equal(m.adminTotal, 16);
+  assert.equal(m.adminTotal, 11); // £6 + £10 fee − £5 discount the platform paid
+});
+
+test("order 2264 (live 15 Dec): platform pays the 10% promotion, shop + admin = what the customer paid", () => {
+  const m = orderMoneySplit({
+    totals: { minimumTopUp: 0, keptMinimum: 0, beforeDiscount: 39.5, afterDiscount: 36.55 },
+    paymentType: "cash", discount: 2.95, totalRefunded: 0, otherRefunded: 0,
+    platformLaundryShare: 14.75, serviceFee: 10, revenueRampStep: null,
+  });
+  assert.equal(m.discountOffPlatform, 2.95);
+  assert.equal(m.adminTotal, 21.8);
+  assert.equal(14.75 + m.adminTotal, m.customerNet); // shop £14.75
+});
+
+test("shop pays part of the discount: the platform takes off only its own part", () => {
+  // £30 laundry, 50/50, £10 off; shop pays 40% (£4): shop 15 − 4 = 11, platform 15 + 4 = 19
+  // (backend already moved the £4), then the whole £10 comes off the platform: 19 + 10 − 10.
+  const m = orderMoneySplit({
+    totals: { minimumTopUp: 0, keptMinimum: 0, beforeDiscount: 40, afterDiscount: 30 },
+    paymentType: "card", discount: 10, totalRefunded: 0, otherRefunded: 0,
+    platformLaundryShare: 19, serviceFee: 10,
+  });
+  assert.equal(m.discountOffPlatform, 10);
+  assert.equal(m.adminTotal, 19);
+  assert.equal(11 + m.adminTotal, m.customerNet);
+});
+
+test("ramp order: the share is already on the laundry after discount, nothing taken off twice", () => {
+  // £30 laundry, £4.50 off, ramp step 2 (50/50 of £25.50).
+  const m = orderMoneySplit({
+    totals: { minimumTopUp: 0, keptMinimum: 0, beforeDiscount: 40, afterDiscount: 35.5 },
+    paymentType: "cash", discount: 4.5, totalRefunded: 0, otherRefunded: 0,
+    platformLaundryShare: 12.75, serviceFee: 10, revenueRampStep: 2,
+  });
+  assert.equal(m.discountOffPlatform, 0);
+  assert.equal(m.adminTotal, 22.75);
+  assert.equal(12.75 + m.adminTotal, m.customerNet);
 });
