@@ -64,6 +64,8 @@ function CodesField({ value, onChange }) {
   );
 }
 
+/** "1 order", "3 orders" */
+const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? "" : "s"}`;
 const moneyOf = (n, sym) => `${currencyPrefix(sym)}${Number(n).toFixed(2).replace(/\.00$/, "")}`;
 const APPLIES = [
   { value: "once", label: "Once on the order" },
@@ -138,8 +140,8 @@ function summaryOf(f, { targetNames, nameOf, priceOf, serviceNameOf, currencySym
   const needs = f.on === "order" && f.needs && needNames ? ` when it includes ${needNames}` : "";
   const codeList = parseCodes(f.code).codes;
   const codeUses = f.who === "code" && f.codeLimitMode === "each" && num(f.codeLimit)
-    ? ` (${codeList.length > 1 ? "each code" : "the code"} up to ${num(f.codeLimit)} times)`
-    : f.who === "code" && codeList.length > 1 && num(f.totalUses) ? ` (${num(f.totalUses)} uses, all codes together)` : "";
+    ? ` (${codeList.length > 1 ? "each code" : "the code"} up to ${plural(num(f.codeLimit), "time")})`
+    : f.who === "code" && codeList.length > 1 && num(f.totalUses) ? ` (${plural(num(f.totalUses), "use")}, all codes together)` : "";
   const who = f.who === "code" ? ` for customers who enter ${codeList.length > 1 ? `any of ${codeList.length} codes (${codeList.join(", ")})` : codeList[0] || "a code"}${codeUses}`
     : f.who === "first" ? " on a new customer's first order" : " for everyone";
   // e.g. ", 20 Nov 09:00 – 25 Nov 2026 18:00" (UK time)
@@ -151,7 +153,7 @@ function summaryOf(f, { targetNames, nameOf, priceOf, serviceNameOf, currencySym
       : ", starting today";
   const stop = [
     num(f.budget) ? `stops when ${money(f.budget)} has been given` : null,
-    num(f.totalUses) ? `stops after ${num(f.totalUses)} orders` : null,
+    num(f.totalUses) ? `stops after ${plural(num(f.totalUses), "order")}` : null,
   ].filter(Boolean).join(" or ");
   return `${off}${cap}${min}${needs}${who}${when}. ${num(f.perCustomer) ? `Each customer can use it ${num(f.perCustomer) === 1 ? "once" : `${num(f.perCustomer)} times`}.` : "No limit per customer."}${stop ? ` It ${stop}.` : ""}`;
 }
@@ -478,7 +480,7 @@ export default function QuickOfferForm({ open, resume = false, onClose, onSaved,
                 </Field>
               )}
               {f.codeLimitMode === "each" && num(f.totalUses) && num(f.codeLimit) && num(f.codeLimit) * codeCount > num(f.totalUses) ? (
-                <p className="qo-note">Total orders is {num(f.totalUses)}: it stops after {num(f.totalUses)} orders in all, before the codes reach their limits.</p>
+                <p className="qo-note">Total orders is {num(f.totalUses)}: it stops after {plural(num(f.totalUses), "order")} in all, before the codes reach their limits.</p>
               ) : null}
             </>
           ) : null}
