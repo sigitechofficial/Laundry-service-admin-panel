@@ -43,6 +43,7 @@ import {
 } from "./promotionForm.js";
 import PromotionHelp, { WorkedExample } from "./PromotionHelp";
 import { catalogSampleOrder } from "./promotionExamples.js";
+import { formWarnings, promotionAlerts, timeStatus } from "./promotionInsights.js";
 import BulkDealsEditor, {
   dealsSummary, useServiceItemCatalog,
 } from "./BulkDealsEditor";
@@ -229,10 +230,10 @@ function promotionSummary(form, zoneName, catalogOptions = {}, dealsApi = null, 
     const total = Number(form.maxDiscountCap) > 0 ? `, at most ${money(form.maxDiscountCap, sym)} in total` : ", with no limit on the total";
     what = `${amount} off every single piece in ${targets} (a piece never goes below zero)${total}`;
   } else if (ITEM_SCOPE_TYPES.includes(bt)) what = `${value} on ${targets}`;
+  else what = `${value} off the order`;
   if (valueSet && asksAddOns(form) && form.targetType !== "all") {
     what += addOnsOf(form) === "include" ? " · add-ons on them included" : " · add-ons not included";
   }
-  else what = `${value} off the order`;
 
   const codes = form.couponCodes.map((c) => c.code);
   const how = form.activationType === "automatic"
@@ -274,7 +275,7 @@ function promotionSummary(form, zoneName, catalogOptions = {}, dealsApi = null, 
   const often = [
     firstOrder === "only" ? "Once per customer (their first order)"
       : !isPosInt(perCustomer) ? "No per-customer limit" : Number(perCustomer) === 1 ? "Once per customer" : `${perCustomer} times per customer`,
-    isPosInt(form.globalUsageLimit) ? `first ${form.globalUsageLimit} uses in total` : null,
+    isPosInt(form.globalUsageLimit) ? `first ${form.globalUsageLimit} use${Number(form.globalUsageLimit) === 1 ? "" : "s"} in total` : null,
   ].filter(Boolean).join(", ");
 
   return [what, how, audience || null, where, spend ? `On ${spend}` : null, when, often].filter(Boolean);
@@ -296,26 +297,35 @@ function PromotionSummaryBar({ parts }) {
 /* ─── Wizard Step Indicator ─────────────────────────────────────────────── */
 
 
-function StepIndicator({ step, onSelect }) {
+/** Steps with their state: current, done (✓), or needs fixing (!, after Next / Save found it). */
+function StepIndicator({ step, onSelect, errors = [], showErrors = false }) {
   return (
-    <div className="flex gap-1 mb-6">
-      {STEPS.map((label, i) => (
-        <button
-          key={label}
-          type="button"
-          onClick={() => onSelect(i)}
-          className={`flex-1 text-xs py-2 rounded-lg transition-all font-medium ${
-            i === step
-              ? "bg-blue-600 text-white"
-              : i < step
-              ? "bg-blue-100 text-blue-700"
-              : "bg-gray-100 text-gray-500"
-          }`}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
+    <ol className="m-0 p-0 list-none flex gap-1 mb-6" aria-label="Steps">
+      {STEPS.map((label, i) => {
+        const bad = Boolean(errors[i]) && (showErrors || i < step);
+        const done = i < step && !errors[i];
+        const tone = i === step
+          ? (bad ? "bg-red-600 text-white" : "bg-blue-600 text-white")
+          : bad ? "bg-red-50 text-red-700 ring-1 ring-red-200"
+          : done ? "bg-blue-100 text-blue-700"
+          : "bg-gray-100 text-gray-500";
+        return (
+          <li key={label} className="flex-1 min-w-0">
+            <button
+              type="button"
+              onClick={() => onSelect(i)}
+              aria-current={i === step ? "step" : undefined}
+              title={bad ? errors[i] : undefined}
+              className={`w-full text-xs py-2 px-1 rounded-lg transition-all font-medium truncate ${tone}`}
+            >
+              <span className="mr-1" aria-hidden>{bad ? "!" : done ? "✓" : i + 1}</span>
+              {label}
+              {bad ? <span className="sr-only"> — needs fixing</span> : null}
+            </button>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -460,6 +470,31 @@ function BudgetView({ budget, currencySymbol, booked }) {
   );
 }
 
+/** Review step: one card per step, with a link back to that step. */
+function ReviewCard({ n, title, onEdit, children }) {
+  return (
+    <section className="rounded-xl border border-gray-200 bg-white">
+      <header className="flex items-center justify-between gap-2 border-b border-gray-100 px-4 py-2">
+        <h4 className="m-0 text-sm font-semibold text-gray-900">
+          <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-blue-50 text-[11px] font-bold text-blue-700">{n}</span>
+          {title}
+        </h4>
+        <button type="button" onClick={onEdit} className="text-xs font-semibold text-blue-700 hover:underline">Edit</button>
+      </header>
+      <dl className="m-0 divide-y divide-gray-100 px-4">{children}</dl>
+    </section>
+  );
+}
+
+function ReviewRow({ label, value, strong = false }) {
+  return (
+    <div className="grid grid-cols-[150px_1fr] gap-3 py-2 text-sm">
+      <dt className="text-gray-500">{label}</dt>
+      <dd className={`m-0 min-w-0 break-words ${strong ? "font-semibold text-gray-900" : "text-gray-800"}`}>{value}</dd>
+    </div>
+  );
+}
+
 function ViewSection({ title, children }) {
   return (
     <section>
@@ -470,119 +505,170 @@ function ViewSection({ title, children }) {
 }
 
 /** Read-only promotion summary: what it gives, to whom, under which rules, and when. */
-/**
- * "Applies to" for the View popup: the target kind plus the names of the picked
- * services / categories / items / add-ons. While the catalog is loading it shows the
- * count; an id no longer in the catalog shows as #id.
- */
-function appliesToLabel(p, catalogOptions = {}) {
-  const kindLabel = labelOf(ITEM_TARGET_TYPES, p.targetType);
-  if (!p.targetType || p.targetType === "all") return kindLabel;
+
+/** Names of what the offer is on (services / categories / items / add-ons), [] for all items. */
+function targetNamesOf(p, catalogOptions = {}) {
+  if (!p.targetType || p.targetType === "all") return [];
   const ids = (parseJson(p.targetIds, []) || []).map(String);
-  if (!ids.length) return kindLabel;
-  const options = catalogOptions[p.targetType] || [];
-  if (!options.length) return `${kindLabel} · ${ids.length}`;
-  const nameById = new Map(options.map((o) => [String(o.value), o.label]));
-  return `${kindLabel}: ${ids.map((id) => nameById.get(id) || `#${id}`).join(", ")}`;
+  const nameById = new Map((catalogOptions[p.targetType] || []).map((o) => [String(o.value), o.label]));
+  return ids.map((id) => nameById.get(id) || `#${id}`);
 }
 
-function PromotionViewBody({ promotion: p, campaign, catalogOptions, currencySymbol }) {
+const ALERT_TONES = {
+  danger: "border-red-200 bg-red-50 text-red-800",
+  warning: "border-amber-200 bg-amber-50 text-amber-900",
+  info: "border-blue-200 bg-blue-50 text-blue-900",
+};
+const TIME_TONES = {
+  danger: "bg-red-50 text-red-700 border-red-200",
+  warning: "bg-amber-50 text-amber-800 border-amber-200",
+  info: "bg-blue-50 text-blue-700 border-blue-200",
+  neutral: "bg-white text-gray-700 border-gray-200",
+};
+
+function AlertList({ alerts }) {
+  if (!alerts.length) return null;
+  return (
+    <ul className="m-0 p-0 list-none space-y-2" aria-label="Things to notice">
+      {alerts.map((a) => (
+        <li key={a.text} className={`rounded-lg border px-3 py-2 text-sm font-medium ${ALERT_TONES[a.tone]}`}>
+          {a.tone === "danger" ? "⛔ " : a.tone === "warning" ? "⚠️ " : "ℹ️ "}{a.text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CopyCode({ code, muted }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    navigator.clipboard?.writeText(code).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    }).catch(() => {});
+  };
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      title={copied ? "Copied" : "Copy code"}
+      className={`inline-flex items-center gap-1.5 font-mono text-sm font-bold tracking-wide px-2.5 py-1 rounded-md border ${
+        muted ? "border-gray-200 text-gray-400 line-through" : "border-blue-200 bg-white text-blue-800 hover:bg-blue-50"
+      }`}
+    >
+      {code}
+      <span className="font-sans text-[11px] font-medium text-gray-500 no-underline">{copied ? "Copied ✓" : "Copy"}</span>
+    </button>
+  );
+}
+
+function PromotionViewBody({ promotion: p, campaign, catalogOptions, currencySymbol, zoneName, onEdit, onReport }) {
+  const form = useMemo(() => formFromPromotion(p), [p]);
+  const sentence = promotionSummary(form, zoneName, catalogOptions, null, currencySymbol)[0];
+  const alerts = promotionAlerts(p, campaign, { money: (m) => moneyFromMinor(m, currencySymbol) });
+  const time = timeStatus(p);
   const zones = parseJson(p.zoneIds, []) || [];
   const days = parseJson(p.recurringDays, []) || [];
-  const dayText = days.length
-    ? WEEKDAYS.filter((d) => days.includes(d.value)).map((d) => d.label).join(", ")
-    : null;
+  const dayText = days.length ? WEEKDAYS.filter((d) => days.includes(d.value)).map((d) => d.label).join(", ") : null;
   const windowText = p.recurringStartTime && p.recurringEndTime
     ? `${String(p.recurringStartTime).slice(0, 5)}–${String(p.recurringEndTime).slice(0, 5)}`
     : null;
   const coupons = p.couponCodes || [];
+  const activeCodes = coupons.filter((c) => c.isActive !== false);
   const used = Number(p.globalUsedCount || 0);
   const booked = Number(p.bookedCount ?? p.globalReservedCount ?? 0);
+  const limit = p.globalUsageLimit != null ? Number(p.globalUsageLimit) : null;
   const budget = budgetBreakdown(campaign);
-  const limit = p.globalUsageLimit;
-  const subtotalRule = [
-    p.minSubtotal != null && p.minSubtotal !== "" ? `min ${money(p.minSubtotal, currencySymbol)}` : null,
-    p.maxSubtotal != null && p.maxSubtotal !== "" ? `max ${money(p.maxSubtotal, currencySymbol)}` : null,
-  ].filter(Boolean).join(" · ");
-  const periodLimits = [
-    p.perDayLimit ? `${p.perDayLimit} / day per customer` : null,
-    p.perWeekLimit ? `${p.perWeekLimit} / week per customer` : null,
-  ].filter(Boolean).join(" · ");
+  const itemScope = ITEM_SCOPE_TYPES.includes(p.benefitType);
+  const names = targetNamesOf(p, catalogOptions);
+  const amountItems = itemScope && p.benefitType !== "bundle" && effectiveMode(p) === "amount";
+  const zoneText = p.zoneScopeMode === "all" ? "All zones"
+    : `${p.zoneScopeMode === "excluded" ? "All zones except " : ""}${zones.map(zoneName).join(", ") || "none chosen"}`;
+  const conds = Array.isArray(p.conditions) ? p.conditions : [];
+  const firstOrder = firstOrderRule(form.conditions);
+  const minSpend = Number(p.minSubtotal) > 0 ? money(p.minSubtotal, currencySymbol) : null;
+  const maxSpend = Number(p.maxSubtotal) > 0 ? money(p.maxSubtotal, currencySymbol) : null;
+  const perCustomer = p.perCustomerLimit;
 
   return (
     <div className="space-y-5">
-      <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+      {/* The offer at a glance */}
+      <div className="rounded-xl border border-blue-100 bg-gradient-to-b from-blue-50 to-white p-4 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="m-0 text-xs font-semibold uppercase tracking-wide text-gray-500">{benefitLabel(p.benefitType)}</p>
-            <p className="m-0 mt-1 text-2xl font-bold text-gray-900 break-words">{valueLabel(p, currencySymbol)}</p>
-            <p className="m-0 mt-1 text-sm text-gray-600">
-              {p.activationType === "coupon_required" ? "Needs a coupon code" : "Applies automatically"}
-              {" · "}
-              {p.zoneScopeMode === "all" ? "All zones" : `${labelOf(ZONE_SCOPES, p.zoneScopeMode)} (${zones.length})`}
-            </p>
+            <p className="m-0 text-xs font-semibold uppercase tracking-wide text-blue-700">{benefitLabel(p.benefitType)}</p>
+            <p className="m-0 mt-1 text-3xl font-bold text-gray-900 break-words">{valueLabel(p, currencySymbol)}</p>
           </div>
           <DirectoryDotPill tone={STATUS_TONES[p.status] || "neutral"}>{statusLabel(p.status)}</DirectoryDotPill>
         </div>
-        <div className="grid grid-cols-3 gap-2 mt-4">
-          <ViewStat
-            label="Paid orders"
-            value={limit ? `${used} / ${limit}` : used}
-            hint={[booked ? `${booked} booked, not paid` : null, limit ? `${Math.max(0, limit - used - booked)} left` : "No limit"].filter(Boolean).join(" · ")}
-          />
-          <ViewStat label="Per customer" value={p.perCustomerLimit ?? "∞"} hint="uses each" />
-          <ViewStat label="Coupons" value={coupons.length} hint={coupons.length ? null : "None"} />
+        <p className="m-0 text-[15px] leading-snug text-gray-900">{sentence}</p>
+        <div className="flex flex-wrap gap-2">
+          {p.activationType === "coupon_required" ? (
+            activeCodes.length ? activeCodes.slice(0, 4).map((c) => <CopyCode key={c.code} code={c.code} />)
+              : <span className="text-sm font-semibold text-red-700">No active code</span>
+          ) : (
+            <span className="inline-flex items-center rounded-md border border-green-200 bg-green-50 px-2.5 py-1 text-sm font-semibold text-green-800">Applied automatically — no code</span>
+          )}
+          {activeCodes.length > 4 ? <span className="self-center text-sm text-gray-600">+{activeCodes.length - 4} more codes</span> : null}
+          <span className={`inline-flex items-center rounded-md border px-2.5 py-1 text-sm font-medium ${TIME_TONES[time.tone]}`}>🗓 {time.text}</span>
         </div>
+        {onEdit || onReport ? (
+          <div className="flex flex-wrap gap-2 border-t border-blue-100 pt-3">
+            {onEdit ? <Button size="sm" onClick={onEdit}>{canPause(p.status) ? "Edit live offer" : "Edit"}</Button> : null}
+            {onReport ? <Button size="sm" variant="secondary" onClick={onReport}>Report</Button> : null}
+          </div>
+        ) : null}
       </div>
 
-      {p.description ? <p className="m-0 text-sm text-gray-700">{p.description}</p> : null}
+      <AlertList alerts={alerts} />
+
+      <div className="grid grid-cols-3 gap-2">
+        <ViewStat label="Paid orders" value={limit ? `${used} / ${limit}` : used} hint={limit ? `${Math.max(0, limit - used - booked)} left` : "no limit"} />
+        <ViewStat label="Booked, not paid" value={booked} hint={booked ? "hold the offer" : "none"} />
+        <ViewStat label="Per customer" value={perCustomer ?? "∞"} hint={perCustomer ? `order${Number(perCustomer) === 1 ? "" : "s"} per customer` : "no limit"} />
+      </div>
 
       <BudgetView budget={budget} currencySymbol={currencySymbol} booked={booked} />
 
-      <ViewSection title="Who & where">
+      <ViewSection title="What customers get">
         <DirectoryViewFields
           fields={[
-            {
-              label: "Campaign",
-              value: campaign
-                ? `${campaign.name} · ${campaignStatusLabel(campaign.status)}${campaignStopReason(campaign) ? ` (${stopReasonText(campaignStopReason(campaign), campaign).toLowerCase()})` : ""}`
-                : "None",
-            },
-            { label: "Activation", value: labelOf(ACTIVATION_TYPES, p.activationType) },
-            { label: "Visibility", value: labelOf(VISIBILITY_OPTIONS, p.visibility) },
-            { label: "Zones", value: p.zoneScopeMode === "all" ? "All zones" : `${labelOf(ZONE_SCOPES, p.zoneScopeMode)} · ${zones.length} zone${zones.length === 1 ? "" : "s"}` },
-            { label: "Currency", value: p.currency || "—" },
-            ITEM_SCOPE_TYPES.includes(p.benefitType) ? { label: "Applies to", value: appliesToLabel(p, catalogOptions) } : null,
+            { label: "Discount", value: <strong>{valueLabel(p, currencySymbol)}</strong> },
+            amountItems ? { label: "How it's taken off", value: isAmountOnce(p) ? "Once on the order, shared by the pieces" : "On every piece" } : null,
+            itemScope ? {
+              label: "Applies to",
+              value: names.length ? (
+                <span className="flex flex-wrap gap-1">
+                  <span className="text-gray-500 mr-1">{labelOf(ITEM_TARGET_TYPES, p.targetType)}:</span>
+                  {names.map((n) => <span key={n} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-800">{n}</span>)}
+                </span>
+              ) : labelOf(ITEM_TARGET_TYPES, p.targetType),
+            } : { label: "Applies to", value: "The whole order (service fee not included)" },
             addOnsLabel(p) ? { label: "Add-ons", value: addOnsLabel(p) } : null,
-          ]}
-        />
-      </ViewSection>
-
-      <ViewSection title="Rules">
-        <DirectoryViewFields
-          fields={[
-            subtotalRule ? { label: "Basket subtotal", value: subtotalRule } : null,
+            Number(p.maxDiscountCap) > 0 && !isAmountOnce(p) ? { label: "Most off one order", value: money(p.maxDiscountCap, currencySymbol) } : null,
+            minSpend || maxSpend ? {
+              label: itemScope ? "Spend on these items" : "Laundry total",
+              value: [minSpend ? `over ${minSpend}` : null, maxSpend ? `up to ${maxSpend}` : null].filter(Boolean).join(", "),
+            } : null,
             p.minQuantity ? { label: "Min items", value: p.minQuantity } : null,
-            periodLimits ? { label: "Limits", value: periodLimits } : null,
-            { label: "Priority", value: `${p.priority ?? 50} (higher wins)` },
-            { label: "Stackable", value: p.stackable ? `Yes${p.stackGroup ? ` · group ${p.stackGroup}` : ""}` : "No — best single promotion" },
           ]}
         />
       </ViewSection>
 
-      <ViewSection title="When">
+      <ViewSection title="Who can use it">
         <DirectoryViewFields
           fields={[
-            { label: "Starts", value: fmtDay(promotionDay(p, "start"), "00:00") || "When published" },
-            { label: "Ends", value: fmtDay(promotionDay(p, "end"), "23:59") || "No end date" },
-            dayText || windowText ? { label: "Only on", value: [dayText, windowText].filter(Boolean).join(" · ") } : null,
+            { label: "How", value: p.activationType === "coupon_required" ? "Customer enters a code at checkout" : "Applied automatically" },
+            { label: "Visibility", value: labelOf(VISIBILITY_OPTIONS, p.visibility) },
+            firstOrder === "only" ? { label: "Customers", value: "New customers — first order only" }
+              : firstOrder === "never" ? { label: "Customers", value: "Not on a customer's first order" } : null,
+            conds.filter((c) => c.conditionType && c.conditionType !== "FIRST_ORDER").length
+              ? { label: "Audience rules", value: `${conds.filter((c) => c.conditionType && c.conditionType !== "FIRST_ORDER").length} more rule(s) — see Edit → Audience` }
+              : null,
           ]}
         />
-      </ViewSection>
-
-      {coupons.length > 0 && (
-        <ViewSection title="Coupon codes">
-          <div className="flex flex-wrap gap-2">
+        {coupons.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-2">
             {coupons.map((c) => (
               <span
                 key={c.id || c.code}
@@ -590,12 +676,43 @@ function PromotionViewBody({ promotion: p, campaign, catalogOptions, currencySym
                 title={c.isActive === false ? "Deactivated" : undefined}
               >
                 {c.code}
-                {c.usedCount ? <span className="text-gray-500"> · {c.usedCount} used</span> : null}
+                <span className="font-sans text-gray-500"> · {c.usedCount || 0} used{c.usageLimit ? ` of ${c.usageLimit}` : ""}</span>
               </span>
             ))}
           </div>
-        </ViewSection>
-      )}
+        )}
+      </ViewSection>
+
+      <ViewSection title="Where & when">
+        <DirectoryViewFields
+          fields={[
+            { label: "Zones", value: zoneText },
+            { label: "Currency", value: p.currency || "—" },
+            { label: "Starts", value: fmtDay(promotionDay(p, "start"), p.startTime || "00:00") || "When published" },
+            {
+              label: "Ends",
+              value: promotionDay(p, "end")
+                ? <span>{fmtDay(promotionDay(p, "end"), p.endTime || "23:59")} <span className="text-gray-500">· {time.text}</span></span>
+                : "No end date — runs until paused",
+            },
+            dayText || windowText ? { label: "Only on", value: [dayText, windowText].filter(Boolean).join(" · ") } : null,
+          ]}
+        />
+      </ViewSection>
+
+      <ViewSection title="Rules">
+        <DirectoryViewFields
+          fields={[
+            campaign && !isOwnBudget(campaign)
+              ? { label: "Budget from", value: `Campaign “${campaign.name}” · ${campaignStatusLabel(campaign.status)}` }
+              : null,
+            { label: "Other offers", value: p.stackable ? `Combines with them${p.stackGroup ? ` (group ${p.stackGroup})` : ""}` : "Doesn't combine — the customer gets the single best offer" },
+            { label: "Priority", value: `${p.priority ?? 50} (higher wins a tie)` },
+            p.description ? { label: "Note", value: p.description } : null,
+          ]}
+        />
+      </ViewSection>
+
     </div>
   );
 }
@@ -657,6 +774,8 @@ export default function PromotionsPage() {
   // Item offers pick services first too (only those services' items are listed).
   const dealsApi = useServiceItemCatalog(showForm && ["bundle", "item_discount", "service_discount"].includes(form.benefitType));
   const [showHelp, setShowHelp] = useState(false);
+  // After Next / Save found a problem, the step shows it in red until it is fixed.
+  const [triedStep, setTriedStep] = useState(false);
 
   const [fetchPromotion] = useLazyGetPromotionByIdQuery();
   const [createPromotion, { isLoading: creating }] = useCreatePromotionMutation();
@@ -690,7 +809,9 @@ export default function PromotionsPage() {
   );
   const formCurrency = promotionCurrency(form, zonesCurrency);
   const formSymbol = symbolOf(formCurrency);
-  const currencyRules = { zonesCurrency, currencySymbol: formSymbol };
+  const currencyRules = { zonesCurrency, currencySymbol: formSymbol, serviceOf: dealsApi.serviceOf, nameOf: dealsApi.nameOf };
+  // Problems on each step (Review has none of its own): shown on the step tabs and Review.
+  const stepErrors = STEPS.map((_, i) => (i < STEPS.length - 1 ? validateStep(i, form, dealsApi.priceOf, currencyRules) : null));
 
   const campaignOptions = useMemo(() => [
     { value: "", label: "None (own limits)" },
@@ -755,6 +876,7 @@ export default function PromotionsPage() {
     setForm(nextForm);
     setConfirmDiscard(false);
     setWizardStep(0);
+    setTriedStep(false);
     setFromQuick(false);
     setShowForm(true);
   };
@@ -820,7 +942,15 @@ export default function PromotionsPage() {
       const promo = res?.data ?? res;
       setEditId(row.id);
       setTypeLocked(isTypeLocked(promo));
-      openForm(formFromPromotion(promo));
+      // What it already has, so Total Uses and Budget can't be set below it.
+      const c = promo.campaign || campaignOf(row);
+      openForm({
+        ...formFromPromotion(promo),
+        taken: {
+          orders: Number(promo.globalUsedCount || 0) + Number(promo.globalReservedCount || 0),
+          budgetMinor: c && isOwnBudget(c) ? budgetTakenMinor(c) : 0,
+        },
+      });
     } catch (err) {
       toast.error(err?.data?.message || "Failed to load promotion");
     } finally {
@@ -842,16 +972,25 @@ export default function PromotionsPage() {
       currencySymbol: symbolOf(row.currency),
       sharedBudgetName: c && !isOwnBudget(c) ? c.name : null,
       taken: (row.globalUsedCount || 0) + (row.globalReservedCount || 0),
+      takenBudgetMinor: c && isOwnBudget(c) ? budgetTakenMinor(c) : 0,
+      startDay: promotionDay(row, "start"),
+      startText: promotionDay(row, "start") ? `${shortDay(promotionDay(row, "start"))}, ${row.startTime || "00:00"}` : "",
+      // What can't change while live, in plain words.
+      summary: promotionSummary(formFromPromotion(row), zoneName, catalogOptions, null, symbolOf(row.currency)).slice(0, 2).join(" · "),
+      codes: (row.couponCodes || []).filter((cc) => cc.isActive !== false).map((cc) => cc.code),
     });
   };
 
   // Moving forward validates every step in between.
+  const showStepProblem = (s) => {
+    setWizardStep(s);
+    setTriedStep(true);
+    wizardTopRef.current?.closest(".jd-modal__b")?.scrollTo({ top: 0, behavior: "smooth" });
+  };
   const goToStep = (target) => {
     for (let s = wizardStep; s < target; s += 1) {
-      const err = validateStep(s, form, dealsApi.priceOf, currencyRules);
-      if (err) {
-        setWizardStep(s);
-        toast.error(err);
+      if (stepErrors[s]) {
+        showStepProblem(s);
         return;
       }
     }
@@ -861,13 +1000,10 @@ export default function PromotionsPage() {
   // Save; with goLive the promotion is published straight away (like Create promotion's "Save & go live").
   const handleSave = async (goLive = false) => {
     if (saving || publishing) return;
-    for (let s = 0; s < STEPS.length - 1; s += 1) {
-      const err = validateStep(s, form, dealsApi.priceOf, currencyRules);
-      if (err) {
-        setWizardStep(s);
-        toast.error(err);
-        return;
-      }
+    const bad = stepErrors.findIndex(Boolean);
+    if (bad !== -1) {
+      showStepProblem(bad);
+      return;
     }
     try {
       const payload = buildPayload(form, { zonesCurrency });
@@ -1577,48 +1713,120 @@ export default function PromotionsPage() {
       case 5: { // Review
         const days = WEEKDAYS.filter((d) => form.recurringDays.includes(d.value)).map((d) => d.label).join(", ");
         const timeWindow = form.recurringStartTime && form.recurringEndTime ? `${form.recurringStartTime}–${form.recurringEndTime}` : "";
+        const problems = stepErrors.map((err, i) => (err ? { i, err } : null)).filter(Boolean);
+        const warnings = formWarnings(form, { priceOf: dealsApi.priceOf, isNew: !editId, money: (n) => money(n, formSymbol) });
+        const targetList = form.targetType === "all" ? ["All items"]
+          : (catalogOptions[form.targetType] || []).filter((o) => form.targetIds.map(String).includes(String(o.value))).map((o) => o.label);
+        const zonesText = form.zoneScopeMode === "all" ? "All zones"
+          : `${form.zoneScopeMode === "excluded" ? "All zones except " : ""}${form.zoneIds.map(zoneName).join(", ") || "none chosen"}`;
+        const perCustomer = (perCustomerLock?.value ?? form.perCustomerLimit) || null;
+        const firstOrder = firstOrderRule(form.conditions);
+        const otherRules = form.conditions.filter((c) => c.conditionType && c.conditionType !== "FIRST_ORDER").length;
+        const amountItems = itemScope && form.benefitType !== "bundle" && mode === "amount";
+        const go = (i) => setWizardStep(i);
         return (
           <div className="space-y-4">
-            <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-3">
-              <h3 className="font-semibold text-gray-900">Review Promotion</h3>
-              <div className="grid grid-cols-2 gap-3 text-sm">
-                <div><span className="text-gray-500">Name:</span> <strong>{form.name || "—"}</strong></div>
-                <div><span className="text-gray-500">Type:</span> <strong>{benefitLabel(form.benefitType)}</strong></div>
-                <div><span className="text-gray-500">Value:</span> <strong>{valueLabel(form, formSymbol)}</strong></div>
-                <div><span className="text-gray-500">Currency:</span> <strong>{formCurrency || "Not chosen"}</strong></div>
-                {form.benefitType === "first_x_orders_discount" && (
-                  <div><span className="text-gray-500">Orders:</span> <strong>First {form.firstOrders}</strong></div>
-                )}
-                {itemScope && form.benefitType !== "bundle" && (
-                  <div><span className="text-gray-500">Targets:</span> <strong>{form.targetType === "all" ? "All items" : (catalogOptions[form.targetType] || []).filter((o) => form.targetIds.map(String).includes(o.value)).map((o) => o.label).join(", ") || `${form.targetIds.length} selected`}</strong></div>
-                )}
-                {form.benefitType === "bundle" && (
-                  <div className="col-span-2"><span className="text-gray-500">Deals:</span> <strong>{dealsSummary(form.deals, { ...dealsApi, currencySymbol: formSymbol }) || "—"}</strong></div>
-                )}
-                <div><span className="text-gray-500">Zone:</span> <strong>{form.zoneScopeMode === "all" ? "All Zones" : `${form.zoneScopeMode === "excluded" ? "All except " : ""}${form.zoneIds.length} zones`}</strong></div>
-                <div><span className="text-gray-500">Zone overrides:</span> <strong>{form.zoneOverrides.filter((o) => overrideAllowed(form, o.zoneId)).length || "None"}</strong></div>
-                <div><span className="text-gray-500">Activation:</span> <strong>{form.activationType === "automatic" ? "Auto" : "Coupon"}</strong></div>
-                <div><span className="text-gray-500">Coupons:</span> <strong>{form.couponCodes.map((c) => c.code).join(", ") || "None"}</strong></div>
-                <div><span className="text-gray-500">Conditions:</span> <strong>{form.conditions.filter((c) => c.conditionType).length || "None"}</strong></div>
-                <div><span className="text-gray-500">Global Limit:</span> <strong>{form.globalUsageLimit || "No limit"}</strong></div>
-                <div><span className="text-gray-500">Budget:</span> <strong>{form.campaignId ? "Campaign budget" : form.budget ? money(form.budget, formSymbol) : "No limit"}</strong></div>
-                <div><span className="text-gray-500">Per Customer:</span> <strong>{(perCustomerLock?.value ?? form.perCustomerLimit) || "No limit"}{perCustomerLock ? " (set by type)" : ""}</strong></div>
-                <div><span className="text-gray-500">Subtotal:</span> <strong>{[form.minSubtotal ? `over ${money(form.minSubtotal, formSymbol)}` : "", form.maxSubtotal ? `up to ${money(form.maxSubtotal, formSymbol)}` : ""].filter(Boolean).join(", ") || "Any"}</strong></div>
-                {showsPeriodLimits(form.benefitType) && (
-                  <div><span className="text-gray-500">Per Customer per Day / Week:</span> <strong>{form.perDayLimit || "No limit"} / {form.perWeekLimit || "No limit"}</strong></div>
-                )}
-                <div><span className="text-gray-500">Minimum items:</span> <strong>{form.minQuantity || "None"}</strong></div>
-                <div><span className="text-gray-500">Priority:</span> <strong>{form.priority === "" ? 50 : form.priority}</strong></div>
-                <div><span className="text-gray-500">Combines with other offers:</span> <strong>{form.stackable ? "Yes" : "No, the best saving is used"}</strong></div>
-                <div><span className="text-gray-500">Visibility:</span> <strong>{labelOf(VISIBILITY_OPTIONS, form.visibility)}</strong></div>
-                <div><span className="text-gray-500">Campaign:</span> <strong>{form.campaignId ? campaignOptions.find((c) => c.value === String(form.campaignId))?.label || "Selected" : "None"}</strong></div>
-                <div><span className="text-gray-500">Dates (UK):</span> <strong>{form.startDate ? `${shortDay(form.startDate)} ${form.startTime || "00:00"}` : "When published"} — {form.endDate ? `${shortDay(form.endDate)} ${form.endTime || "23:59"}` : "No end"}</strong></div>
-                <div><span className="text-gray-500">Recurring:</span> <strong>{[days, timeWindow].filter(Boolean).join(" ") || "Every day, all day"}</strong></div>
-                {form.description?.trim() ? (
-                  <div className="col-span-2"><span className="text-gray-500">Description:</span> <strong>{form.description.trim()}</strong></div>
-                ) : null}
+            {problems.length ? (
+              <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4">
+                <p className="m-0 font-semibold text-red-800">Fix {problems.length === 1 ? "this" : `these ${problems.length}`} before saving</p>
+                <ul className="m-0 mt-2 p-0 list-none space-y-1">
+                  {problems.map(({ i, err }) => (
+                    <li key={i} className="text-sm text-red-800">
+                      <button type="button" className="font-semibold underline mr-1" onClick={() => go(i)}>{STEPS[i]}</button>
+                      {err}
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </div>
+            ) : (
+              <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+                <strong>Everything needed is filled in.</strong> Check the highlighted values below, then save.
+              </div>
+            )}
+            {warnings.length ? (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+                <p className="m-0 font-semibold text-amber-900">Please check</p>
+                <ul className="m-0 mt-2 pl-5 space-y-1 text-sm text-amber-900">
+                  {warnings.map((w) => <li key={w}>{w}</li>)}
+                </ul>
+              </div>
+            ) : null}
+
+            <ReviewCard n={1} title="What customers get" onEdit={() => go(0)}>
+              <ReviewRow label="Name" value={form.name || "—"} />
+              <ReviewRow label="Discount" value={valueLabel(form, formSymbol)} strong />
+              <ReviewRow label="Type" value={benefitLabel(form.benefitType)} />
+              {form.benefitType === "first_x_orders_discount" ? <ReviewRow label="Orders" value={`First ${form.firstOrders}`} strong /> : null}
+              {itemScope && form.benefitType !== "bundle" ? (
+                <ReviewRow
+                  label="Applies to"
+                  value={targetList.length ? (
+                    <span className="flex flex-wrap gap-1">
+                      {targetList.map((n) => <span key={n} className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-800">{n}</span>)}
+                    </span>
+                  ) : `${form.targetIds.length} selected`}
+                />
+              ) : null}
+              {form.benefitType === "bundle" ? <ReviewRow label="Deals" value={dealsSummary(form.deals, { ...dealsApi, currencySymbol: formSymbol }) || "—"} strong /> : null}
+              {amountItems ? <ReviewRow label="How it's taken off" value={isAmountOnce(form) ? "Once on the order, shared by the pieces" : "On every piece"} strong /> : null}
+              {asksAddOns(form) ? <ReviewRow label="Add-ons" value={addOnsOf(form) === "include" ? "Included" : "Not included"} /> : null}
+              {capVisible && Number(form.maxDiscountCap) > 0 ? <ReviewRow label="Most off one order" value={money(form.maxDiscountCap, formSymbol)} /> : null}
+              {form.description?.trim() ? <ReviewRow label="Description" value={form.description.trim()} /> : null}
+            </ReviewCard>
+
+            <ReviewCard n={2} title="Where" onEdit={() => go(1)}>
+              <ReviewRow label="Zones" value={zonesText} />
+              <ReviewRow label="Currency" value={formCurrency || "Not chosen"} />
+              <ReviewRow label="Zone changes" value={form.zoneOverrides.filter((o) => overrideAllowed(form, o.zoneId)).length || "None"} />
+            </ReviewCard>
+
+            <ReviewCard n={3} title="Who can use it" onEdit={() => go(2)}>
+              <ReviewRow label="How" value={form.activationType === "automatic" ? "Applied automatically" : "Customer enters a code"} strong />
+              {form.activationType === "coupon_required" ? (
+                <ReviewRow
+                  label={`Code${form.couponCodes.length === 1 ? "" : "s"}`}
+                  value={form.couponCodes.length ? (
+                    <span className="flex flex-wrap gap-1">
+                      {form.couponCodes.map((c) => <span key={c.code} className="rounded-md border border-blue-200 bg-white px-2 py-0.5 font-mono text-xs font-bold text-blue-800">{c.code}</span>)}
+                    </span>
+                  ) : <span className="text-red-700 font-semibold">None added</span>}
+                />
+              ) : null}
+              <ReviewRow label="Visibility" value={labelOf(VISIBILITY_OPTIONS, form.visibility)} />
+              <ReviewRow
+                label="Customers"
+                value={[
+                  firstOrder === "only" ? "First order only" : firstOrder === "never" ? "Not on a first order" : "Everyone",
+                  otherRules ? `${otherRules} more rule${otherRules === 1 ? "" : "s"}` : null,
+                ].filter(Boolean).join(" · ")}
+              />
+            </ReviewCard>
+
+            <ReviewCard n={4} title="Limits" onEdit={() => go(3)}>
+              <ReviewRow label="Total orders" value={form.globalUsageLimit || "No limit"} strong={Boolean(form.globalUsageLimit)} />
+              <ReviewRow label="Per customer" value={perCustomer ? `${perCustomer}${perCustomerLock ? " (set by type)" : ""}` : "No limit"} />
+              {showsPeriodLimits(form.benefitType) && (form.perDayLimit || form.perWeekLimit) ? (
+                <ReviewRow label="Per day / week" value={`${form.perDayLimit || "∞"} / ${form.perWeekLimit || "∞"}`} />
+              ) : null}
+              <ReviewRow
+                label="Budget"
+                value={form.campaignId ? `Campaign “${campaignOptions.find((c) => c.value === String(form.campaignId))?.label || "selected"}”` : form.budget ? money(form.budget, formSymbol) : "No limit"}
+                strong={Boolean(form.budget || form.campaignId)}
+              />
+              <ReviewRow
+                label={itemScope ? "Spend on these items" : "Laundry total"}
+                value={[form.minSubtotal ? `over ${money(form.minSubtotal, formSymbol)}` : "", form.maxSubtotal ? `up to ${money(form.maxSubtotal, formSymbol)}` : ""].filter(Boolean).join(", ") || "Any"}
+              />
+              {form.minQuantity ? <ReviewRow label="Minimum items" value={form.minQuantity} /> : null}
+              <ReviewRow label="Other offers" value={form.stackable ? "Combines with them" : "Doesn't combine — best single offer"} />
+              <ReviewRow label="Priority" value={form.priority === "" ? 50 : form.priority} />
+            </ReviewCard>
+
+            <ReviewCard n={5} title="When (UK time)" onEdit={() => go(4)}>
+              <ReviewRow label="Starts" value={form.startDate ? `${shortDay(form.startDate)}, ${form.startTime || "00:00"}` : "When published"} strong />
+              <ReviewRow label="Ends" value={form.endDate ? `${shortDay(form.endDate)}, ${form.endTime || "23:59"}` : "No end date — runs until paused"} strong />
+              <ReviewRow label="Only on" value={[days, timeWindow].filter(Boolean).join(" · ") || "Every day, all day"} />
+            </ReviewCard>
           </div>
         );
       }
@@ -1708,8 +1916,13 @@ export default function PromotionsPage() {
       {/* ─── Wizard Modal ─────────────────────────────────────── */}
       <Modal open={showForm} onClose={requestCloseForm} title={editId ? "Edit promotion" : "Create promotion"} size="xl" maxHeight="fixed" hideFooter closeOnBackdrop={false}>
         <div className="p-4" ref={wizardTopRef}>
-          <StepIndicator step={wizardStep} onSelect={(i) => (i <= wizardStep ? setWizardStep(i) : goToStep(i))} />
+          <StepIndicator step={wizardStep} errors={stepErrors} showErrors={triedStep} onSelect={(i) => (i <= wizardStep ? setWizardStep(i) : goToStep(i))} />
           <PromotionSummaryBar parts={promotionSummary(form, zoneName, catalogOptions, dealsApi, formSymbol)} />
+          {triedStep && stepErrors[wizardStep] ? (
+            <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+              <strong>Fix this to continue:</strong> {stepErrors[wizardStep]}
+            </div>
+          ) : null}
           {renderStep()}
           <div className="flex justify-between mt-6">
             <Button
@@ -1769,8 +1982,19 @@ export default function PromotionsPage() {
       </Modal>
 
       {/* ─── View Modal ───────────────────────────────────────── */}
-      <DirectoryViewModal open={!!viewRow} onClose={() => setViewRow(null)} title={viewRow?.name || "Promotion"} size="md">
-        {viewRow && <PromotionViewBody promotion={viewRow} campaign={campaignOf(viewRow)} catalogOptions={catalogOptions} currencySymbol={symbolOf(viewRow.currency)} />}
+      <DirectoryViewModal open={!!viewRow} onClose={() => setViewRow(null)} title={viewRow?.name || "Promotion"} size="lg">
+        {viewRow && (
+          <PromotionViewBody
+            promotion={viewRow}
+            campaign={campaignOf(viewRow)}
+            catalogOptions={catalogOptions}
+            currencySymbol={symbolOf(viewRow.currency)}
+            zoneName={zoneName}
+            onReport={() => { setReportRow(viewRow); setViewRow(null); }}
+            onEdit={canEdit(viewRow.status) ? () => { openEdit(viewRow); setViewRow(null); }
+              : canPause(viewRow.status) ? () => { openLiveEdit(viewRow); setViewRow(null); } : null}
+          />
+        )}
       </DirectoryViewModal>
 
       {/* ─── Publish Confirm ──────────────────────────────────── */}

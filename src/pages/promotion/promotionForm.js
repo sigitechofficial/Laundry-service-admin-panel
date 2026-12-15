@@ -329,7 +329,23 @@ export function buildPayload(form, { zonesCurrency = "" } = {}) {
  * `zonesCurrency`: promotionZonesCurrency for the form; `currencySymbol`: the promotion
  * currency's symbol, for messages that name an amount.
  */
-export function validateStep(step, form, priceOf, { zonesCurrency = "", currencySymbol = "" } = {}) {
+/** Today and the time now in the UK ('YYYY-MM-DD', 'HH:MM'): promotion days and times are UK. */
+export function ukNow(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(now);
+  const get = (t) => parts.find((x) => x.type === t)?.value;
+  return { day: `${get("year")}-${get("month")}-${get("day")}`, time: `${get("hour")}:${get("minute")}` };
+}
+
+/**
+ * The first problem on a step, or null.
+ * ctx.serviceOf(itemId): the item's service (items must be in the chosen services);
+ * ctx.nameOf(itemId): its name for the message; ctx.now: for "end date has passed".
+ * form.taken: { orders, budgetMinor } already used by this promotion (edit), so limits
+ * and budget can't go below them.
+ */
+export function validateStep(step, form, priceOf, { zonesCurrency = "", currencySymbol = "", serviceOf = null, nameOf = null, now = new Date() } = {}) {
   const mode = effectiveMode(form);
   const bt = form.benefitType;
   switch (step) {
@@ -356,6 +372,18 @@ export function validateStep(step, form, priceOf, { zonesCurrency = "", currency
       if (bt === "first_x_orders_discount" && !isPosInt(form.firstOrders)) return "First N orders must be a whole number of 1 or more";
       if (showsCap(form) && form.maxDiscountCap !== "" && !(Number(form.maxDiscountCap) > 0)) return "Max discount cap must be greater than 0";
       if (ITEM_SCOPE_TYPES.includes(bt) && bt !== "bundle" && form.targetType !== "all" && !form.targetIds.length) return "Select at least one target";
+      // Items limited to services: each chosen item must be cleaned in one of them.
+      const onlyServices = (form.keptConfig?.onlyServiceIds || []).map(String);
+      if (bt === "item_discount" && form.targetType === "subCategory" && onlyServices.length && serviceOf) {
+        const outside = form.targetIds.filter((id) => {
+          const svc = serviceOf(id);
+          return svc != null && !onlyServices.includes(String(svc));
+        });
+        if (outside.length) {
+          const names = outside.map((id) => (nameOf && nameOf(id)) || `#${id}`).join(", ");
+          return `${names} ${outside.length === 1 ? "is" : "are"} not in the chosen service(s): remove ${outside.length === 1 ? "it" : "them"} or add ${outside.length === 1 ? "its" : "their"} service`;
+        }
+      }
       return null;
     }
     case 1: {
@@ -398,6 +426,18 @@ export function validateStep(step, form, priceOf, { zonesCurrency = "", currency
         if (form[k] !== "" && !isPosInt(form[k])) return `${label} must be a whole number of 1 or more (blank = unlimited)`;
       }
       if (!form.campaignId && form.budget !== "" && !(Number(form.budget) > 0)) return "Budget must be more than 0 (blank = no limit)";
+      const perCustomer = lockedPerCustomerLimit(form)?.value ?? form.perCustomerLimit;
+      if (perCustomer !== "" && perCustomer != null && form.globalUsageLimit !== "" && Number(perCustomer) > Number(form.globalUsageLimit)) {
+        return `Uses per customer (${perCustomer}) can't be more than Total Uses (${form.globalUsageLimit})`;
+      }
+      const takenOrders = Number(form.taken?.orders || 0);
+      if (form.globalUsageLimit !== "" && takenOrders && Number(form.globalUsageLimit) < takenOrders) {
+        return `${takenOrders} orders already have this promotion, so Total Uses can't be lower than ${takenOrders}`;
+      }
+      const takenMinor = Number(form.taken?.budgetMinor || 0);
+      if (!form.campaignId && form.budget !== "" && takenMinor && Math.round(Number(form.budget) * 100) < takenMinor) {
+        return `${currencySymbol}${(takenMinor / 100).toFixed(2)} of the budget is already given away or held by booked orders, so the budget can't be lower than that`;
+      }
       if (form.minSubtotal !== "" && !(Number(form.minSubtotal) >= 0)) return "Minimum subtotal cannot be negative";
       if (form.maxSubtotal !== "" && !(Number(form.maxSubtotal) > 0)) return "Maximum subtotal must be greater than 0";
       if (form.minSubtotal !== "" && form.maxSubtotal !== "" && Number(form.maxSubtotal) < Number(form.minSubtotal)) {
@@ -413,6 +453,12 @@ export function validateStep(step, form, priceOf, { zonesCurrency = "", currency
       if (form.startDate && form.endDate === form.startDate && (form.endTime || "23:59") <= (form.startTime || "00:00")) return "The end time must be after the start time";
       if (Boolean(form.recurringStartTime) !== Boolean(form.recurringEndTime)) return "Repeat window: choose both From and To, or leave both empty";
       if (form.recurringStartTime && form.recurringStartTime === form.recurringEndTime) return "Repeat window: From and To can't be the same time";
+      if (form.endDate) {
+        const uk = ukNow(now);
+        if (form.endDate < uk.day || (form.endDate === uk.day && (form.endTime || "23:59") <= uk.time)) {
+          return "The end date has passed: choose a later end date, or leave it empty";
+        }
+      }
       return null;
     }
     default:
