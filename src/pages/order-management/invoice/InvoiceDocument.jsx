@@ -252,6 +252,18 @@ export default function InvoiceDocument({ view }) {
               <span>Total paid</span>
               <span>{money(view, paid.totalPaid)}</span>
             </div>
+            {paid.creditUsed > 0 ? (
+              <>
+                <div className={styles.breakRow}>
+                  <span>Paid with credit</span>
+                  <strong>{money(view, paid.creditUsed)}</strong>
+                </div>
+                <div className={styles.breakRow}>
+                  <span>Paid by card</span>
+                  <strong>{money(view, paid.totalPaid - paid.creditUsed)}</strong>
+                </div>
+              </>
+            ) : null}
           </div>
         ) : null}
 

@@ -103,7 +103,8 @@ export default function CustomerCreditPanel({ customerId }) {
           </div>
         </div>
         <p style={{ margin: "12px 0 0", fontSize: 12, color: "var(--ink-2)" }}>
-          Cashback is added after delivery and used automatically on the customer's next invoice.
+          Credit is used first on the customer's next order: a card order takes it when booking and the card pays
+          only the rest; a cash order takes it off the final bill.
         </p>
       </div>
 

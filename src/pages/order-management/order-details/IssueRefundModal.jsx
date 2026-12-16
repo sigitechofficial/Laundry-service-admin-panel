@@ -159,6 +159,8 @@ export default function IssueRefundModal({
   const canSubmit = useMemo(() => {
     if (!preview?.eligible) return false;
     if (!reason.trim()) return false;
+    // Paid fully with credit: nothing on the card, the refund gives the credit back.
+    if (preview.credit?.onlyCredit) return true;
     const n = Number(amount);
     return Number.isFinite(n) && n > 0 && n <= Number(preview.refundableNow) + 0.009;
   }, [preview, reason, amount]);
@@ -241,6 +243,13 @@ export default function IssueRefundModal({
                   label="Payment channel"
                   value={String(preview.paymentChannel || "—").toUpperCase()}
                 />
+                {preview.credit?.onOrder > 0 ? (
+                  <Row
+                    label="Paid with credit"
+                    value={money(preview.credit.onOrder, currencySymbol)}
+                    hint={preview.credit.note}
+                  />
+                ) : null}
               </Section>
 
               <Section title="Order economics">
@@ -369,6 +378,17 @@ export default function IssueRefundModal({
                     value={money(impact.customerReceives?.cashManual, currencySymbol)}
                     hint="Staff must hand cash back — Stripe not used"
                   />
+                  {preview.credit?.onOrder > 0 ? (
+                    <Row
+                      label="Back to credit"
+                      value={money(impact.customerReceives?.credit, currencySymbol)}
+                      hint={
+                        impact.customerReceives?.credit > 0
+                          ? "Added to the customer's credit, on top of the total below"
+                          : "Credit goes back only with a full refund"
+                      }
+                    />
+                  ) : null}
                   <Row
                     label="Total"
                     value={money(impact.customerReceives?.total, currencySymbol)}
@@ -466,7 +486,11 @@ export default function IssueRefundModal({
                     key={r.id}
                     label={`#${r.id} · ${r.mode} · ${r.channel}`}
                     hint={r.reason}
-                    value={money(r.amount, currencySymbol)}
+                    value={
+                      Number(r.creditReturned) > 0
+                        ? `${money(r.amount, currencySymbol)} + ${money(r.creditReturned, currencySymbol)} credit`
+                        : money(r.amount, currencySymbol)
+                    }
                   />
                 ))}
               </Section>

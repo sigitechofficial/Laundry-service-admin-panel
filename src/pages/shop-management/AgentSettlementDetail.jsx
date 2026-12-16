@@ -462,6 +462,7 @@ function normalizeReport(report) {
     refunded,
     customersPaidNet,
     paidAtBooking: num(report.paidAtBooking),
+    creditAtBooking: num(report.creditAtBooking),
     balanceAtDelivery: gross,
     shopNet,
     platformCommission,
@@ -1287,7 +1288,9 @@ export default function AgentSettlementDetail() {
                   <StepRow op="eq" highlight label="Customers paid (net)" value={money(report.customersPaidNet, summary)} />
                   {report.paidAtBooking > 0 ? (
                     <p style={{ margin: "10px 0 0", fontSize: 11.5, color: "#6b7280", lineHeight: 1.5 }}>
-                      Of this, {money(report.paidAtBooking, summary)} was paid by card at booking and{" "}
+                      Of this, {money(report.paidAtBooking - (report.creditAtBooking || 0), summary)} was paid by card
+                      {report.creditAtBooking > 0 ? ` and ${money(report.creditAtBooking, summary)} with customer credit` : ""} at
+                      booking and{" "}
                       {money(report.balanceAtDelivery, summary)} as the balance after the invoice.
                     </p>
                   ) : null}

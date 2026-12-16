@@ -164,6 +164,8 @@ export function resolveInvoiceSettlement(source, fallback = {}) {
         serviceFee: roundInvoiceMoney(paid.serviceFee),
         driverTip: roundInvoiceMoney(paid.driverTip),
         totalPaid,
+        // Part of totalPaid: the customer's credit, the card paid the rest.
+        creditUsed: roundInvoiceMoney(paid.creditUsed),
       },
       amountDueNow: roundInvoiceMoney(ps.amountDueNow ?? source?.amountDueNow),
       paymentStatus: ps.billingPaymentStatus || source?.billingDetail?.paymentStatus || "",

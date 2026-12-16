@@ -253,6 +253,10 @@ function settlementHtml(view, { rowClass = "row", grandClass = "row grand", head
     if (Number(paid.serviceFee) > 0) rows.push(`<div class="${rowClass}"><span>Service fee</span><span>${m(paid.serviceFee)}</span></div>`);
     if (Number(paid.driverTip) > 0) rows.push(`<div class="${rowClass}"><span>Tip</span><span>${m(paid.driverTip)}</span></div>`);
     rows.push(`<div class="${headClass}"><span>Total paid</span><span>${m(paid.totalPaid)}</span></div>`);
+    if (Number(paid.creditUsed) > 0) {
+      rows.push(`<div class="${rowClass}"><span>Paid with credit</span><span>${m(paid.creditUsed)}</span></div>`);
+      rows.push(`<div class="${rowClass}"><span>Paid by card</span><span>${m(paid.totalPaid - paid.creditUsed)}</span></div>`);
+    }
   }
   rows.push(`<div class="${lineClass}"></div>`);
   rows.push(`<div class="${grandClass}"><span>Amount due now</span><span>${m(s.amountDueNow)}</span></div>`);

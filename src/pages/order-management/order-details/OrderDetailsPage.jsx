@@ -986,12 +986,19 @@ export default function OrderDetailsPage() {
       ? toNumber(refundSummary.refundableNow)
       : null;
   const canIssueMoreRefund =
-    refundableNow == null ? true : refundableNow > 0.02;
+    refundableNow == null ? true : refundableNow > 0.02 || Number(refundSummary?.creditOnlyRefund) > 0;
   const servicesAddedAmount = resolveLaundryAdded(
     paymentSummary,
     servicesSubtotalAmount
   );
   const paidAtBookingAmount = toNumber(paymentSummary?.paidAtBooking?.totalPaid);
+  // Customer credit pays first at booking; only the rest is on the card.
+  const creditAtBookingAmount = toNumber(paymentSummary?.paidAtBooking?.creditUsed);
+  const cardAtBookingAmount = Math.max(0, paidAtBookingAmount - creditAtBookingAmount);
+  const bookingSplitText =
+    creditAtBookingAmount > 0
+      ? `${formatMoney(creditAtBookingAmount, resolveDisplayCurrency(paymentSummary ?? orderData).symbol)} credit + ${formatMoney(cardAtBookingAmount, resolveDisplayCurrency(paymentSummary ?? orderData).symbol)} card`
+      : null;
   const balanceCollectedAmount = toNumber(paymentSummary?.paidLater?.totalPaid);
   const paymentWaitingAdmin =
     orderData?.paymentDeliveryGate === "waiting_admin" ||
@@ -1007,7 +1014,9 @@ export default function OrderDetailsPage() {
       ? "Draft — not finalized"
       : invoicePhase === INVOICE_PHASE.PENDING
         ? paidAtBookingAmount > 0
-          ? `${formatMoney(paidAtBookingAmount, paymentCurrencySymbol)} held at booking`
+          ? bookingSplitText
+            ? `At booking: ${bookingSplitText}`
+            : `${formatMoney(paidAtBookingAmount, paymentCurrencySymbol)} held at booking`
           : minimumOrderFeeAmount > 0
             ? `Min. ${formatMoney(minimumOrderFeeAmount, paymentCurrencySymbol)}`
             : "Total after services are invoiced"
@@ -2287,6 +2296,9 @@ export default function OrderDetailsPage() {
                 <div className="flex items-center justify-between" style={{ paddingTop: 7.2, paddingBottom: 7.2 }}>
                   <p style={{ margin: 0, color: "var(--muted)", fontSize: 14 }}>
                     Paid at booking
+                    {bookingSplitText ? (
+                      <span style={{ display: "block", fontSize: 11, marginTop: 2 }}>{bookingSplitText}</span>
+                    ) : null}
                   </p>
                   <p style={{ margin: 0, color: "var(--muted)", fontSize: 14 }}>
                     {formatMoney(paidAtBookingAmount, paymentCurrencySymbol)}
@@ -3312,6 +3324,9 @@ export default function OrderDetailsPage() {
                   </p>
                   <p style={{ margin: 0, textAlign: "right", fontSize: 13, fontWeight: 500, color: "#475569" }}>
                     {formatMoney(paymentSummary.paidAtBooking.totalPaid, paymentCurrencySymbol)}
+                    {bookingSplitText ? (
+                      <span style={{ display: "block", fontSize: 11, color: "var(--muted)" }}>{bookingSplitText}</span>
+                    ) : null}
                   </p>
                 </div>
               ) : null}
