@@ -39,11 +39,6 @@ export const sidebarList = [
         size: "24px",
       },
       {
-        label: "Live Map",
-        path: "/orders/live-map",
-        size: "24px",
-      },
-      {
         label: "All Orders",
         path: "/orders/all-orders",
         size: "24px",

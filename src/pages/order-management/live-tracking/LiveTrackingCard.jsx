@@ -10,7 +10,10 @@ import { MAP_COLORS, lastSeenText, legText } from "./liveTrackingGeo";
 
 const TRACKABLE = new Set([3, 4, 12, 13]);
 
-/** "Live location" card on the order page, while a driver is assigned for pickup or delivery. */
+/**
+ * "Live tracking" card on the order page, while a driver is assigned for pickup or delivery.
+ * The map is open while the driver is on the road; before that it opens with "Show map".
+ */
 export default function LiveTrackingCard({ bookingId, bookingStatusId }) {
   const trackable = TRACKABLE.has(Number(bookingStatusId));
   const { data, isError } = useGetLiveTrackingQuery(bookingId, {
@@ -18,6 +21,7 @@ export default function LiveTrackingCard({ bookingId, bookingStatusId }) {
     pollingInterval: 10000,
   });
   const [, tick] = useState(0);
+  const [mapChoice, setMapChoice] = useState(null);
   useEffect(() => {
     if (!trackable) return undefined;
     const t = setInterval(() => tick((n) => n + 1), 5000);
@@ -26,6 +30,7 @@ export default function LiveTrackingCard({ bookingId, bookingStatusId }) {
 
   if (!trackable) return null;
   const item = data?.data?.enabled ? data.data : null;
+  const showMap = mapChoice ?? Boolean(item?.started);
   const driverPhone = formatUserPhone(item?.driver);
   const driverTel = String(driverPhone).replace(/[^+\d]/g, "");
   const eta = item?.route?.etaText;
@@ -35,11 +40,16 @@ export default function LiveTrackingCard({ bookingId, bookingStatusId }) {
     <OdCard>
       <div style={{ padding: 16, display: "grid", gap: 12 }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
-          <h3 style={{ margin: 0, fontSize: 15 }}>Live location</h3>
+          <h3 style={{ margin: 0, fontSize: 15 }}>Live tracking</h3>
           {item ? (
-            <Badge tone={item.location && !item.location.stale ? "success" : "warning"}>
-              {item.location ? `Updated ${lastSeenText(item.location.updatedAt)}` : "No signal yet"}
-            </Badge>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+              <Badge tone={item.location && !item.location.stale ? "success" : "warning"}>
+                {item.location ? `Updated ${lastSeenText(item.location.updatedAt)}` : "No signal yet"}
+              </Badge>
+              <Button variant="secondary" aria-expanded={showMap} onClick={() => setMapChoice(!showMap)}>
+                {showMap ? "Hide map" : "Show map"}
+              </Button>
+            </div>
           ) : null}
         </div>
 
@@ -79,7 +89,7 @@ export default function LiveTrackingCard({ bookingId, bookingStatusId }) {
                 The driver has started but their phone has not sent a position yet.
               </p>
             ) : null}
-            <LiveTrackingMap items={[item]} selectedId={item.bookingId} height={320} />
+            {showMap ? <LiveTrackingMap items={[item]} selectedId={item.bookingId} height={360} /> : null}
           </>
         )}
       </div>

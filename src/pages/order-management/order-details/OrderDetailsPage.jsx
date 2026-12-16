@@ -1558,6 +1558,12 @@ export default function OrderDetailsPage() {
             ) : null}
           </OdCard>
 
+          <LiveTrackingCard
+            key={bookingId}
+            bookingId={bookingId}
+            bookingStatusId={orderData?.bookingStatusId}
+          />
+
           {/* Cancellation fee and whether it was collected. "Owed" = it could not be taken
               (card declined, no saved card, cash order) and still has to be collected. */}
           {orderData?.cancellationFee && Number(orderData.cancellationFee.feeAmount) > 0 ? (
@@ -1592,8 +1598,6 @@ export default function OrderDetailsPage() {
             thisShopName={shopName}
             onChanged={refetchOrder}
           />
-
-          <LiveTrackingCard bookingId={bookingId} bookingStatusId={orderData?.bookingStatusId} />
 
           <AutomaticRefundsCard bookingId={bookingId} onChanged={refetchOrder} />
 

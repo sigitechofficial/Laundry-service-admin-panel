@@ -1652,10 +1652,6 @@ export const api = createApi({
       providesTags: (_r, _e, orderId) => [{ type: "Orders", id: orderId }],
     }),
 
-    getLiveTrackingList: builder.query({
-      query: () => ({ url: "admin/live-tracking", method: "GET" }),
-    }),
-
     getLiveTracking: builder.query({
       query: (bookingId) => ({ url: `admin/live-tracking/${bookingId}`, method: "GET" }),
     }),
@@ -3159,7 +3155,6 @@ export const api = createApi({
 });
 
 export const {
-  useGetLiveTrackingListQuery,
   useGetLiveTrackingQuery,
   useAdminLoginMutation,
   useAdminLogoutMutation,
