@@ -6,7 +6,7 @@ import { DirectoryError, DirectoryFormCard, PageLoading } from "../directory-tab
 import useToaster from "../../components/ui/Toaster";
 import WhatsAppMessagesCard from "./WhatsAppMessagesCard";
 import OnHoldRemindersCard from "./OnHoldRemindersCard";
-import SupportPolicyCard from "./SupportPolicyCard";
+import SupportPolicyCard, { LiveTrackingCard } from "./SupportPolicyCard";
 import { StripeAccountPanel } from "./AutomaticRefundsSettings";
 import PromotionFundingCard from "./PromotionFundingCard";
 import { fundingProblem } from "./promotionFunding";
@@ -1036,6 +1036,10 @@ export default function RuntimeChecks() {
 
           <div style={{ marginTop: 24 }}>
             <SupportPolicyCard settings={settings} />
+          </div>
+
+          <div style={{ marginTop: 24 }}>
+            <LiveTrackingCard settings={settings} />
           </div>
         </>
       )}

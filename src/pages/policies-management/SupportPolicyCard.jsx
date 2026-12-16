@@ -5,26 +5,23 @@ import { DirectoryFormCard } from "../directory-table/directoryTable";
 import useToaster from "../../components/ui/Toaster";
 import { useUpdateRuntimeSettingsMutation } from "../../store/services/api";
 
-const GROUP = "support";
-
 /** "Support: shop reply time (hours)" → "Shop reply time (hours)". */
 function shortLabel(label = "") {
-  const text = String(label).replace(/^support:\s*/i, "");
+  const text = String(label).replace(/^[^:]+:\s*/, "");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /**
- * Support policy (runtime settings with group "support"): report windows, reopen window,
- * shop reply time, photos per message and reply promises. Rendered from the settings the
- * API returns, so a new support setting shows up here without a code change.
+ * One group of runtime settings, rendered from what the API returns: a new setting in the
+ * group shows up here without a code change, and a server without the group shows nothing.
  * Saves only its own settings; the server checks the limits and explains a wrong value.
  */
-export default function SupportPolicyCard({ settings }) {
+export function SettingsGroupCard({ settings, group, title, hint, name }) {
   const { success, error: showError } = useToaster();
   const [updateSettings, { isLoading: saving }] = useUpdateRuntimeSettingsMutation();
   const defs = useMemo(
-    () => Object.values(settings || {}).filter((s) => s?.group === GROUP),
-    [settings]
+    () => Object.values(settings || {}).filter((s) => s?.group === group),
+    [settings, group]
   );
   const [values, setValues] = useState({});
 
@@ -53,9 +50,9 @@ export default function SupportPolicyCard({ settings }) {
     });
     try {
       await updateSettings(body).unwrap();
-      success("Support policy saved.");
+      success(`${title} saved.`);
     } catch (err) {
-      showError(err?.data?.message || "Could not save the support policy");
+      showError(err?.data?.message || `Could not save the ${name}`);
     }
   };
 
@@ -64,8 +61,8 @@ export default function SupportPolicyCard({ settings }) {
 
   return (
     <DirectoryFormCard
-      title="Support policy"
-      hint="Support tickets: who can open them, report windows, reply times and photos. Changes apply straight away."
+      title={title}
+      hint={hint}
     >
       <div style={{ display: "grid", gap: 14 }}>
         {toggles.map((d) => (
@@ -97,7 +94,7 @@ export default function SupportPolicyCard({ settings }) {
               error={invalid.includes(d) ? "A whole number" : undefined}
             >
               <Input
-                id={`support-policy-${d.key}`}
+                id={`${group}-${d.key}`}
                 type="number"
                 min={0}
                 step={1}
@@ -111,10 +108,36 @@ export default function SupportPolicyCard({ settings }) {
         </div>
         <div>
           <Button onClick={save} disabled={saving}>
-            {saving ? "Saving…" : "Save support policy"}
+            {saving ? "Saving…" : `Save ${name}`}
           </Button>
         </div>
       </div>
     </DirectoryFormCard>
+  );
+}
+
+/** Report windows, reopen window, shop reply time, photos per message, reply promises. */
+export default function SupportPolicyCard({ settings }) {
+  return (
+    <SettingsGroupCard
+      settings={settings}
+      group="support"
+      title="Support policy"
+      name="support policy"
+      hint="Support tickets: who can open them, report windows, reply times and photos. Changes apply straight away."
+    />
+  );
+}
+
+/** What customers see while their driver has other stops before them. */
+export function LiveTrackingCard({ settings }) {
+  return (
+    <SettingsGroupCard
+      settings={settings}
+      group="live_tracking"
+      title="Live tracking"
+      name="live tracking"
+      hint="What customers see while their driver has several stops. Changes apply straight away."
+    />
   );
 }
