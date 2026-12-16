@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { Badge } from "../../../design-system";
+import { Button } from "../../../design-system";
+import LinphoneCallButton from "../../../components/shared/LinphoneCallButton";
+import { formatUserPhone, openTel, openWhatsApp } from "../../../utilities/contactLinks";
 import { useGetLiveTrackingQuery } from "../../../store/services/api";
 import { OdCard } from "../order-details/OrderDetailsChrome";
 import LiveTrackingMap from "./LiveTrackingMap";
@@ -23,6 +26,8 @@ export default function LiveTrackingCard({ bookingId, bookingStatusId }) {
 
   if (!trackable) return null;
   const item = data?.data?.enabled ? data.data : null;
+  const driverPhone = formatUserPhone(item?.driver);
+  const driverTel = String(driverPhone).replace(/[^+\d]/g, "");
   const eta = item?.route?.etaText;
   const distance = item?.route?.distanceText;
 
@@ -48,6 +53,22 @@ export default function LiveTrackingCard({ bookingId, bookingStatusId }) {
               <strong>{item.driver?.name || "Driver"}</strong> — {legText(item)}
               {item.started && eta ? ` · ${eta}${distance ? ` (${distance})` : ""} away` : ""}
             </p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+              <span>
+                Driver number: <strong>{driverPhone || "not on file"}</strong>
+              </span>
+              {driverTel ? (
+                <>
+                  <Button variant="secondary" onClick={() => openTel(driverTel)}>
+                    Call
+                  </Button>
+                  <LinphoneCallButton phone={driverTel} />
+                  <Button variant="secondary" onClick={() => openWhatsApp(driverTel.replace(/\D/g, ""))}>
+                    WhatsApp
+                  </Button>
+                </>
+              ) : null}
+            </div>
             {item.destination?.addressLabel ? (
               <p style={{ margin: 0, color: MAP_COLORS.stale }}>
                 {item.leg === "delivery" ? "Delivering to" : "Collecting from"}: {item.destination.addressLabel}

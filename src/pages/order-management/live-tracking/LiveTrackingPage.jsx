@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Badge, PageHeader } from "../../../design-system";
 import { useGetLiveTrackingListQuery, useGetLiveTrackingQuery } from "../../../store/services/api";
 import LiveTrackingMap from "./LiveTrackingMap";
+import { formatUserPhone } from "../../../utilities/contactLinks";
 import { lastSeenText, legText } from "./liveTrackingGeo";
 
 /** Every driver heading to a pickup or a delivery, on one map. Refreshes every 10 s. */
@@ -68,7 +69,10 @@ export default function LiveTrackingPage() {
                   {item.location ? lastSeenText(item.location.updatedAt) : item.started ? "no signal" : "not started"}
                 </Badge>
               </span>
-              <span>{item.driver?.name || "Driver"}</span>
+              <span>
+                {item.driver?.name || "Driver"}
+                {formatUserPhone(item.driver) ? ` · ${formatUserPhone(item.driver)}` : ""}
+              </span>
               <span style={{ fontSize: 13, color: "#5f6670" }}>{legText(item)}</span>
               {item.destination?.addressLabel ? (
                 <span style={{ fontSize: 13, color: "#5f6670" }}>{item.destination.addressLabel}</span>
