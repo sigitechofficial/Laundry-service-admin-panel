@@ -1,73 +1,56 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { LuGift, LuShoppingBag, LuStore, LuUserRound } from "react-icons/lu";
 import { Notice } from "../misc-kit";
 import { formatBookingWindow } from "../../utilities/formatters";
 import { Button } from "../../design-system";
 import { DirectoryDotPill } from "../directory-table/directoryTable";
-import { StatusPill } from "./supportTicketUi";
-import { day, money, mediaUrl, when } from "./supportTicketUtils";
+import { Rows, StatusPill, TicketCard, TicketPhoto } from "./supportTicketUi";
+import { capital, day, money, when } from "./supportTicketUtils";
 import { KIND_LABEL, RECIPIENT_LABEL, couponDetails, givenText, payerText, totalsText } from "./compensationForm";
 import { PhotoViewer } from "./TicketConversation";
 import GiveCompensationModal from "./GiveCompensationModal";
-import styles from "./SupportTickets.module.css";
+import styles from "./TicketPage.module.css";
 
-function Chevron() {
+/** Titled part of a card. With nothing to list, the heading says so on one line. */
+function Block({ title, empty, children }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
-}
-
-function Section({ title, defaultOpen = true, children }) {
-  const [open, setOpen] = useState(defaultOpen);
-  return (
-    <section className={styles.section}>
-      <button
-        type="button"
-        className={`${styles.sectionBtn} ${open ? styles.sectionOpen : ""}`.trim()}
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-      >
+    <div className={styles.block}>
+      <h3 className={styles.blockHead}>
         {title}
-        <Chevron />
-      </button>
-      {open ? <div className={styles.sectionBody}>{children}</div> : null}
-    </section>
+        {empty ? <span>{empty}</span> : null}
+      </h3>
+      {empty ? null : children}
+    </div>
   );
 }
 
-function Dl({ rows }) {
-  const shown = rows.filter((r) => r && r.value != null && r.value !== "");
-  if (!shown.length) return null;
-  return (
-    <dl className={styles.dl}>
-      {shown.map((r) => (
-        <div key={r.label} className={styles.dlRow}>
-          <dt>{r.label}</dt>
-          <dd>{r.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
+const TICKETS_SHORT = 4;
 
-function TicketLinks({ tickets, onOpen }) {
-  if (!tickets?.length) return <span className={styles.muted}>None</span>;
+function TicketLinks({ title, tickets, onOpen }) {
+  const [all, setAll] = useState(false);
+  const list = tickets || [];
   return (
-    <ul className={styles.list}>
-      {tickets.map((t) => (
-        <li key={t.id}>
-          <span style={{ minWidth: 0 }}>
-            <button type="button" className={styles.linkBtn} onClick={() => onOpen(t.id)}>
-              {t.ticketNumber}
-            </button>{" "}
-            <span className={styles.muted}>{t.subject}</span>
-          </span>
-          <StatusPill value={t.status} />
-        </li>
-      ))}
-    </ul>
+    <Block title={title} empty={list.length ? null : "None"}>
+      <ul className={styles.list}>
+        {(all ? list : list.slice(0, TICKETS_SHORT)).map((t) => (
+          <li key={t.id}>
+            <span>
+              <button type="button" className={styles.link} onClick={() => onOpen(t.id)}>
+                {t.ticketNumber}
+              </button>{" "}
+              <span className={styles.muted}>{t.subject}</span>
+            </span>
+            <StatusPill value={t.status} />
+          </li>
+        ))}
+      </ul>
+      {list.length > TICKETS_SHORT ? (
+        <button type="button" className={styles.more} onClick={() => setAll((v) => !v)}>
+          {all ? "Show less" : `Show all ${list.length} tickets`}
+        </button>
+      ) : null}
+    </Block>
   );
 }
 
@@ -80,21 +63,27 @@ function TimingBlock({ title, part }) {
   const shouldBe = t?.shouldBe || (part?.date ? formatBookingWindow(part.date, part.from, part.to) : null);
   const doneAt = part?.completedAt ? t?.doneAtLabel || when(part.completedAt) : null;
   return (
-    <div className={styles.timing}>
-      <div className={styles.timingHead}>
-        <span className={styles.timingTitle}>{title}</span>
+    <div className={styles.leg}>
+      <div className={styles.legHead}>
+        {title}
         <DirectoryDotPill tone={t?.tone || "neutral"}>{t?.label || (part?.completedAt ? "Done" : part?.date ? "Pending" : "Not scheduled")}</DirectoryDotPill>
       </div>
-      <dl className={styles.dl}>
-        <div className={styles.dlRow}>
-          <dt>Should be</dt>
-          <dd>{shouldBe || "Not scheduled"}</dd>
+      {shouldBe ? (
+        <div className={styles.legLine}>
+          <span>Should be</span>
+          <span>{shouldBe}</span>
         </div>
-        <div className={styles.dlRow}>
-          <dt>Done at</dt>
-          <dd>{doneAt ? [doneAt, part.driver].filter(Boolean).join(" · ") : "Not done yet"}</dd>
+      ) : null}
+      {doneAt ? (
+        <div className={styles.legLine}>
+          <span>Done at</span>
+          <span>{[doneAt, part.driver].filter(Boolean).join(" · ")}</span>
         </div>
-      </dl>
+      ) : shouldBe ? (
+        <div className={styles.legLine}>
+          <span>Not done yet</span>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -104,12 +93,12 @@ function CompensationSection({ ticket, onGive }) {
   const totals = ticket?.compensation?.totals;
   const closed = ticket?.status === "closed";
   return (
-    <Section title="Compensation on this ticket">
+    <TicketCard icon={LuGift} title="Compensation" collapsible>
       {items.length ? (
-        <ul className={styles.compList}>
+        <ul className={styles.list}>
           {items.map((c) => (
-            <li key={c.id} className={styles.compItem}>
-              <div className={styles.compItemHead}>
+            <li key={c.id} style={{ display: "block" }}><div className={styles.compItem}>
+              <div className={styles.compHead}>
                 <strong>{KIND_LABEL[c.kind] || c.kind}</strong>
                 <strong>{givenText(c, money)}</strong>
               </div>
@@ -134,30 +123,35 @@ function CompensationSection({ ticket, onGive }) {
               {c.status !== "done" ? (
                 <DirectoryDotPill tone="danger">{c.status === "partial" ? `Partly done: ${c.error || ""}` : c.status}</DirectoryDotPill>
               ) : null}
-            </li>
+            </div></li>
           ))}
         </ul>
       ) : (
-        <span className={styles.muted}>Nothing given yet.</span>
+        <span className={styles.muted}>Nothing given on this ticket yet.</span>
       )}
-      {items.length ? <p className={styles.compTotals}>{totalsText(totals, money)}</p> : null}
-      <div style={{ marginTop: 10 }}>
-        <Button size="sm" onClick={onGive} disabled={closed}>
+      {items.length ? <strong style={{ fontSize: 13.5 }}>{totalsText(totals, money)}</strong> : null}
+      <div>
+        <Button size="sm" variant="secondary" onClick={onGive} disabled={closed}>
           Give compensation
         </Button>
         {closed ? <span className={styles.muted}> Reopen the ticket first.</span> : null}
       </div>
-    </Section>
+    </TicketCard>
   );
+}
+
+/** Steps of the order; the same status logged twice in one minute shows once. */
+function timelineSteps(timeline = []) {
+  return timeline.filter((t, i) => i === 0 || t.status !== timeline[i - 1].status || when(t.at) !== when(timeline[i - 1].at));
 }
 
 function OrderSection({ order, onOpenTicket, onOpenOrder }) {
   const [viewer, setViewer] = useState(null);
   if (!order) {
     return (
-      <Section title="Order">
+      <TicketCard icon={LuShoppingBag} title="Order" collapsible>
         <span className={styles.muted}>No order on this ticket.</span>
-      </Section>
+      </TicketCard>
     );
   }
   const proofs = (order.proofs || []).filter((p) => p.imgUpload);
@@ -167,42 +161,44 @@ function OrderSection({ order, onOpenTicket, onOpenOrder }) {
     name: `${p.deliveryType === "pickup" || p.deliveryType === "collection" ? "Collection" : "Delivery"} photo`,
   }));
   const refunds = order.refunds || [];
-  const timeline = order.timeline || [];
+  const timeline = timelineSteps(order.timeline || []);
   const lines = order.lines || [];
   return (
-    <Section title="Order">
+    <TicketCard icon={LuShoppingBag} title="Order" collapsible>
       {Number(order.refundedTotal) > 0 ? (
         <Notice tone="danger">
           <strong>Already refunded {money(order.refundedTotal, refunds[0]?.currency)}</strong> on this order.
         </Notice>
       ) : null}
-      <Dl
+      <div className={styles.orderHead}>
+        <div>
+          <button type="button" className={`${styles.link} ${styles.orderNo}`} onClick={() => onOpenOrder(order.bookingId)}>
+            {order.orderTrackId}
+          </button>
+          <div className={styles.muted}>Placed {when(order.createdAt)}</div>
+        </div>
+        <div className={styles.orderTotal}>
+          <strong>{money(order.orderAmount)}</strong>
+          <span className={styles.muted}>Order total</span>
+        </div>
+      </div>
+
+      <Rows
         rows={[
-          {
-            label: "Order",
-            value: (
-              <button type="button" className={styles.linkBtn} onClick={() => onOpenOrder(order.bookingId)}>
-                {order.orderTrackId}
-              </button>
-            ),
-          },
           { label: "Status", value: order.status },
-          { label: "Placed", value: when(order.createdAt) },
-          { label: "Payment", value: order.paymentType },
-          { label: "Invoice", value: order.invoiceStatus },
+          { label: "Payment", value: capital(order.paymentType) },
+          { label: "Invoice", value: capital(order.invoiceStatus) },
           { label: "Items", value: order.totalItems },
           { label: "Subtotal", value: money(order.subTotal) },
-          { label: "Order total", value: money(order.orderAmount) },
         ]}
       />
 
-      <div className={styles.timingPair}>
+      <div className={styles.legs}>
         <TimingBlock title="Collection" part={order.collection} />
         <TimingBlock title="Delivery" part={order.delivery} />
       </div>
 
-      <p className={styles.subhead}>Invoice lines</p>
-      {lines.length ? (
+      <Block title="Invoice lines" empty={lines.length ? null : "None"}>
         <ul className={styles.list}>
           {lines.map((l) => (
             <li key={l.id}>
@@ -214,12 +210,9 @@ function OrderSection({ order, onOpenTicket, onOpenOrder }) {
             </li>
           ))}
         </ul>
-      ) : (
-        <span className={styles.muted}>No lines</span>
-      )}
+      </Block>
 
-      <p className={styles.subhead}>Refunds</p>
-      {refunds.length ? (
+      <Block title="Refunds" empty={refunds.length ? null : "None"}>
         <ul className={styles.list}>
           {refunds.map((r, i) => (
             <li key={r.id || i}>
@@ -235,93 +228,93 @@ function OrderSection({ order, onOpenTicket, onOpenOrder }) {
             </li>
           ))}
         </ul>
-      ) : (
-        <span className={styles.muted}>No refunds</span>
-      )}
+      </Block>
 
-      <p className={styles.subhead}>Timeline</p>
-      {timeline.length ? (
-        <ul className={styles.list}>
+      <Block title="Timeline" empty={timeline.length ? null : "No status history"}>
+        <ol className={styles.steps}>
           {timeline.map((t, i) => (
-            <li key={`${t.at}-${i}`}>
-              <span>{t.status || "—"}</span>
-              <span className={styles.muted}>{when(t.at)}</span>
+            <li key={`${t.at}-${i}`} className={styles.step}>
+              <span className={`${styles.dot} ${i === timeline.length - 1 ? styles.dotOn : ""}`.trim()} aria-hidden="true" />
+              <div className={styles.stepText}>
+                <span>{t.status || "—"}</span>
+                <time>{when(t.at)}</time>
+              </div>
             </li>
           ))}
-        </ul>
-      ) : (
-        <span className={styles.muted}>No status history</span>
-      )}
+        </ol>
+      </Block>
 
-      <p className={styles.subhead}>Collection and delivery photos</p>
-      {proofs.length ? (
-        <div className={styles.proofs}>
+      <Block title="Collection and delivery photos" empty={proofs.length ? null : "None"}>
+        <div className={styles.photos}>
           {proofs.map((p, i) => (
             <button
               key={`${p.imgUpload}-${i}`}
               type="button"
-              className={styles.thumb}
+              className={`${styles.photo} ${styles.photoSmall}`}
               onClick={() => setViewer(i)}
               title={[p.deliveryType, p.note, when(p.createdAt)].filter(Boolean).join(" · ")}
               aria-label={`Open ${proofPhotos[i].name}`}
             >
-              <img src={mediaUrl(p.imgUpload)} alt="" loading="lazy" />
+              <TicketPhoto url={p.imgUpload} lazy />
             </button>
           ))}
         </div>
-      ) : (
-        <span className={styles.muted}>No photos</span>
-      )}
+      </Block>
 
-      <p className={styles.subhead}>Other tickets on this order</p>
-      <TicketLinks tickets={order.otherTickets} onOpen={onOpenTicket} />
+      <TicketLinks title="Other tickets on this order" tickets={order.otherTickets} onOpen={onOpenTicket} />
       <PhotoViewer photos={proofPhotos} index={viewer} onClose={() => setViewer(null)} onIndex={setViewer} />
-    </Section>
+    </TicketCard>
   );
 }
+
+const mail = (v) => (v ? <a className={styles.link} href={`mailto:${v}`}>{v}</a> : null);
+const tel = (v) => (v ? <a className={styles.link} href={`tel:${String(v).replace(/\s/g, "")}`}>{v}</a> : null);
 
 function CustomerSection({ customer, onOpenTicket, onOpenCustomer }) {
   if (!customer) {
     return (
-      <Section title="Customer">
+      <TicketCard icon={LuUserRound} title="Customer" collapsible>
         <span className={styles.muted}>No customer on this ticket.</span>
-      </Section>
+      </TicketCard>
     );
   }
   const exclusions = customer.shopExclusions || [];
+  const refunds = customer.refundsLast90Days;
   return (
-    <Section title="Customer">
-      <Dl
+    <TicketCard icon={LuUserRound} title="Customer" collapsible>
+      <Rows
         rows={[
           {
             label: "Name",
             value: (
-              <button type="button" className={styles.linkBtn} onClick={() => onOpenCustomer(customer.id)}>
+              <button type="button" className={styles.link} onClick={() => onOpenCustomer(customer.id)}>
                 {customer.name || `Customer ${customer.id}`}
               </button>
             ),
           },
-          { label: "Email", value: customer.email },
-          { label: "Phone", value: customer.phone },
+          { label: "Email", value: mail(customer.email) },
+          { label: "Phone", value: tel(customer.phone) },
           { label: "Customer since", value: day(customer.customerSince) },
-          {
-            label: "Orders",
-            value: customer.orders
-              ? `${customer.orders.total} placed · ${customer.orders.completed} completed`
-              : null,
-          },
-          { label: "Total spend", value: customer.orders ? money(customer.orders.spend) : null },
-          {
-            label: "Refunds, last 90 days",
-            value: customer.refundsLast90Days
-              ? `${customer.refundsLast90Days.count} · ${money(customer.refundsLast90Days.amount)}`
-              : null,
-          },
-          { label: "Credit, last 90 days", value: money(customer.creditLast90Days) },
+          { label: "Credit, 90 days", value: money(customer.creditLast90Days) },
         ]}
       />
-      <p className={styles.subhead}>Shop exclusions</p>
-      {exclusions.length ? (
+      {customer.orders ? (
+        <div className={styles.stats}>
+          <div className={styles.stat}>
+            <strong>{customer.orders.total}</strong>
+            <span>Orders placed, {customer.orders.completed} completed</span>
+          </div>
+          <div className={styles.stat}>
+            <strong>{money(customer.orders.spend)}</strong>
+            <span>Total spend</span>
+          </div>
+          <div className={styles.stat}>
+            <strong>{refunds ? money(refunds.amount) : "—"}</strong>
+            <span>{refunds ? `${refunds.count} refund${Number(refunds.count) === 1 ? "" : "s"} in 90 days` : "Refunds in 90 days"}</span>
+          </div>
+        </div>
+      ) : null}
+      <Block title="Shop exclusions" empty={exclusions.length ? null : "None"}>
         <ul className={styles.list}>
           {exclusions.map((x, i) => (
             <li key={`${x.shopName}-${i}`}>
@@ -333,34 +326,31 @@ function CustomerSection({ customer, onOpenTicket, onOpenCustomer }) {
             </li>
           ))}
         </ul>
-      ) : (
-        <span className={styles.muted}>None</span>
-      )}
-      <p className={styles.subhead}>Past tickets</p>
-      <TicketLinks tickets={customer.pastTickets} onOpen={onOpenTicket} />
-    </Section>
+      </Block>
+      <TicketLinks title="Past tickets" tickets={customer.pastTickets} onOpen={onOpenTicket} />
+    </TicketCard>
   );
 }
 
 function ShopSection({ shop }) {
   if (!shop) {
     return (
-      <Section title="Shop">
+      <TicketCard icon={LuStore} title="Shop" collapsible>
         <span className={styles.muted}>No shop on this ticket.</span>
-      </Section>
+      </TicketCard>
     );
   }
   const rating = shop.rating
     ? `${Number(shop.rating.average).toFixed(1)} / 5 (${shop.rating.count})`
     : "No ratings yet";
   return (
-    <Section title="Shop">
-      <Dl
+    <TicketCard icon={LuStore} title="Shop" collapsible>
+      <Rows
         rows={[
           { label: "Shop", value: shop.shopName },
           { label: "Owner", value: shop.ownerName },
-          { label: "Email", value: shop.email },
-          { label: "Phone", value: shop.phone },
+          { label: "Email", value: mail(shop.email) },
+          { label: "Phone", value: tel(shop.phone) },
           { label: "Zone", value: shop.zone || "—" },
           { label: "Rating", value: rating },
           { label: "Delivered orders", value: shop.deliveredOrders },
@@ -377,7 +367,7 @@ function ShopSection({ shop }) {
           },
         ]}
       />
-    </Section>
+    </TicketCard>
   );
 }
 

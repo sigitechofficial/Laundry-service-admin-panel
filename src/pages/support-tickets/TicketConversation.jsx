@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, Modal, Textarea } from "../../design-system";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { LuBot, LuImagePlus, LuLock, LuMail, LuMessageSquare, LuSend, LuStore } from "react-icons/lu";
+import { Button, Modal } from "../../design-system";
 import { CheckRow } from "../misc-kit";
-import { DirectoryPanel } from "../directory-table/directoryTable";
 import { useSendSupportTicketMessageMutation } from "../../store/services/api";
 import useToaster from "../../components/ui/Toaster";
-import { compressImage, errorText, mediaUrl, when } from "./supportTicketUtils";
-import styles from "./SupportTickets.module.css";
+import { TicketPhoto } from "./supportTicketUi";
+import { clock, compressImage, day, errorText, initials, mediaUrl, when } from "./supportTicketUtils";
+import styles from "./TicketPage.module.css";
 
 const TABS = [
   { value: "customer", label: "Customer" },
@@ -23,7 +24,7 @@ export function PhotoViewer({ photos, index, onClose, onIndex }) {
     <Modal open={Boolean(open)} title={photo?.name || "Photo"} onClose={onClose} size="lg">
       {photo ? (
         <div className={styles.viewer}>
-          <img src={mediaUrl(photo.url)} alt={photo.name || "Photo"} />
+          <TicketPhoto url={photo.url} alt={photo.name || "Photo"} goneClassName={styles.viewerGone} />
           {photos.length > 1 ? (
             <div className={styles.viewerNav}>
               <Button size="sm" variant="secondary" disabled={index <= 0} onClick={() => onIndex(index - 1)}>
@@ -42,7 +43,7 @@ export function PhotoViewer({ photos, index, onClose, onIndex }) {
               </Button>
             </div>
           ) : null}
-          <a href={mediaUrl(photo.url)} target="_blank" rel="noreferrer" className={styles.linkBtn}>
+          <a href={mediaUrl(photo.url)} target="_blank" rel="noreferrer" className={styles.link}>
             Open in a new tab
           </a>
         </div>
@@ -51,8 +52,13 @@ export function PhotoViewer({ photos, index, onClose, onIndex }) {
   );
 }
 
+const WHO = { customer: "Customer", shop: "Shop", admin: "Support", system: "Automatic" };
+const AVATAR = { customer: styles.avatarCustomer, shop: styles.avatarShop, admin: styles.avatarAdmin };
+
 function Message({ m, onPhoto }) {
   const mine = m.from === "admin" || m.from === "system";
+  const who = WHO[m.from] || m.from;
+  const name = m.senderName || who;
   const bubbleClass = [
     styles.bubble,
     m.channel === "internal" ? styles.bubbleInternal : "",
@@ -60,37 +66,40 @@ function Message({ m, onPhoto }) {
   ]
     .filter(Boolean)
     .join(" ");
-  const who = { customer: "Customer", shop: "Shop", admin: "Support", system: "Automatic" }[m.from] || m.from;
   return (
     <div className={`${styles.msg} ${mine ? styles.msgMine : ""}`.trim()}>
-      <div className={styles.msgMeta}>
-        <span className={styles.msgName}>{m.senderName || who}</span>
-        <span>· {who}</span>
-        {m.isAuto ? <span>· automatic reply</span> : null}
-        <span>· {when(m.createdAt)}</span>
-      </div>
-      {m.body ? <div className={bubbleClass}>{m.body}</div> : null}
-      {m.attachments?.length ? (
-        <div className={styles.thumbs}>
-          {m.attachments.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              className={styles.thumb}
-              onClick={() => onPhoto(a.id)}
-              title={a.name || "Photo"}
-              aria-label={`Open photo ${a.name || ""}`.trim()}
-            >
-              <img src={mediaUrl(a.url)} alt="" loading="lazy" />
-            </button>
-          ))}
+      <span className={`${styles.avatar} ${m.isAuto ? "" : AVATAR[m.from] || ""}`.trim()} aria-hidden="true">
+        {m.isAuto ? <LuBot size={17} /> : initials(name)}
+      </span>
+      <div className={styles.msgMain}>
+        <div className={styles.msgMeta}>
+          <span className={styles.msgName}>{name}</span>
+          <span>{m.isAuto ? "Automatic reply" : who}</span>
+          <time title={when(m.createdAt)}>{clock(m.createdAt)}</time>
         </div>
-      ) : null}
+        {m.body ? <div className={bubbleClass}>{m.body}</div> : null}
+        {m.attachments?.length ? (
+          <div className={styles.photos}>
+            {m.attachments.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                className={styles.photo}
+                onClick={() => onPhoto(a.id)}
+                title={a.name || "Photo"}
+                aria-label={`Open photo ${a.name || ""}`.trim()}
+              >
+                <TicketPhoto url={a.url} lazy />
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
 
-function Composer({ ticket, channel, maxPhotos }) {
+function Composer({ ticket, channel, maxPhotos, hint }) {
   const { success, error: showError } = useToaster();
   const [send, { isLoading: sending }] = useSendSupportTicketMessageMutation();
   const [body, setBody] = useState("");
@@ -144,7 +153,10 @@ function Composer({ ticket, channel, maxPhotos }) {
   if (closed) {
     return (
       <div className={styles.composer}>
-        <span className={styles.muted}>This ticket is closed. Change the status to reopen it before you reply.</span>
+        <span className={styles.closedNote}>
+          <LuLock size={16} aria-hidden="true" />
+          This ticket is closed. Change the status to reopen it before you reply.
+        </span>
       </div>
     );
   }
@@ -155,76 +167,90 @@ function Composer({ ticket, channel, maxPhotos }) {
     internal: "Write a note for staff…",
   }[channel];
 
+  const HintIcon = { customer: LuMail, shop: LuStore, internal: LuLock }[channel];
+
   return (
     <div className={styles.composer}>
-      <Textarea
-        id={`composer-${channel}`}
-        aria-label={placeholder}
-        rows={3}
-        placeholder={placeholder}
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-        maxLength={4000}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit();
-        }}
-      />
-      {files.length ? (
-        <div className={styles.previews}>
-          {files.map((f, i) => (
-            <div key={`${f.name}-${i}`} className={styles.preview}>
-              <img src={previews[i]} alt={f.name} />
-              <button
-                type="button"
-                className={styles.previewX}
-                aria-label={`Remove ${f.name}`}
-                onClick={() => setFiles((cur) => cur.filter((_, j) => j !== i))}
-              >
-                ×
-              </button>
-            </div>
-          ))}
-        </div>
-      ) : null}
-      <div className={styles.composerRow}>
-        <div className={styles.composerTools}>
-          <input
-            ref={inputRef}
-            type="file"
-            accept={ACCEPT}
-            multiple
-            className={styles.fileInput}
-            onChange={(e) => {
-              addFiles(e.target.files);
-              e.target.value = "";
-            }}
-          />
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={files.length >= maxPhotos}
-            onClick={() => inputRef.current?.click()}
-          >
-            Add photos
+      <div className={styles.composerTo}>
+        <HintIcon size={15} aria-hidden="true" />
+        {hint}
+      </div>
+      <div className={`${styles.box} ${channel === "internal" ? styles.boxInternal : ""}`.trim()}>
+        <textarea
+          id={`composer-${channel}`}
+          className={styles.input}
+          aria-label={placeholder}
+          rows={3}
+          placeholder={placeholder}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          maxLength={4000}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit();
+          }}
+        />
+        {files.length ? (
+          <div className={styles.previews}>
+            {files.map((f, i) => (
+              <div key={`${f.name}-${i}`} className={styles.preview}>
+                <img src={previews[i]} alt={f.name} />
+                <button
+                  type="button"
+                  className={styles.previewX}
+                  aria-label={`Remove ${f.name}`}
+                  onClick={() => setFiles((cur) => cur.filter((_, j) => j !== i))}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : null}
+        <div className={styles.boxBar}>
+          <div className={styles.tools}>
+            <input
+              ref={inputRef}
+              type="file"
+              accept={ACCEPT}
+              multiple
+              className={styles.fileInput}
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(e) => {
+                addFiles(e.target.files);
+                e.target.value = "";
+              }}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              className={styles.iconBtn}
+              disabled={files.length >= maxPhotos}
+              onClick={() => inputRef.current?.click()}
+            >
+              <LuImagePlus size={16} aria-hidden="true" />
+              Add photos
+            </Button>
+            {showAskShop ? (
+              <CheckRow
+                checked={askShop}
+                onChange={(e) => setAskShop(e.target.checked)}
+                label="Ask the shop to answer (sets Waiting on shop)"
+              />
+            ) : null}
+            {channel === "customer" ? (
+              <CheckRow
+                checked={waitCustomer}
+                onChange={(e) => setWaitCustomer(e.target.checked)}
+                label="Wait for the customer's reply"
+              />
+            ) : null}
+          </div>
+          <Button size="sm" className={styles.iconBtn} onClick={submit} disabled={!body.trim() || sending}>
+            {channel === "internal" ? null : <LuSend size={15} aria-hidden="true" />}
+            {sending ? "Sending…" : channel === "internal" ? "Add note" : "Send"}
           </Button>
-          {showAskShop ? (
-            <CheckRow
-              checked={askShop}
-              onChange={(e) => setAskShop(e.target.checked)}
-              label="Ask the shop to answer (sets Waiting on shop)"
-            />
-          ) : null}
-          {channel === "customer" ? (
-            <CheckRow
-              checked={waitCustomer}
-              onChange={(e) => setWaitCustomer(e.target.checked)}
-              label="Wait for the customer's reply"
-            />
-          ) : null}
         </div>
-        <Button onClick={submit} disabled={!body.trim() || sending}>
-          {sending ? "Sending…" : channel === "internal" ? "Add note" : "Send"}
-        </Button>
       </div>
     </div>
   );
@@ -238,7 +264,11 @@ export default function TicketConversation({ ticket, maxPhotos }) {
     shop: hasShop ? null : "No shop on this ticket: there is no order with a shop.",
     internal: null,
   };
-  const [tab, setTab] = useState(() => (hasCustomer ? "customer" : hasShop ? "shop" : "internal"));
+  // Open on whoever raised the ticket, so the first thing on screen is their message.
+  const [tab, setTab] = useState(() => {
+    if (hasShop && (ticket.raisedBy === "shop" || !hasCustomer)) return "shop";
+    return hasCustomer ? "customer" : "internal";
+  });
   const [viewer, setViewer] = useState(null);
   const threadRef = useRef(null);
 
@@ -255,14 +285,16 @@ export default function TicketConversation({ ticket, maxPhotos }) {
     if (el) el.scrollTop = el.scrollHeight;
   }, [tab, shown.length]);
 
-  const hint = {
+  const hints = {
     customer: "Goes to the customer's app and email.",
     shop: "Goes to the shop app. The shop never sees the customer's contact details.",
     internal: "Only staff can see internal notes.",
-  }[tab];
+  };
+  const unavailable = TABS.map((t) => disabledReason[t.value]).filter(Boolean);
+  const items = Array.isArray(ticket.items) ? ticket.items : [];
 
   return (
-    <DirectoryPanel>
+    <section className={styles.card} aria-label="Conversation">
       <div className={styles.tabs} role="tablist" aria-label="Conversation">
         {TABS.map((t) => {
           const reason = disabledReason[t.value];
@@ -284,31 +316,43 @@ export default function TicketConversation({ ticket, maxPhotos }) {
           );
         })}
       </div>
-      <p className={styles.tabHint}>
-        {hint}
-        {disabledReason.customer && tab !== "customer" ? ` Customer tab: ${disabledReason.customer}` : ""}
-        {disabledReason.shop && tab !== "shop" ? ` Shop tab: ${disabledReason.shop}` : ""}
-      </p>
+      {items.length ? (
+        <div className={styles.context}>
+          <span>Items reported:</span>
+          {items.map((it) => (
+            <span key={`${it.id}-${it.name}`} className={styles.chip}>
+              {it.name}
+              {it.service ? ` (${it.service})` : ""}
+              {it.qty ? ` × ${it.qty}` : ""}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      {unavailable.length ? <div className={styles.context}>{unavailable.join(" ")}</div> : null}
       <div ref={threadRef} className={styles.thread} role="log" aria-live="polite">
         {shown.length ? (
-          shown.map((m) => (
-            <Message
-              key={m.id}
-              m={m}
-              onPhoto={(attId) => setViewer(photos.findIndex((p) => p.id === attId))}
-            />
+          shown.map((m, i) => (
+            <Fragment key={m.id}>
+              {i === 0 || day(shown[i - 1].createdAt) !== day(m.createdAt) ? (
+                <div className={styles.daySep}>{day(m.createdAt)}</div>
+              ) : null}
+              <Message m={m} onPhoto={(attId) => setViewer(photos.findIndex((p) => p.id === attId))} />
+            </Fragment>
           ))
         ) : (
-          <p className={styles.threadEmpty}>No messages on this tab yet.</p>
+          <div className={styles.threadEmpty}>
+            <LuMessageSquare size={26} aria-hidden="true" />
+            No messages on this tab yet.
+          </div>
         )}
       </div>
       {/* One composer per tab, so a draft survives switching tabs. */}
       {TABS.filter((t) => !disabledReason[t.value]).map((t) => (
         <div key={t.value} hidden={tab !== t.value}>
-          <Composer ticket={ticket} channel={t.value} maxPhotos={maxPhotos} />
+          <Composer ticket={ticket} channel={t.value} maxPhotos={maxPhotos} hint={hints[t.value]} />
         </div>
       ))}
       <PhotoViewer photos={photos} index={viewer} onClose={() => setViewer(null)} onIndex={setViewer} />
-    </DirectoryPanel>
+    </section>
   );
 }

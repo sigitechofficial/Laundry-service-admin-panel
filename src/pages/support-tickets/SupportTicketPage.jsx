@@ -1,14 +1,9 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { LuArrowLeft, LuCheck, LuClock, LuFileText, LuHistory, LuInbox, LuRefreshCw, LuShoppingBag, LuUserRound } from "react-icons/lu";
 import { Button, Field, Modal, Select, Textarea } from "../../design-system";
 import { Notice } from "../misc-kit";
-import {
-  DirectoryDotPill,
-  DirectoryError,
-  DirectoryFormCard,
-  DirectoryPanel,
-  PageLoading,
-} from "../directory-table/directoryTable";
+import { DirectoryError, PageLoading } from "../directory-table/directoryTable";
 import {
   useAssignSupportTicketMutation,
   useClearSupportTicketManualReviewMutation,
@@ -20,12 +15,13 @@ import {
 } from "../../store/services/api";
 import useToaster from "../../components/ui/Toaster";
 import { getAccessTokenUserId } from "../../utilities/authStorage";
-import { ManualReviewPill, PriorityPill, StatusPill } from "./supportTicketUi";
-import { STATUS_LABEL, categoryOptions, errorText, money, payloadOf, when } from "./supportTicketUtils";
+import { ManualReviewPill, PriorityPill, StatusPill, TicketCard } from "./supportTicketUi";
+import { PRIORITY_LABEL, STATUS_LABEL, categoryOptions, errorText, money, payloadOf, timeAgo, when } from "./supportTicketUtils";
 import { KIND_LABEL, givenText, payerText, totalsText } from "./compensationForm";
 import TicketConversation from "./TicketConversation";
 import TicketSidePanel from "./TicketSidePanel";
-import styles from "./SupportTickets.module.css";
+import shared from "./SupportTickets.module.css";
+import styles from "./TicketPage.module.css";
 
 const CONTACT_LABEL = { app: "In the app", email: "Email", phone: "Phone call" };
 
@@ -56,34 +52,19 @@ function eventText(e) {
   return `${label}${change}`;
 }
 
-function Dl({ rows }) {
-  const shown = rows.filter((r) => r && r.value != null && r.value !== "");
-  if (!shown.length) return null;
-  return (
-    <dl className={styles.dl}>
-      {shown.map((r) => (
-        <div key={r.label} className={styles.dlRow}>
-          <dt>{r.label}</dt>
-          <dd>{r.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 /** Resolve dialog: what was given on the ticket, before it is closed off. */
 function ResolveCompensationSummary({ compensation }) {
   const items = compensation?.items || [];
   return (
-    <div className={styles.resolveSummary}>
-      <p className={styles.subhead} style={{ margin: 0 }}>Compensation given</p>
+    <div className={shared.resolveSummary}>
+      <p className={shared.subhead} style={{ margin: 0 }}>Compensation given</p>
       {items.length ? (
-        <ul className={styles.list}>
+        <ul className={shared.list}>
           {items.map((c) => (
             <li key={c.id}>
               <span>
                 {KIND_LABEL[c.kind] || c.kind}
-                <span className={styles.muted}> · {payerText(c, money)}</span>
+                <span className={shared.muted}> · {payerText(c, money)}</span>
               </span>
               <strong>{givenText(c, money)}</strong>
             </li>
@@ -95,7 +76,7 @@ function ResolveCompensationSummary({ compensation }) {
   );
 }
 
-function TicketActions({ ticket, meta, myId }) {
+function TicketHeader({ ticket, meta, myId, onRefresh, refreshing, onOpenOrder }) {
   const { success, error: showError } = useToaster();
   const [assign, { isLoading: assigning }] = useAssignSupportTicketMutation();
   const [setStatus, { isLoading: statusSaving }] = useSetSupportTicketStatusMutation();
@@ -174,26 +155,89 @@ function TicketActions({ ticket, meta, myId }) {
     if (ok) setResolveOpen(false);
   };
 
+  const person = ticket.panel?.customer?.name || (ticket.raisedBy === "shop" ? ticket.panel?.shop?.shopName : null);
+  const order = ticket.panel?.order;
+  const done = ticket.status === "resolved" || ticket.status === "closed";
+
   return (
-    <DirectoryFormCard title="Actions">
-      <div className={styles.actionsGrid}>
-        <div className={styles.assignRow}>
-          <Field label="Assignee">
-            <Select
-              aria-label="Assignee"
-              value={ticket.assignee ? String(ticket.assignee.id) : ""}
-              onChange={changeAssignee}
-              options={adminOptions}
-              disabled={assigning}
+    <header className={styles.hero}>
+      <div className={styles.heroTop}>
+        <div className={styles.heroMain}>
+          <div className={styles.heroTags}>
+            <span className={styles.number}>{ticket.ticketNumber}</span>
+            <StatusPill value={ticket.status} label={ticket.statusLabel} />
+            <PriorityPill
+              value={ticket.priority}
+              label={`${PRIORITY_LABEL[ticket.priority] || ticket.priority} priority`}
             />
-          </Field>
-          {canAssignMe ? (
-            <Button variant="secondary" disabled={assigning} onClick={() => changeAssignee(String(myId))}>
-              Assign to me
-            </Button>
-          ) : null}
+            {ticket.manualReview ? <ManualReviewPill /> : null}
+          </div>
+          <h1 className={styles.title}>{ticket.subject}</h1>
+          <ul className={styles.meta}>
+            <li>
+              <LuUserRound size={15} aria-hidden="true" />
+              {person || "—"}
+            </li>
+            {order?.orderTrackId ? (
+              <li>
+                <LuShoppingBag size={15} aria-hidden="true" />
+                <span>
+                  Order{" "}
+                  <button type="button" className={styles.link} onClick={() => onOpenOrder(order.bookingId)}>
+                    {order.orderTrackId}
+                  </button>
+                </span>
+              </li>
+            ) : null}
+            <li>
+              <LuInbox size={15} aria-hidden="true" />
+              From {ticket.sourceLabel || ticket.source}
+            </li>
+            <li title={when(ticket.createdAt)}>
+              <LuClock size={15} aria-hidden="true" />
+              Opened {timeAgo(ticket.createdAt).replace("Just now", "just now")}
+            </li>
+          </ul>
         </div>
-        <Field label="Status">
+        <div className={styles.heroButtons}>
+          <Button variant="secondary" onClick={onRefresh} disabled={refreshing}>
+            <LuRefreshCw size={16} aria-hidden="true" />
+            {refreshing ? "Refreshing…" : "Refresh"}
+          </Button>
+          {done ? null : (
+            <Button onClick={() => changeStatus("resolved")} disabled={statusSaving}>
+              <LuCheck size={17} aria-hidden="true" />
+              Resolve ticket
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className={styles.controls}>
+        <div className={styles.control}>
+          <div className={styles.controlLabel}>
+            Assignee
+            {canAssignMe ? (
+              <button
+                type="button"
+                className={styles.link}
+                disabled={assigning}
+                onClick={() => changeAssignee(String(myId))}
+              >
+                Assign to me
+              </button>
+            ) : null}
+          </div>
+          <Select
+            aria-label="Assignee"
+            value={ticket.assignee ? String(ticket.assignee.id) : ""}
+            onChange={changeAssignee}
+            options={adminOptions}
+            disabled={assigning}
+          />
+        </div>
+        <div className={styles.control}>
+          <div className={styles.controlLabel}>Status</div>
           <Select
             aria-label="Status"
             value={ticket.status}
@@ -201,8 +245,9 @@ function TicketActions({ ticket, meta, myId }) {
             options={statusOptions}
             disabled={statusSaving}
           />
-        </Field>
-        <Field label="Priority">
+        </div>
+        <div className={styles.control}>
+          <div className={styles.controlLabel}>Priority</div>
           <Select
             aria-label="Priority"
             value={ticket.priority}
@@ -213,9 +258,9 @@ function TicketActions({ ticket, meta, myId }) {
             options={meta.priorities || []}
             disabled={prioritySaving}
           />
-        </Field>
-        <div className={styles.wide}>
-        <Field label="Problem type">
+        </div>
+        <div className={styles.control}>
+          <div className={styles.controlLabel}>Problem type</div>
           <Select
             aria-label="Problem type"
             value={ticket.category?.code || ""}
@@ -230,7 +275,6 @@ function TicketActions({ ticket, meta, myId }) {
             options={catOptions}
             disabled={categorySaving}
           />
-        </Field>
         </div>
       </div>
 
@@ -253,75 +297,87 @@ function TicketActions({ ticket, meta, myId }) {
           <Textarea id="resolve-note" rows={4} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} />
         </Field>
       </Modal>
-    </DirectoryFormCard>
+    </header>
   );
 }
 
 function TicketDetails({ ticket }) {
-  const items = Array.isArray(ticket.items) ? ticket.items : [];
+  const facts = [
+    { label: "Reply promised", value: ticket.promise },
+    {
+      label: "First reply",
+      value: ticket.firstRespondedAt ? when(ticket.firstRespondedAt) : "Not yet",
+      warn: !ticket.firstRespondedAt,
+    },
+    { label: "Contact by", value: CONTACT_LABEL[ticket.contactPreference] || ticket.contactPreference },
+    { label: "Best time", value: ticket.contactTime },
+    { label: "Raised by", value: { customer: "Customer", shop: "Shop", admin: "Admin" }[ticket.raisedBy] || ticket.raisedBy },
+    { label: "Opened", value: when(ticket.createdAt) },
+    { label: "Shop asked", value: ticket.shopAskedAt ? when(ticket.shopAskedAt) : null },
+    {
+      label: "Shop reply due",
+      value: ticket.status === "waiting_shop" && !ticket.shopAnsweredAt ? when(ticket.shopReplyBy) : null,
+      warn: true,
+    },
+    { label: "Shop answered", value: ticket.shopAnsweredAt ? when(ticket.shopAnsweredAt) : null },
+    { label: "Resolved", value: ticket.resolvedAt ? when(ticket.resolvedAt) : null },
+    { label: "Closed", value: ticket.closedAt ? when(ticket.closedAt) : null },
+    { label: "App version", value: ticket.appVersion },
+    { label: "Resolution note", value: ticket.resolutionNote, wide: true },
+    { label: "Device", value: ticket.deviceInfo, wide: true },
+  ].filter((f) => f.value != null && f.value !== "");
   return (
-    <DirectoryFormCard title="Reported problem" hint={ticket.category?.groupLabel || undefined}>
-      <p className={styles.description}>{ticket.description || "No description"}</p>
-      {items.length ? (
-        <>
-          <p className={styles.subhead}>Items ticked</p>
-          <ul className={styles.itemList}>
-            {items.map((it) => (
-              <li key={`${it.id}-${it.name}`}>
-                {it.name}
-                {it.service ? ` (${it.service})` : ""}
-                {it.qty ? ` × ${it.qty}` : ""}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      <Dl
-        rows={[
-          { label: "Raised by", value: { customer: "Customer", shop: "Shop", admin: "Admin" }[ticket.raisedBy] || ticket.raisedBy },
-          { label: "Contact by", value: CONTACT_LABEL[ticket.contactPreference] || ticket.contactPreference },
-          { label: "Best time", value: ticket.contactTime },
-          { label: "Reply promised", value: ticket.promise },
-          { label: "Opened", value: when(ticket.createdAt) },
-          { label: "First reply", value: ticket.firstRespondedAt ? when(ticket.firstRespondedAt) : "Not yet" },
-          { label: "Shop asked", value: ticket.shopAskedAt ? when(ticket.shopAskedAt) : null },
-          { label: "Shop reply due", value: ticket.status === "waiting_shop" && !ticket.shopAnsweredAt ? when(ticket.shopReplyBy) : null },
-          { label: "Shop answered", value: ticket.shopAnsweredAt ? when(ticket.shopAnsweredAt) : null },
-          { label: "Resolved", value: ticket.resolvedAt ? when(ticket.resolvedAt) : null },
-          { label: "Resolution note", value: ticket.resolutionNote },
-          { label: "Closed", value: ticket.closedAt ? when(ticket.closedAt) : null },
-          { label: "App version", value: ticket.appVersion },
-          { label: "Device", value: ticket.deviceInfo },
-        ]}
-      />
-    </DirectoryFormCard>
+    <TicketCard icon={LuFileText} title="Ticket details" extra={ticket.category?.groupLabel || null}>
+      <dl className={styles.facts}>
+        <div className={`${styles.fact} ${styles.factWide}`}>
+          <dt>Reported problem</dt>
+          <dd className={styles.factText}>{ticket.description || "No description"}</dd>
+        </div>
+        {facts.map((f) => (
+          <div key={f.label} className={`${styles.fact} ${f.wide ? styles.factWide : ""}`.trim()}>
+            <dt>{f.label}</dt>
+            <dd className={f.warn ? styles.factWarn : undefined}>{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </TicketCard>
   );
 }
 
+const ACTIVITY_SHORT = 8;
+
 function AuditLog({ events }) {
+  const [all, setAll] = useState(false);
   const list = Array.isArray(events) ? [...events].reverse() : [];
+  const shown = all ? list : list.slice(0, ACTIVITY_SHORT);
   return (
-    <DirectoryFormCard title="Audit log" hint="Every action on this ticket. It cannot be edited." flush>
+    <TicketCard icon={LuHistory} title="Audit log" extra="Cannot be edited">
       {list.length ? (
-        <ul className={styles.events}>
-          {list.map((e) => (
-            <li key={e.id} className={styles.event}>
-              <span className={styles.eventAt}>{when(e.at)}</span>
-              <span>
-                <strong>{e.actorName || (e.actorType === "system" ? "System" : e.actorType)}</strong>
-                {" · "}
-                {eventText(e)}
-                {e.note ? <span className={styles.muted}> · {e.note}</span> : null}
-              </span>
+        <ol className={styles.steps}>
+          {shown.map((e) => (
+            <li key={e.id} className={styles.step}>
+              <span className={styles.dot} aria-hidden="true" />
+              <div className={styles.stepText}>
+                <span>
+                  <strong>{e.actorName || (e.actorType === "system" ? "System" : e.actorType)}</strong>
+                  {" · "}
+                  {eventText(e)}
+                  {e.note ? <span className={styles.muted}> · {e.note}</span> : null}
+                </span>
+                <time>{when(e.at)}</time>
+              </div>
             </li>
           ))}
-        </ul>
+        </ol>
       ) : (
-        <p className={styles.tabHint} style={{ paddingBottom: 16 }}>
-          Nothing logged yet.
-        </p>
+        <span className={styles.muted}>Nothing logged yet.</span>
       )}
-    </DirectoryFormCard>
+      {list.length > ACTIVITY_SHORT ? (
+        <button type="button" className={styles.more} onClick={() => setAll((v) => !v)}>
+          {all ? "Show less" : `Show all ${list.length} actions`}
+        </button>
+      ) : null}
+    </TicketCard>
   );
 }
 
@@ -356,7 +412,8 @@ export default function SupportTicketPage() {
     return (
       <div>
         <button type="button" className={styles.back} onClick={() => navigate("/support-tickets")}>
-          ← Support tickets
+          <LuArrowLeft size={16} aria-hidden="true" />
+          Support tickets
         </button>
         <DirectoryError onRetry={refetch}>
           {errorText(error, "Could not load this ticket.")}
@@ -379,35 +436,14 @@ export default function SupportTicketPage() {
   };
 
   return (
-    <div>
+    <div className={styles.page}>
       <button type="button" className={styles.back} onClick={back}>
-        ← Support tickets
+        <LuArrowLeft size={16} aria-hidden="true" />
+        Support tickets
       </button>
 
-      <div className={styles.head}>
-        <div style={{ minWidth: 0 }}>
-          <h1 className={styles.headTitle}>
-            {ticket.ticketNumber} · {ticket.subject}
-          </h1>
-          <p className={styles.headSub}>
-            {ticket.panel?.customer?.name || (ticket.raisedBy === "shop" ? ticket.panel?.shop?.shopName : null) || "—"}
-            {ticket.panel?.order?.orderTrackId ? ` · Order ${ticket.panel.order.orderTrackId}` : ""}
-            {ticket.assignee ? ` · Assigned to ${ticket.assignee.name}` : " · Unassigned"}
-          </p>
-          <div className={styles.pills}>
-            <PriorityPill value={ticket.priority} />
-            <StatusPill value={ticket.status} label={ticket.statusLabel} />
-            <DirectoryDotPill tone="neutral">{ticket.sourceLabel || ticket.source}</DirectoryDotPill>
-            {ticket.manualReview ? <ManualReviewPill /> : null}
-          </div>
-        </div>
-        <Button variant="secondary" size="sm" onClick={refetch} disabled={isFetching}>
-          {isFetching ? "Refreshing…" : "Refresh"}
-        </Button>
-      </div>
-
       {alsoViewing.length || ticket.manualReview ? (
-        <div className={styles.notices}>
+        <div className={shared.notices} style={{ margin: 0 }}>
           {alsoViewing.length ? (
             <Notice tone="warning">
               Also viewing: <strong>{alsoViewing.join(", ")}</strong>. Check the conversation before you reply so you
@@ -416,7 +452,7 @@ export default function SupportTicketPage() {
           ) : null}
           {ticket.manualReview ? (
             <Notice tone="danger">
-              <div className={styles.noticeRow}>
+              <div className={shared.noticeRow}>
                 <span>
                   <strong>Manual review:</strong> {ticket.manualReviewReason || "A supervisor should check this ticket."}
                 </span>
@@ -429,17 +465,23 @@ export default function SupportTicketPage() {
         </div>
       ) : null}
 
+      <TicketHeader
+        ticket={ticket}
+        meta={meta}
+        myId={myId}
+        onRefresh={refetch}
+        refreshing={isFetching}
+        onOpenOrder={(bookingId) => navigate(`/orders/details/${bookingId}`)}
+      />
+
       <div className={styles.layout}>
         <div className={styles.col}>
-          <TicketActions ticket={ticket} meta={meta} myId={myId} />
-          <TicketDetails ticket={ticket} />
           <TicketConversation ticket={ticket} maxPhotos={meta.settings?.maxPhotos || 5} />
+          <TicketDetails ticket={ticket} />
           <AuditLog events={ticket.events} />
         </div>
         <div className={styles.col}>
-          <DirectoryPanel>
-            <TicketSidePanel panel={ticket.panel || {}} ticket={ticket} />
-          </DirectoryPanel>
+          <TicketSidePanel panel={ticket.panel || {}} ticket={ticket} />
         </div>
       </div>
 

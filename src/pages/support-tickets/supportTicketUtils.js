@@ -59,6 +59,25 @@ export function when(value) {
   return value ? formatDate(value, DATE_TIME_FORMAT) : "—";
 }
 
+/** Time only, for messages listed under their day. */
+export function clock(value) {
+  return value ? formatDate(value, "HH:mm") : "—";
+}
+
+/** "Maurice Colp" → "MC". */
+export function initials(name) {
+  const words = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "?";
+  const letters = words.length === 1 ? [words[0][0]] : [words[0][0], words[words.length - 1][0]];
+  return letters.join("").toUpperCase();
+}
+
+/** "card" → "Card", for raw API words shown as they are. */
+export function capital(value) {
+  const t = String(value ?? "").trim();
+  return t ? t[0].toUpperCase() + t.slice(1) : "";
+}
+
 /** "5 min ago", "3 h ago", "2 days ago"; older → date and time. */
 export function timeAgo(value) {
   if (!value) return "—";
