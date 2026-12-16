@@ -30,6 +30,7 @@ import {
   FAQ,
   EditCustomer,
   AllOrders,
+  LiveTracking,
   CompleteOrders,
   PendingOrders,
   CancelledOrders,
@@ -241,6 +242,11 @@ export const privateRoutes = [
     path: "/orders/action-required",
     element: ActionRequiredOrders,
     resourceKey: "order_action-required_Page",
+  },
+  {
+    path: "/orders/live-map",
+    element: LiveTracking,
+    resourceKey: "order_live-map_Page",
   },
   {
     path: "/orders/all-orders",
