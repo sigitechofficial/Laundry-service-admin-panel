@@ -366,11 +366,12 @@
   height: auto;
 }
 
+/* Actions: the heading starts where the buttons start. */
 .table th:last-child,
 .table td:last-child {
   width: 1%;
   white-space: nowrap;
-  text-align: right;
+  text-align: left;
 }
 
 /* All Orders / Complete / On Hold column widths — do not apply to extra-column pages. */
