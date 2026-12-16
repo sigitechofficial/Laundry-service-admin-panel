@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { decodePolyline, lastSeenText, boundsPoints, legText } from "./liveTrackingGeo.js";
+import { decodePolyline, lastSeenText, boundsPoints, legText, durationText, tidyAddress, signalOf, initialsOf } from "./liveTrackingGeo.js";
 
 // Google's documented example.
 const pts = decodePolyline("_p~iF~ps|U_ulLnnqC_mqNvxq`@");
@@ -24,3 +24,19 @@ assert.deepEqual(boundsPoints({ location: null, destination: { lat: null, lng: n
 assert.equal(legText({ leg: "pickup", started: true }), "On the way to collect");
 assert.equal(legText({ leg: "delivery", started: false }), "Delivery driver assigned, not started yet");
 console.log("liveTrackingGeo.test.mjs: all assertions passed");
+
+assert.equal(durationText(20), "1 min");
+assert.equal(durationText(480), "8 min");
+assert.equal(durationText(4800), "1 h 20 min");
+assert.equal(durationText(7200), "2 h");
+assert.equal(durationText(351720), "4 days");
+assert.equal(
+  tidyAddress("223a Golders Green Road, London, London, NW11 9ES, Greater London, London, NW11 9ES"),
+  "223a Golders Green Road, London, NW11 9ES, Greater London"
+);
+assert.equal(tidyAddress(null), "");
+assert.equal(signalOf({}), "waiting");
+assert.equal(signalOf({ location: { stale: true } }), "stale");
+assert.equal(signalOf({ location: { stale: false } }), "live");
+assert.equal(initialsOf("muzna dec khan"), "MD");
+assert.equal(initialsOf(null), "D");

@@ -56,4 +56,40 @@ export function legText(item) {
   return delivery ? "On the way to deliver" : "On the way to collect";
 }
 
-export const MAP_COLORS = { driver: "#0b1f3a", pickup: "#1a73e8", delivery: "#188038", stale: "#8a8f98" };
+/** How long it takes, for any length: "8 min", "1 h 20 min", "4 days". */
+export function durationText(seconds) {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  if (minutes < 60) return `${minutes} min`;
+  if (minutes >= 48 * 60) return `${Math.round(minutes / 1440)} days`;
+  const m = minutes % 60;
+  return m ? `${Math.floor(minutes / 60)} h ${m} min` : `${minutes / 60} h`;
+}
+
+/** Addresses saved with the town and postcode twice read once. */
+export function tidyAddress(label) {
+  const seen = new Set();
+  return String(label || "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => {
+      const key = part.toLowerCase();
+      if (!part || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .join(", ");
+}
+
+/** The state the badge shows: live | stale (an old position) | waiting (none yet). */
+export function signalOf(item) {
+  if (!item?.location) return "waiting";
+  return item.location.stale ? "stale" : "live";
+}
+
+export const initialsOf = (name) =>
+  String(name || "Driver")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
