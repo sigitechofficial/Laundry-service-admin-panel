@@ -23,6 +23,7 @@ export const DS_NAV = [
         path: "/orders",
         children: [
           { label: "Action Required", path: "/orders/action-required", dot: "red", countKey: "actionRequiredCount", hot: true },
+          { label: "Live Map", path: "/orders/live-map", dot: "green" },
           { label: "All Orders", path: "/orders/all-orders", dot: "blue", countKey: "allOrderCount" },
           { label: "Complete", path: "/orders/complete-orders", dot: "green", countKey: "completedOrders" },
           { label: "Pending", path: "/orders/pending-orders", dot: "amber", countKey: "pendingOrders" },

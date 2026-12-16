@@ -167,6 +167,10 @@ export const RolePermission = lazy(() =>
   import("../pages/role-permission/RolePermission")
 );
 
+export const LiveTracking = lazy(() =>
+  import("../pages/order-management/live-tracking/LiveTrackingPage")
+);
+
 export const AllOrders = lazy(() =>
   import("../pages/order-management/all-orders/AllOrders")
 );

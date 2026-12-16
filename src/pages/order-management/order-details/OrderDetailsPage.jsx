@@ -66,6 +66,7 @@ import OrderPromotionsCard from "./OrderPromotionsCard";
 import RecurringSeriesPanel from "./RecurringSeriesPanel";
 import CustomerBill from "./CustomerBill";
 import OrderUnpaidFeesCard from "./OrderUnpaidFeesCard";
+import LiveTrackingCard from "../live-tracking/LiveTrackingCard";
 import OrderStorageFeeCard from "./OrderStorageFeeCard";
 import PrintTagsToShopButton from "./PrintTagsToShopButton";
 import ChangePaymentMethodModal from "./ChangePaymentMethodModal";
@@ -1591,6 +1592,8 @@ export default function OrderDetailsPage() {
             thisShopName={shopName}
             onChanged={refetchOrder}
           />
+
+          <LiveTrackingCard bookingId={bookingId} bookingStatusId={orderData?.bookingStatusId} />
 
           <AutomaticRefundsCard bookingId={bookingId} onChanged={refetchOrder} />
 
