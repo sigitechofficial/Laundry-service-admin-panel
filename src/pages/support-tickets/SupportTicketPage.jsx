@@ -311,6 +311,7 @@ function TicketDetails({ ticket }) {
     },
     { label: "Contact by", value: CONTACT_LABEL[ticket.contactPreference] || ticket.contactPreference },
     { label: "Best time", value: ticket.contactTime },
+    { label: "Guest email", value: ticket.guestEmail },
     { label: "Raised by", value: { customer: "Customer", shop: "Shop", admin: "Admin" }[ticket.raisedBy] || ticket.raisedBy },
     { label: "Opened", value: when(ticket.createdAt) },
     { label: "Shop asked", value: ticket.shopAskedAt ? when(ticket.shopAskedAt) : null },

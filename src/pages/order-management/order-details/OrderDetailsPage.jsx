@@ -59,6 +59,7 @@ import { canAdminAssignOrReassignFromBooking } from "../../../shared/adminAssign
 import InvoiceDetailModal from "../invoice/InvoiceDetailModal";
 import IssueRefundModal from "./IssueRefundModal";
 import AutomaticRefundsCard from "./AutomaticRefundsCard";
+import LinkedTickets from "../../support-tickets/LinkedTickets";
 import CashCollectedConfirm from "../CashCollectedConfirm";
 import { cashConfirmForStatus } from "../cashCollectedRule";
 import OrderPromotionsCard from "./OrderPromotionsCard";
@@ -1592,6 +1593,8 @@ export default function OrderDetailsPage() {
           />
 
           <AutomaticRefundsCard bookingId={bookingId} onChanged={refetchOrder} />
+
+          <LinkedTickets bookingId={bookingId} hideEmpty />
 
           {hasRefund ? (
             <OdCard>

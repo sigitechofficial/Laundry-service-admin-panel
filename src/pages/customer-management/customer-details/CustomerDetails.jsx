@@ -50,6 +50,7 @@ import ExcludeCustomerShopModal from "../ExcludeCustomerShopModal";
 import ConfirmAssignShopModal from "../ConfirmAssignShopModal";
 import CustomerRoutingEventsPanel from "../CustomerRoutingEventsPanel";
 import CustomerCreditPanel from "../CustomerCreditPanel";
+import LinkedTickets from "../../support-tickets/LinkedTickets";
 import CustomerUnpaidFeesPanel from "../unpaid-fees/CustomerUnpaidFeesPanel";
 
 const PANEL = {
@@ -481,6 +482,7 @@ export default function CustomerDetails() {
   const tabs = [
     { id: "overview", label: "Overview" },
     { id: "orders", label: "Orders" },
+    { id: "tickets", label: "Support tickets" },
     { id: "shops", label: "Shops" },
     { id: "recurring", label: "Recurring" },
     { id: "credit", label: "Credit" },
@@ -806,6 +808,8 @@ export default function CustomerDetails() {
           </div>
         </div>
       )}
+
+      {activeTab === "tickets" && <LinkedTickets customerId={id} />}
 
       {activeTab === "credit" && <CustomerCreditPanel customerId={id} />}
 

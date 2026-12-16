@@ -97,7 +97,7 @@ function CompensationSection({ ticket, onGive }) {
       {items.length ? (
         <ul className={styles.list}>
           {items.map((c) => (
-            <li key={c.id} style={{ display: "block" }}><div className={styles.compItem}>
+            <li key={c.id} className={styles.compItem}>
               <div className={styles.compHead}>
                 <strong>{KIND_LABEL[c.kind] || c.kind}</strong>
                 <strong>{givenText(c, money)}</strong>
@@ -123,7 +123,7 @@ function CompensationSection({ ticket, onGive }) {
               {c.status !== "done" ? (
                 <DirectoryDotPill tone="danger">{c.status === "partial" ? `Partly done: ${c.error || ""}` : c.status}</DirectoryDotPill>
               ) : null}
-            </div></li>
+            </li>
           ))}
         </ul>
       ) : (
@@ -145,6 +145,134 @@ function timelineSteps(timeline = []) {
   return timeline.filter((t, i) => i === 0 || t.status !== timeline[i - 1].status || when(t.at) !== when(timeline[i - 1].at));
 }
 
+const ACTOR_LABEL = { customer: "Customer", agent: "Shop", driver: "Driver", admin: "Admin", system: "System" };
+
+const FEE_TEXT = {
+  charged: "charged to the card",
+  retained: "kept from what was paid at booking",
+  owed: "still owed by the customer",
+};
+
+/** Collection and delivery proofs are stored as "pickUp" / "dropOff". */
+const isCollectionProof = (p) => /pick|collect/i.test(p.deliveryType || "");
+
+/** "Collection · 2 bags · 14 items" */
+function proofText(p) {
+  const count = (n, word) => (n != null ? `${n} ${word}${Number(n) === 1 ? "" : "s"}` : null);
+  return [isCollectionProof(p) ? "Collection" : "Delivery", count(p.noOfBags, "bag"), count(p.noOfItems, "item")]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** The customer's bill line by line, as the order page shows it. */
+function BillBlock({ bill }) {
+  return (
+    <Block title="Bill">
+      <ul className={styles.list}>
+        {bill.lines.map((l) => (
+          <li key={l.key} className={l.strong ? styles.strongLine : undefined}>
+            <span>{l.label}</span>
+            <span className={styles.num}>
+              {l.sign === "-" ? "−" : ""}
+              {money(l.amount, bill.currency)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {bill.note ? <span className={styles.muted}>{bill.note}</span> : null}
+    </Block>
+  );
+}
+
+/** Where it goes and what the customer asked for. */
+function CustomerRequests({ order }) {
+  const addresses = order.addresses || {};
+  const same = addresses.collection && addresses.collection === addresses.delivery;
+  const preferences = order.preferences || [];
+  const notes = order.serviceNotes || [];
+  return (
+    <>
+      <Block title="Address and instructions">
+        <Rows
+          rows={[
+            { label: same ? "Address" : "Collect from", value: addresses.collection },
+            { label: "Deliver to", value: same ? null : addresses.delivery },
+            { label: "Collection", value: order.collectionInstruction },
+            { label: "Delivery", value: order.deliveryInstruction },
+            { label: "Note to driver", value: order.driverNote },
+          ]}
+        />
+      </Block>
+      <Block title="Preferences and notes" empty={preferences.length || notes.length ? null : "None"}>
+        <ul className={styles.list}>
+          {preferences.map((p, i) => (
+            <li key={`p${i}`} className={styles.plain}>
+              <strong>{[p.type, p.value].filter(Boolean).join(": ") || "Note"}</strong>
+              {p.service ? <span className={styles.muted}> · {p.service}</span> : null}
+              {p.note ? <div>{p.note}</div> : null}
+            </li>
+          ))}
+          {notes.map((n, i) => (
+            <li key={`n${i}`} className={styles.plain}>
+              {n.note}
+              {n.service ? <span className={styles.muted}> · {n.service}</span> : null}
+            </li>
+          ))}
+        </ul>
+      </Block>
+    </>
+  );
+}
+
+function OnHoldBlock({ items, currency }) {
+  if (!items?.length) return null;
+  return (
+    <Block title="On-hold items">
+      <ul className={styles.list}>
+        {items.map((h) => (
+          <li key={h.id} className={styles.plain}>
+            <strong>
+              {h.item} × {h.qty}
+            </strong>
+            {h.reason || h.description ? (
+              <div className={styles.muted}>{[h.reason, h.description].filter(Boolean).join(" · ")}</div>
+            ) : null}
+            <div className={h.waiting ? styles.warnText : undefined}>
+              {h.answer}
+              {h.respondedAt ? <span className={styles.muted}> · {when(h.respondedAt)}</span> : null}
+            </div>
+            {h.customerNote ? <div className={styles.muted}>Customer wrote: {h.customerNote}</div> : null}
+            {Number(h.removedAmount) > 0 ? (
+              <div className={styles.muted}>Taken off the bill: {money(h.removedAmount, currency)}</div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </Block>
+  );
+}
+
+function OrderNotices({ order }) {
+  const c = order.cancellation;
+  const fee = Number(c?.feeAmount) > 0 ? money(c.feeAmount, c.currency) : null;
+  return (
+    <>
+      {c ? (
+        <Notice tone="danger">
+          <strong>Cancelled {when(c.at)}</strong>
+          {c.reason ? `: ${c.reason}` : ""}
+          {fee ? `. Fee ${fee}${FEE_TEXT[c.feeStatus] ? `, ${FEE_TEXT[c.feeStatus]}` : ""}` : ""}
+        </Notice>
+      ) : null}
+      {order.paymentFailure ? (
+        <Notice tone="warning">
+          <strong>Card payment failed {when(order.paymentFailure.at)}:</strong> {order.paymentFailure.message}
+        </Notice>
+      ) : null}
+    </>
+  );
+}
+
 function OrderSection({ order, onOpenTicket, onOpenOrder }) {
   const [viewer, setViewer] = useState(null);
   if (!order) {
@@ -158,7 +286,7 @@ function OrderSection({ order, onOpenTicket, onOpenOrder }) {
   const proofPhotos = proofs.map((p, i) => ({
     id: i,
     url: p.imgUpload,
-    name: `${p.deliveryType === "pickup" || p.deliveryType === "collection" ? "Collection" : "Delivery"} photo`,
+    name: `${isCollectionProof(p) ? "Collection" : "Delivery"} photo`,
   }));
   const refunds = order.refunds || [];
   const timeline = timelineSteps(order.timeline || []);
@@ -170,6 +298,7 @@ function OrderSection({ order, onOpenTicket, onOpenOrder }) {
           <strong>Already refunded {money(order.refundedTotal, refunds[0]?.currency)}</strong> on this order.
         </Notice>
       ) : null}
+      <OrderNotices order={order} />
       <div className={styles.orderHead}>
         <div>
           <button type="button" className={`${styles.link} ${styles.orderNo}`} onClick={() => onOpenOrder(order.bookingId)}>
@@ -178,8 +307,8 @@ function OrderSection({ order, onOpenTicket, onOpenOrder }) {
           <div className={styles.muted}>Placed {when(order.createdAt)}</div>
         </div>
         <div className={styles.orderTotal}>
-          <strong>{money(order.orderAmount)}</strong>
-          <span className={styles.muted}>Order total</span>
+          <strong>{money(order.bill ? order.bill.total : order.orderAmount, order.currency)}</strong>
+          <span className={styles.muted}>{order.bill ? order.bill.status : "Before the invoice"}</span>
         </div>
       </div>
 
@@ -189,7 +318,16 @@ function OrderSection({ order, onOpenTicket, onOpenOrder }) {
           { label: "Payment", value: capital(order.paymentType) },
           { label: "Invoice", value: capital(order.invoiceStatus) },
           { label: "Items", value: order.totalItems },
-          { label: "Subtotal", value: money(order.subTotal) },
+          { label: "Bags", value: order.totalBags },
+          { label: "How often", value: order.frequency },
+          {
+            label: "Rescheduled",
+            value: order.rescheduledCount
+              ? [`${order.rescheduledCount} time${order.rescheduledCount === 1 ? "" : "s"}`, order.rescheduleReason].filter(Boolean).join(" · ")
+              : null,
+          },
+          { label: "Missed collections", value: order.pickupAttempts || null },
+          { label: "Missed deliveries", value: order.deliveryAttempts || null },
         ]}
       />
 
@@ -197,6 +335,8 @@ function OrderSection({ order, onOpenTicket, onOpenOrder }) {
         <TimingBlock title="Collection" part={order.collection} />
         <TimingBlock title="Delivery" part={order.delivery} />
       </div>
+
+      {order.bill ? <BillBlock bill={order.bill} /> : null}
 
       <Block title="Invoice lines" empty={lines.length ? null : "None"}>
         <ul className={styles.list}>
@@ -211,6 +351,8 @@ function OrderSection({ order, onOpenTicket, onOpenOrder }) {
           ))}
         </ul>
       </Block>
+
+      <OnHoldBlock items={order.onHold} currency={order.currency} />
 
       <Block title="Refunds" empty={refunds.length ? null : "None"}>
         <ul className={styles.list}>
@@ -236,13 +378,18 @@ function OrderSection({ order, onOpenTicket, onOpenOrder }) {
             <li key={`${t.at}-${i}`} className={styles.step}>
               <span className={`${styles.dot} ${i === timeline.length - 1 ? styles.dotOn : ""}`.trim()} aria-hidden="true" />
               <div className={styles.stepText}>
-                <span>{t.status || "—"}</span>
+                <span>
+                  {t.status || "—"}
+                  {t.actorType ? <span className={styles.muted}> · {ACTOR_LABEL[t.actorType] || t.actorType}</span> : null}
+                </span>
                 <time>{when(t.at)}</time>
               </div>
             </li>
           ))}
         </ol>
       </Block>
+
+      <CustomerRequests order={order} />
 
       <Block title="Collection and delivery photos" empty={proofs.length ? null : "None"}>
         <div className={styles.photos}>
@@ -252,13 +399,22 @@ function OrderSection({ order, onOpenTicket, onOpenOrder }) {
               type="button"
               className={`${styles.photo} ${styles.photoSmall}`}
               onClick={() => setViewer(i)}
-              title={[p.deliveryType, p.note, when(p.createdAt)].filter(Boolean).join(" · ")}
+              title={[proofText(p), p.note, when(p.createdAt)].filter(Boolean).join(" · ")}
               aria-label={`Open ${proofPhotos[i].name}`}
             >
               <TicketPhoto url={p.imgUpload} lazy />
             </button>
           ))}
         </div>
+        <ul className={styles.list}>
+          {proofs.map((p, i) => (
+            <li key={i} className={styles.plain}>
+              {proofText(p)}
+              <span className={styles.muted}> · {when(p.createdAt)}</span>
+              {p.note ? <div className={styles.muted}>{p.note}</div> : null}
+            </li>
+          ))}
+        </ul>
       </Block>
 
       <TicketLinks title="Other tickets on this order" tickets={order.otherTickets} onOpen={onOpenTicket} />
@@ -282,6 +438,11 @@ function CustomerSection({ customer, onOpenTicket, onOpenCustomer }) {
   const refunds = customer.refundsLast90Days;
   return (
     <TicketCard icon={LuUserRound} title="Customer" collapsible>
+      {customer.blocked ? (
+        <Notice tone="danger">
+          <strong>This customer is blocked</strong> and cannot sign in or place orders.
+        </Notice>
+      ) : null}
       <Rows
         rows={[
           {

@@ -391,6 +391,32 @@
   white-space: nowrap;
 }
 
+/* An entry of its own lines instead of a label and a value. */
+.list li.plain {
+  display: block;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.list li.plain > :last-child,
+.list li.compItem > :last-child {
+  white-space: normal;
+}
+
+.strongLine {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.warnText {
+  color: var(--warning-700);
+  font-weight: 600;
+}
+
 .stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1007,8 +1033,9 @@
 
 /* ── Compensation ──────────────────────────────────────── */
 
-.compItem {
+.list li.compItem {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   padding: 12px;
   border-radius: 12px;
