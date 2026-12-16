@@ -16,7 +16,7 @@ import {
 import useToaster from "../../components/ui/Toaster";
 import { getAccessTokenUserId } from "../../utilities/authStorage";
 import { ManualReviewPill, PriorityPill, StatusPill, TicketCard } from "./supportTicketUi";
-import { PRIORITY_LABEL, STATUS_LABEL, categoryOptions, errorText, money, payloadOf, timeAgo, when } from "./supportTicketUtils";
+import { PRIORITY_LABEL, STATUS_LABEL, categoryOptions, errorText, money, payloadOf, staffRaiserText, timeAgo, when } from "./supportTicketUtils";
 import { KIND_LABEL, givenText, payerText, totalsText } from "./compensationForm";
 import TicketConversation from "./TicketConversation";
 import TicketSidePanel from "./TicketSidePanel";
@@ -108,7 +108,9 @@ function TicketHeader({ ticket, meta, myId, onRefresh, refreshing, onOpenOrder }
   const canAssignMe = myId && admins.some((a) => a.id === myId) && ticket.assignee?.id !== myId;
   const resolvedNoteHint =
     ticket.raisedBy === "shop"
-      ? "The shop sees this note as the answer in the shop app."
+      ? ticket.raisedByStaff?.isPrivate
+        ? "Only the person who wrote the ticket sees this note, in the shop app."
+        : "The shop sees this note as the answer in the shop app."
       : "The customer sees this note in the app and by email.";
 
   const run = async (fn, okMessage, failMessage) => {
@@ -312,7 +314,25 @@ function TicketDetails({ ticket }) {
     { label: "Contact by", value: CONTACT_LABEL[ticket.contactPreference] || ticket.contactPreference },
     { label: "Best time", value: ticket.contactTime },
     { label: "Guest email", value: ticket.guestEmail },
-    { label: "Raised by", value: { customer: "Customer", shop: "Shop", admin: "Admin" }[ticket.raisedBy] || ticket.raisedBy },
+    {
+      label: "Raised by",
+      value:
+        staffRaiserText(ticket.raisedByStaff?.name, ticket.raisedByStaff?.role) ||
+        { customer: "Customer", shop: "Shop", admin: "Admin" }[ticket.raisedBy] ||
+        ticket.raisedBy,
+    },
+    {
+      label: "Their phone",
+      value: ticket.raisedByStaff?.phone ? (
+        <a href={`tel:${ticket.raisedByStaff.phone}`}>{ticket.raisedByStaff.phone}</a>
+      ) : null,
+    },
+    {
+      label: "Private",
+      value: ticket.raisedByStaff?.isPrivate ? "The shop owner and managers cannot see this ticket." : null,
+      wide: true,
+      warn: true,
+    },
     { label: "Opened", value: when(ticket.createdAt) },
     { label: "Shop asked", value: ticket.shopAskedAt ? when(ticket.shopAskedAt) : null },
     {

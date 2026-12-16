@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { LuTicket } from "react-icons/lu";
 import { useGetSupportTicketsQuery } from "../../store/services/api";
 import { StatusPill, TicketCard } from "./supportTicketUi";
-import { payloadOf, timeAgo } from "./supportTicketUtils";
+import { payloadOf, staffRaiserText, timeAgo } from "./supportTicketUtils";
 import styles from "./TicketPage.module.css";
 
 const LIMIT = 50;
@@ -33,7 +33,7 @@ export default function LinkedTickets({ bookingId, customerId, hideEmpty = false
                 <span className={styles.muted} style={{ display: "block" }}>
                   {[
                     !bookingId && t.orderTrackId ? `Order ${t.orderTrackId}` : null,
-                    t.raisedBy === "shop" ? "From the shop" : null,
+                    t.raisedBy === "shop" ? `From ${staffRaiserText(t.raisedByName, t.raisedByRole) || "the shop"}` : null,
                     t.assignee?.name || "Unassigned",
                     `Last activity ${timeAgo(t.lastMessageAt).replace("Just now", "just now")}`,
                   ]

@@ -1,6 +1,13 @@
 import { DATE_FORMAT, DATE_TIME_FORMAT, formatDate } from "../../utilities/formatters";
 import { joinMediaUrl } from "../../utilities/mediaUrl";
 
+/** "Omar Ali (driver)": who in the shop wrote a ticket; null when not known. */
+export function staffRaiserText(name, role) {
+  if (!name && !role) return null;
+  if (!name) return role[0].toUpperCase() + role.slice(1);
+  return role ? `${name} (${role})` : name;
+}
+
 export const PRIORITY_TONE = {
   urgent: "danger",
   high: "warning",

@@ -18,7 +18,7 @@ import {
   PageLoading,
 } from "../directory-table/directoryTable";
 import { ManualReviewPill, PriorityPill, StatusPill } from "./supportTicketUi";
-import { QUEUES, categoryOptions, payloadOf, timeAgo, when } from "./supportTicketUtils";
+import { QUEUES, categoryOptions, payloadOf, staffRaiserText, timeAgo, when } from "./supportTicketUtils";
 import NewTicketModal from "./NewTicketModal";
 import styles from "./SupportTickets.module.css";
 
@@ -136,7 +136,7 @@ export default function SupportTicketsInbox() {
       header: "Customer / shop",
       render: (row) => (
         <div className={styles.cellStack}>
-          <span>{row.customer?.name || (row.raisedBy === "shop" ? "Raised by shop" : "—")}</span>
+          <span>{row.customer?.name || (row.raisedBy === "shop" ? staffRaiserText(row.raisedByName, row.raisedByRole) || "Raised by shop" : "—")}</span>
           {row.shopName ? <span className={styles.muted}>{row.shopName}</span> : null}
         </div>
       ),
