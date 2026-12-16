@@ -123,9 +123,7 @@ export default function SupportTicketsInbox() {
             <span className={`${styles.ticketNo} ${row.adminUnread > 0 ? styles.bold : ""}`}>
               {row.ticketNumber}
             </span>
-            <span className={styles.ticketSubject} title={row.subject}>
-              {row.subject}
-            </span>
+            <span className={styles.ticketSubject}>{row.subject}</span>
             {row.manualReview ? <ManualReviewPill /> : null}
           </button>
         </div>
