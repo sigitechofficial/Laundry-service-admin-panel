@@ -17,14 +17,15 @@ import {
   DirectoryToolbarEnd,
   PageLoading,
 } from "../directory-table/directoryTable";
-import { ManualReviewPill, PriorityPill, StatusPill } from "./supportTicketUi";
+import { ManualReviewPill, PriorityPill, SafetyPill, StatusPill } from "./supportTicketUi";
 import { QUEUES, categoryOptions, payloadOf, staffRaiserText, timeAgo, when } from "./supportTicketUtils";
+import { RAISED_BY_OPTIONS, raisedByQuery } from "./staffTicketFilters";
 import NewTicketModal from "./NewTicketModal";
 import styles from "./SupportTickets.module.css";
 
 const PAGE_SIZE = 25;
 const DEFAULT_QUEUE = "unassigned";
-const FILTER_KEYS = ["priority", "category", "source", "status"];
+const FILTER_KEYS = ["priority", "category", "source", "status", "raisedBy"];
 
 export default function SupportTicketsInbox() {
   const navigate = useNavigate();
@@ -74,10 +75,11 @@ export default function SupportTicketsInbox() {
       page,
       limit: PAGE_SIZE,
       ...(q ? { q } : {}),
-      ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)),
+      ...Object.fromEntries(Object.entries(filters).filter(([k, v]) => v && k !== "raisedBy")),
+      ...raisedByQuery(filters.raisedBy),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [queue, page, q, filters.priority, filters.category, filters.source, filters.status]
+    [queue, page, q, filters.priority, filters.category, filters.source, filters.status, filters.raisedBy]
   );
 
   const { data, isLoading, isFetching, isError, refetch } = useGetSupportTicketsQuery(queryArgs, {
@@ -124,6 +126,7 @@ export default function SupportTicketsInbox() {
               {row.ticketNumber}
             </span>
             <span className={styles.ticketSubject}>{row.subject}</span>
+            {row.safety ? <SafetyPill /> : null}
             {row.manualReview ? <ManualReviewPill /> : null}
           </button>
         </div>
@@ -199,7 +202,9 @@ export default function SupportTicketsInbox() {
               type="button"
               role="tab"
               aria-selected={on}
-              className={`${styles.queue} ${on ? styles.queueOn : ""}`.trim()}
+              className={`${styles.queue} ${on ? styles.queueOn : ""} ${
+                item.value === "safety" && counts.safety > 0 ? styles.queueAlert : ""
+              }`.trim()}
               onClick={() => update({ queue: item.value })}
             >
               {item.label}
@@ -239,6 +244,14 @@ export default function SupportTicketsInbox() {
                   options={categoryOpts}
                 />
               </DirectoryToolSelect>
+              <DirectoryToolSelect label="Raised by">
+                <Select
+                  aria-label="Raised by"
+                  value={filters.raisedBy}
+                  onChange={(v) => update({ raisedBy: v })}
+                  options={RAISED_BY_OPTIONS}
+                />
+              </DirectoryToolSelect>
               <DirectoryToolSelect label="Source">
                 <Select
                   aria-label="Source"
@@ -260,7 +273,7 @@ export default function SupportTicketsInbox() {
                   <DirectoryClearButton
                     onClick={() => {
                       setSearch("");
-                      update({ q: "", priority: "", category: "", source: "", status: "" });
+                      update({ q: "", priority: "", category: "", source: "", status: "", raisedBy: "" });
                     }}
                   />
                 </DirectoryToolbarEnd>

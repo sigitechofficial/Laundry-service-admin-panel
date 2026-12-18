@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { LuArrowLeft, LuCheck, LuClock, LuFileText, LuHistory, LuInbox, LuRefreshCw, LuShoppingBag, LuUserRound } from "react-icons/lu";
+import { LuArrowLeft, LuCheck, LuClock, LuFileText, LuHistory, LuInbox, LuPhone, LuRefreshCw, LuShieldAlert, LuShoppingBag, LuUserRound } from "react-icons/lu";
 import { Button, Field, Modal, Select, Textarea } from "../../design-system";
 import { Notice } from "../misc-kit";
 import { DirectoryError, PageLoading } from "../directory-table/directoryTable";
@@ -15,7 +15,7 @@ import {
 } from "../../store/services/api";
 import useToaster from "../../components/ui/Toaster";
 import { getAccessTokenUserId } from "../../utilities/authStorage";
-import { ManualReviewPill, PriorityPill, StatusPill, TicketCard } from "./supportTicketUi";
+import { ManualReviewPill, PriorityPill, SafetyPill, StatusPill, TicketCard } from "./supportTicketUi";
 import { PRIORITY_LABEL, STATUS_LABEL, categoryOptions, errorText, money, payloadOf, staffRaiserText, timeAgo, when } from "./supportTicketUtils";
 import { KIND_LABEL, givenText, payerText, totalsText } from "./compensationForm";
 import TicketConversation from "./TicketConversation";
@@ -172,6 +172,7 @@ function TicketHeader({ ticket, meta, myId, onRefresh, refreshing, onOpenOrder }
               value={ticket.priority}
               label={`${PRIORITY_LABEL[ticket.priority] || ticket.priority} priority`}
             />
+            {ticket.safety ? <SafetyPill /> : null}
             {ticket.manualReview ? <ManualReviewPill /> : null}
           </div>
           <h1 className={styles.title}>{ticket.subject}</h1>
@@ -214,6 +215,8 @@ function TicketHeader({ ticket, meta, myId, onRefresh, refreshing, onOpenOrder }
           )}
         </div>
       </div>
+
+      {ticket.safety && !done ? <SafetyBanner staff={ticket.raisedByStaff} /> : null}
 
       <div className={styles.controls}>
         <div className={styles.control}>
@@ -519,6 +522,32 @@ export default function SupportTicketPage() {
           <Textarea id="clear-review-note" rows={3} value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} maxLength={500} />
         </Field>
       </Modal>
+    </div>
+  );
+}
+
+/**
+ * A driver or shop reported a danger to someone: say what to do first, with the
+ * person's number one click away.
+ */
+function SafetyBanner({ staff }) {
+  const who = staffRaiserText(staff?.name, staff?.role) || "the person who reported it";
+  return (
+    <div className={styles.safety} role="alert">
+      <LuShieldAlert size={20} aria-hidden="true" className={styles.safetyIcon} />
+      <div className={styles.safetyText}>
+        <strong>Safety report: call {who} now.</strong>
+        <span>
+          Check they are safe and if anyone needs 999. Then move their jobs to someone else if they
+          can&apos;t finish, and write what you did as an internal note.
+        </span>
+      </div>
+      {staff?.phone ? (
+        <a className={styles.safetyCall} href={`tel:${staff.phone}`}>
+          <LuPhone size={16} aria-hidden="true" />
+          Call {staff.phone}
+        </a>
+      ) : null}
     </div>
   );
 }

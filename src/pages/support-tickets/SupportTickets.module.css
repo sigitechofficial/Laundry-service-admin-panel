@@ -52,6 +52,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Safety queue with open reports: red count, so nobody misses one. */
+.queueAlert .queueCount {
+  background: #c0392b;
+  color: #fff;
+}
+
 .queueOn .queueCount {
   background: var(--accent);
   color: var(--on-accent, #fff);

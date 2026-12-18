@@ -18,6 +18,13 @@ const FAQ_ICON_OPTIONS = [
   { value: "service", label: "Service" },
 ];
 
+/** Who reads a question. The customer app and the website read "customer". */
+const FAQ_AUDIENCE_OPTIONS = [
+  { value: "customer", label: "Customer app and website" },
+  { value: "shop", label: "Shop app (owners, managers, drivers)" },
+  { value: "all", label: "Both" },
+];
+
 const faqSchema = yup.object().shape({
   question: yup
     .string()
@@ -28,12 +35,14 @@ const faqSchema = yup.object().shape({
     .required("Answer is required")
     .min(10, "Answer must be at least 10 characters"),
   icon: yup.string(),
+  audience: yup.string().oneOf(["customer", "shop", "all"]),
 });
 
 const defaultValues = {
   question: "",
   answer: "",
   icon: "help",
+  audience: "customer",
 };
 
 function getIconValue(icon) {
@@ -63,6 +72,7 @@ export default function AddFAQModal({ open, onClose, onSave, isLoading = false, 
         question: faqToEdit.question || "",
         answer: faqToEdit.answer || "",
         icon: getIconValue(faqToEdit.icon) || "help",
+        audience: faqToEdit.audience || "customer",
       });
     } else if (open && !faqToEdit) {
       reset(defaultValues);
@@ -77,7 +87,7 @@ export default function AddFAQModal({ open, onClose, onSave, isLoading = false, 
   const onSubmit = async (data) => {
     try {
       await onSave?.(
-        { question: data.question, answer: data.answer, icon: data.icon || "help" },
+        { question: data.question, answer: data.answer, icon: data.icon || "help", audience: data.audience || "customer" },
         faqToEdit?.id
       );
       handleClose();
@@ -111,6 +121,24 @@ export default function AddFAQModal({ open, onClose, onSave, isLoading = false, 
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 error={!!errors.question}
+              />
+            </Field>
+          )}
+        />
+
+        <Controller
+          name="audience"
+          control={control}
+          render={({ field: { onChange, value } }) => (
+            <Field
+              label="Shown in"
+              hint="Shop app questions are for shop owners, managers and drivers, under Help & support."
+            >
+              <Select
+                aria-label="Shown in"
+                value={value || "customer"}
+                onChange={onChange}
+                options={FAQ_AUDIENCE_OPTIONS}
               />
             </Field>
           )}

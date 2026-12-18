@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { TbPlus, TbChevronDown } from "../../shared/icons/index";
-import { Button, Modal, PageHeader } from "../../design-system";
+import { Button, Modal, PageHeader, Select } from "../../design-system";
 import AddFAQModal from "./AddFAQModal";
 import {
   useGetAllFAQsQuery,
@@ -16,6 +16,7 @@ import {
   DirectorySearch,
   DirectoryTableWrap,
   DirectoryToolbar,
+  DirectoryToolSelect,
   DirectoryListRow,
   PageLoading,
 } from "../directory-table/directoryTable";
@@ -29,6 +30,13 @@ function extractFaqs(payload) {
   if (Array.isArray(payload?.data)) return payload.data;
   if (Array.isArray(payload)) return payload;
   return [];
+}
+
+const AUDIENCE_SHORT = { customer: "Customer app", shop: "Shop app", all: "Both apps" };
+
+/** Old rows have no audience: they were written for customers. */
+function audienceOf(faq) {
+  return faq?.audience || "customer";
 }
 
 function previewAnswer(answer) {
@@ -81,6 +89,7 @@ export default function FAQ() {
   const [faqToDelete, setFaqToDelete] = useState(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [shownIn, setShownIn] = useState("");
   const [expandedId, setExpandedId] = useState(null);
   const { success, error: showError } = useToaster();
   const { data, isLoading, isError, refetch } = useGetAllFAQsQuery();
@@ -92,13 +101,17 @@ export default function FAQ() {
 
   const filteredFaqs = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    if (!q) return faqs;
-    return faqs.filter((faq) => {
+    // "Shop app" lists what a shop reads: its own questions and the ones for both.
+    const forApp = shownIn
+      ? faqs.filter((faq) => audienceOf(faq) === shownIn || (shownIn !== "all" && audienceOf(faq) === "all"))
+      : faqs;
+    if (!q) return forApp;
+    return forApp.filter((faq) => {
       const question = String(faq.question || "").toLowerCase();
       const answer = String(faq.answer || "").toLowerCase();
       return question.includes(q) || answer.includes(q);
     });
-  }, [faqs, searchTerm]);
+  }, [faqs, searchTerm, shownIn]);
 
   useEffect(() => {
     if (expandedId == null) return;
@@ -147,6 +160,7 @@ export default function FAQ() {
       question: form.question,
       answer: form.answer,
       icon: form.icon ? `${form.icon}-icon.png` : "help-icon.png",
+      audience: form.audience || "customer",
       status: true,
     };
     try {
@@ -174,7 +188,7 @@ export default function FAQ() {
     <div>
       <PageHeader
         title="FAQ"
-        description="Questions and answers shown in the customer app."
+        description="Questions and answers for the customer app and website, and for shops and drivers in the shop app."
         actions={
           <Button onClick={handleAdd}>
             <TbPlus size={18} />
@@ -198,12 +212,25 @@ export default function FAQ() {
                 placeholder="Search by question or answer…"
                 aria-label="Search FAQs"
               />
+              <DirectoryToolSelect label="Shown in">
+                <Select
+                  aria-label="Shown in"
+                  value={shownIn}
+                  onChange={setShownIn}
+                  options={[
+                    { value: "", label: "All apps" },
+                    { value: "customer", label: "Customer app and website" },
+                    { value: "shop", label: "Shop app" },
+                    { value: "all", label: "Only questions for both" },
+                  ]}
+                />
+              </DirectoryToolSelect>
             </DirectoryToolbar>
           }
         >
           {filteredFaqs.length === 0 ? (
             <p className={styles.empty}>
-              {searchTerm.trim()
+              {searchTerm.trim() || shownIn
                 ? "No FAQs match your search."
                 : "No FAQs yet. Click Add to create your first FAQ."}
             </p>
@@ -241,9 +268,12 @@ export default function FAQ() {
                         {!isOpen && preview ? (
                           <p className={styles.questionMeta}>{preview}</p>
                         ) : null}
-                        {faq.id != null && faq.id !== "" ? (
-                          <p className={styles.questionId}>ID {faq.id}</p>
-                        ) : null}
+                        <p className={styles.questionId}>
+                          <span className={styles.audience} data-audience={audienceOf(faq)}>
+                            {AUDIENCE_SHORT[audienceOf(faq)] || "Customer app"}
+                          </span>
+                          {faq.id != null && faq.id !== "" ? ` · ID ${faq.id}` : ""}
+                        </p>
                       </div>
                     </div>
 

@@ -20,6 +20,11 @@ export function StatusPill({ value, label }) {
   );
 }
 
+/** A driver or shop reported a danger to someone (accident, injury, threat, theft). */
+export function SafetyPill() {
+  return <DirectoryDotPill tone="danger">Safety</DirectoryDotPill>;
+}
+
 export function ManualReviewPill() {
   return <DirectoryDotPill tone="danger">Manual review</DirectoryDotPill>;
 }

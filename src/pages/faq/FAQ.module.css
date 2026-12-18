@@ -71,6 +71,26 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Which app shows the question. */
+.audience {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--n-100, #eef1f5);
+  color: #3d4654;
+  font-weight: 600;
+}
+
+.audience[data-audience="shop"] {
+  background: #fff4e0;
+  color: #7a4b00;
+}
+
+.audience[data-audience="all"] {
+  background: #e8f1ff;
+  color: #1f4fa3;
+}
+
 .actions {
   flex-shrink: 0;
 }

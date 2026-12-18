@@ -40,6 +40,7 @@ export const QUEUES = [
   { value: "unassigned", label: "Unassigned" },
   { value: "mine", label: "My tickets" },
   { value: "waiting", label: "Waiting" },
+  { value: "safety", label: "Safety" },
   { value: "shop", label: "Shop tickets" },
   { value: "manual_review", label: "Manual review" },
   { value: "all", label: "All open" },

@@ -2559,8 +2559,9 @@ export const api = createApi({
     }),
 
     getAllFAQs: builder.query({
+      // Every question, whoever reads it (customer app and website, shop app, or both).
       query: () => ({
-        url: "admin/getAllFAQs",
+        url: "admin/getAllFAQs?audience=any",
         method: "GET",
       }),
     }),
