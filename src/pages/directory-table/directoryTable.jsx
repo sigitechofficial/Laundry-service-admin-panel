@@ -300,7 +300,9 @@ export function DirectoryError({ children, onRetry, retryLabel = "Retry" }) {
 
 export function DirectoryMetrics({ items = [] }) {
   const count = items.length;
-  const className = `${chrome.metrics} ${count === 3 ? chrome.metricsThree : ""}`.trim();
+  const className = `${chrome.metrics} ${count === 3 ? chrome.metricsThree : ""} ${
+    count === 5 ? chrome.metricsFive : ""
+  } ${count === 6 ? chrome.metricsSix : ""}`.replace(/\s+/g, " ").trim();
   return (
     <section
       className={className}

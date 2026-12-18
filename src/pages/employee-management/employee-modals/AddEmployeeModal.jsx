@@ -1,8 +1,8 @@
 import { useForm, Controller } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
-import { useMemo, useEffect, useState } from "react";
-import { Field, Input, Modal, Select } from "../../../design-system";
+import { useMemo, useEffect, useState, useRef } from "react";
+import { Field, FormAlert, Input, Modal, Select } from "../../../design-system";
 import { numericPhoneKeyDown } from "../../../utilities/customerPhone";
 import useToaster from "../../../components/ui/Toaster";
 import {
@@ -150,7 +150,7 @@ export default function AddEmployeeModal({
   shopOptions = [],
 }) {
   const isEdit = Boolean(initialEmployee);
-  const { success, error } = useToaster();
+  const { success } = useToaster();
   const [enablePassword, setEnablePassword] = useState(false);
   const [addEmployee, { isLoading: isAdding }] = useAddAdminEmployeeMutation();
   const [addAgentEmployee, { isLoading: isAddingAgent }] = useAddAgentEmployeeMutation();
@@ -227,6 +227,7 @@ export default function AddEmployeeModal({
     watch,
     setValue,
     getValues,
+    setError,
     formState: { errors },
   } = useForm({
     resolver: async (values, _ctx, options) =>
@@ -237,6 +238,27 @@ export default function AddEmployeeModal({
       ),
     defaultValues: formDefaultValues,
   });
+
+  // Why the last save failed, shown inside the form next to the fields.
+  const [serverError, setServerError] = useState("");
+  const alertRef = useRef(null);
+  const failSave = (res, fallback) => {
+    const status = res?.error?.status;
+    const message =
+      res?.error?.data?.message ??
+      res?.data?.message ??
+      (status === "FETCH_ERROR"
+        ? "Could not reach the server. Check the connection and try again."
+        : fallback);
+    const lower = String(message).toLowerCase();
+    if (lower.includes("email")) setError("email", { type: "server", message });
+    else if (lower.includes("phone")) setError("phoneNum", { type: "server", message });
+    else if (lower.includes("password")) setError("password", { type: "server", message });
+    setServerError(message);
+    requestAnimationFrame(() =>
+      alertRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+    );
+  };
 
   useEffect(() => {
     if (open) {
@@ -297,12 +319,14 @@ export default function AddEmployeeModal({
   );
 
   const handleClose = () => {
+    setServerError("");
     reset(emptyDefaults);
     setEnablePassword(false);
     onClose();
   };
 
   const onSubmit = async (data) => {
+    setServerError("");
     if (isEdit && forShopEmployees) {
       const body = {
         employeeId: initialEmployee.id,
@@ -322,7 +346,7 @@ export default function AddEmployeeModal({
         handleClose();
         onSuccess?.();
       } else {
-        error(res?.error?.data?.message ?? res?.data?.message ?? "Failed to update employee.");
+        failSave(res, "The employee could not be updated. Please try again.");
       }
     } else if (isEdit) {
       const body = {
@@ -347,7 +371,7 @@ export default function AddEmployeeModal({
         handleClose();
         onSuccess?.();
       } else {
-        error(res?.error?.data?.message ?? res?.data?.message ?? "Failed to update employee.");
+        failSave(res, "The employee could not be updated. Please try again.");
       }
     } else if (forShopEmployees) {
       const body = {
@@ -357,9 +381,8 @@ export default function AddEmployeeModal({
         password: data.password,
         phoneNum: data.phoneNum,
         roleId: Number(data.roleId),
-        countryId: Number(data.countryId),
-        cityId: Number(data.cityId),
-        agentId: Number(data.agentId),
+        // The Shop list holds shop (business) ids; the server finds the owner.
+        shopBusinessId: Number(data.agentId),
       };
       const res = await addAgentEmployee(body);
       if (res?.data?.status === "1") {
@@ -367,7 +390,7 @@ export default function AddEmployeeModal({
         handleClose();
         onSuccess?.();
       } else {
-        error(res?.error?.data?.message ?? res?.data?.message ?? "Failed to add employee.");
+        failSave(res, "The employee could not be created. Please try again.");
       }
     } else {
       const body = {
@@ -389,7 +412,7 @@ export default function AddEmployeeModal({
         handleClose();
         onSuccess?.();
       } else {
-        error(res?.error?.data?.message ?? res?.data?.message ?? "Failed to add employee.");
+        failSave(res, "The employee could not be created. Please try again.");
       }
     }
   };
@@ -578,6 +601,14 @@ export default function AddEmployeeModal({
         {!forShopEmployees ? (
           <RoleAccessPanel role={selectedRole} features={features} readOnly />
         ) : null}
+
+        <FormAlert
+          ref={alertRef}
+          title={isEdit ? "Employee not updated" : "Employee not created"}
+          onDismiss={() => setServerError("")}
+        >
+          {serverError}
+        </FormAlert>
       </div>
     </Modal>
   );

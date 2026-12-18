@@ -21,3 +21,4 @@ export { default as Table } from "./components/Table";
 export { default as PageHeader } from "./components/PageHeader";
 export { default as Stat } from "./components/Stat";
 export { default as ErrorState } from "./components/ErrorState";
+export { default as FormAlert } from "./components/FormAlert";

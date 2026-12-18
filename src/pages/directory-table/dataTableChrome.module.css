@@ -24,6 +24,24 @@
   }
 }
 
+/* Five or six figures sit in one row on wide screens (no lone card below). */
+@media (min-width: 900px) {
+  .metricsFive,
+  .metricsSix {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .metricsFive {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .metricsSix {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
 .metricCard {
   position: relative;
   overflow: hidden;

@@ -755,3 +755,56 @@
   color: var(--warning-700);
   border-bottom: 1px solid #f0d9a0;
 }
+
+/* ── Form alert: why a save failed, shown inside the form ─────────────── */
+.jd-ds .jd-form-alert,
+.jd-form-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--danger, #c0362c) 28%, transparent);
+  border-left: 3px solid var(--danger, #c0362c);
+  border-radius: 10px;
+  background: var(--danger-bg, #fdf1f0);
+  color: var(--ink, #1c2333);
+}
+.jd-form-alert--warning {
+  border-color: color-mix(in srgb, var(--warning, #b7791f) 30%, transparent);
+  border-left-color: var(--warning, #b7791f);
+  background: var(--warning-bg, #fff8eb);
+}
+.jd-form-alert__icon {
+  flex: none;
+  display: inline-flex;
+  margin-top: 1px;
+  color: var(--danger-600, #b42318);
+}
+.jd-form-alert--warning .jd-form-alert__icon { color: var(--warning-600, #b45309); }
+.jd-form-alert__body { flex: 1; min-width: 0; }
+.jd-form-alert__title {
+  margin: 0 0 2px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--danger-700, #912018);
+}
+.jd-form-alert--warning .jd-form-alert__title { color: var(--warning-700, #92400e); }
+.jd-form-alert__text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2, #44506a);
+  overflow-wrap: anywhere;
+}
+.jd-form-alert__close {
+  flex: none;
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-2, #44506a);
+  cursor: pointer;
+}
+.jd-form-alert__close:hover { background: color-mix(in srgb, var(--danger, #c0362c) 10%, transparent); }

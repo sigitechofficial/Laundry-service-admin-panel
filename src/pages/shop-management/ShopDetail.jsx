@@ -56,6 +56,7 @@ import ShopRevenueTab from "./ShopRevenueTab";
 import { ShopAdminEarningsTab } from "./AdminEarnings";
 import ShopReportTab from "./ShopReportTab";
 import ShopCustomersTab from "./ShopCustomersTab";
+import css from "./ShopDetail.module.css";
 import { buildShopOrderFinanceColumns } from "./shopOrderFinanceColumns";
 import { shopSettlementPath } from "../reports/reportUi";
 import { buildShopReportModel, shopReportHtml } from "./shopReportDocument";
@@ -67,13 +68,6 @@ const CARD = {
   borderRadius: 16,
   background: "#fff",
   boxShadow: "0 1px 2px rgba(16, 21, 31, 0.04)",
-};
-
-const TAB_ROW = {
-  display: "flex",
-  flexWrap: "wrap",
-  gap: 8,
-  marginBottom: 22,
 };
 
 const FORM_GRID = {
@@ -178,6 +172,51 @@ function Label({ children }) {
       }}
     >
       {children}
+    </div>
+  );
+}
+
+
+const metricIcon = (path) =>
+  function MetricIcon() {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        {path}
+      </svg>
+    );
+  };
+const IconStar = metricIcon(<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5Z" />);
+const IconBag = metricIcon(<><path d="M5 8h14l-1 12H6L5 8Z" /><path d="M9 8V6.5a3 3 0 0 1 6 0V8" /></>);
+const IconHourglass = metricIcon(<><path d="M7 3h10M7 21h10" /><path d="M8 3c0 4 8 5 8 9s-8 5-8 9M16 3c0 4-8 5-8 9s8 5 8 9" /></>);
+const IconPound = metricIcon(<path d="M17 19H7c2-1.5 2.5-3.5 2.2-6.5L9 8.5A3.5 3.5 0 0 1 15.6 7M7 12.5h7" />);
+const IconCheck = metricIcon(<><circle cx="12" cy="12" r="9" /><path d="m8.5 12.2 2.4 2.4 4.6-5" /></>);
+
+const statusDotClass = (statusId) => {
+  const n = Number(statusId);
+  if ([16, 17, 23].includes(n)) return css.dotSuccess;
+  if ([19, 21, 15].includes(n)) return css.dotDanger;
+  if ([18, 24, 22].includes(n)) return css.dotWarning;
+  return css.dotInfo;
+};
+
+function Fact({ label, children, wide = false }) {
+  const empty = children == null || children === "" || children === "—";
+  return (
+    <div className={`${css.fact} ${wide ? css.factWide : ""}`.trim()}>
+      <dt className={css.factLabel}>{label}</dt>
+      <dd className={`${css.factValue} ${empty ? css.factEmpty : ""}`.trim()}>{empty ? "—" : children}</dd>
+    </div>
+  );
+}
+
+function CardHead({ title, sub, action }) {
+  return (
+    <div className={css.cardHead}>
+      <div>
+        <h2 className={css.cardTitle}>{title}</h2>
+        {sub ? <p className={css.cardSub}>{sub}</p> : null}
+      </div>
+      {action || null}
     </div>
   );
 }
@@ -793,10 +832,10 @@ export default function ShopDetails() {
         actions={
           <>
             <Button
-              variant="secondary"
+              variant="ghost"
               onClick={() => navigate("/shop-management/shops")}
             >
-              Back to shops
+              ← Back to shops
             </Button>
             <Button
               variant="secondary"
@@ -814,6 +853,7 @@ export default function ShopDetails() {
                 Cash settlement
               </Button>
             ) : null}
+            <Button onClick={() => setActiveTab("settings")}>Edit shop</Button>
             <BlockUserButton
               userId={biz?.id}
               userType="agent"
@@ -826,7 +866,6 @@ export default function ShopDetails() {
             <Button variant="danger" onClick={() => setAnonymizeModal(true)}>
               Delete &amp; Anonymize
             </Button>
-            <Button onClick={() => setActiveTab("settings")}>Edit Shop</Button>
           </>
         }
       />
@@ -954,20 +993,26 @@ export default function ShopDetails() {
         </div>
       </div>
 
-      <div style={TAB_ROW}>
-        {TABS.map((tab) => (
-          <Button
-            key={tab.value}
-            size="sm"
-            variant={activeTab === tab.value ? "primary" : "secondary"}
-            onClick={() => setActiveTab(tab.value)}
-          >
-            {tab.value === "reviews"
-              ? `Reviews (${shopRatingSummary.count})`
-              : tab.label}
-          </Button>
-        ))}
-      </div>
+      <nav className={css.tabs} role="tablist" aria-label="Shop sections">
+        {TABS.map((tab) => {
+          const active = activeTab === tab.value;
+          return (
+            <button
+              key={tab.value}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              className={`${css.tab} ${active ? css.tabActive : ""}`.trim()}
+              onClick={() => setActiveTab(tab.value)}
+            >
+              {tab.label}
+              {tab.value === "reviews" ? (
+                <span className={css.tabCount}>{shopRatingSummary.count}</span>
+              ) : null}
+            </button>
+          );
+        })}
+      </nav>
 
       {activeTab === "overview" && (
         <DirectoryMetrics
@@ -976,10 +1021,11 @@ export default function ShopDetails() {
               label: "Rating",
               value: shopRatingSummary.count > 0 ? shopRatingSummary.avg.toFixed(1) : "—",
               tone: "warning",
-              hint: shopRatingSummary.count ? `${shopRatingSummary.count} reviews` : undefined,
+              icon: IconStar,
+              hint: shopRatingSummary.count ? `${shopRatingSummary.count} reviews` : "No reviews yet",
             },
-            { label: "Orders", value: orders.length, tone: "brand" },
-            { label: "Pending", value: pendingOrdersCount, tone: "warning" },
+            { label: "Orders", value: orders.length, tone: "brand", icon: IconBag, hint: "All time" },
+            { label: "Pending", value: pendingOrdersCount, tone: "warning", icon: IconHourglass, hint: "Not finished yet" },
             {
               label: "Revenue",
               value: formatMoney(
@@ -987,165 +1033,157 @@ export default function ShopDetails() {
                 shopCurrencySymbol
               ),
               tone: "navy",
+              icon: IconPound,
               hint: revenueSnapshot?.data?.period
                 ? `${revenueSnapshot.data.period.ordersCompleted || 0} collected · open Revenue for periods`
                 : "Open Revenue for 7d / 30d / monthly",
             },
-            { label: "Completion", value: `${completionRate}%`, tone: "success" },
+            { label: "Completion", value: `${completionRate}%`, tone: "success", icon: IconCheck, hint: "Orders completed" },
           ]}
         />
       )}
 
       {activeTab === "overview" && (
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div style={CARD}>
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16 }}>
-                <strong>Shop information</strong>
-              </div>
-              <div style={FORM_GRID}>
-                <div><Label>Owner</Label><div>{ownerName}</div></div>
-                <div><Label>Primary email</Label><div>{biz?.email || "—"}</div></div>
-                <div><Label>Phone</Label><div>{shopPhoneRaw || "—"}</div></div>
-                <div><Label>WhatsApp</Label><div>{shopPhoneRaw || "—"}</div></div>
-                <div><Label>Address</Label><div>{fullAddress || "—"}</div></div>
-                <div><Label>Website</Label><div>{biz?.website || shop?.website || "—"}</div></div>
-                <div><Label>Service radius</Label><div>{shop?.serviceRadius || "—"}</div></div>
-                <div><Label>Turnaround time</Label><div>{shop?.turnAroundTime || "—"}</div></div>
-                <div>
-                  <Label>Min order value</Label>
-                  <div>
+        <div className={css.overview}>
+          <div className={css.column}>
+            <section className={css.card}>
+              <CardHead title="Shop information" />
+              <div className={css.cardBody}>
+                <dl className={css.facts}>
+                  <Fact label="Owner">{ownerName}</Fact>
+                  <Fact label="Primary email">{biz?.email}</Fact>
+                  <Fact label="Phone">{shopPhoneRaw}</Fact>
+                  <Fact label="WhatsApp">{shopPhoneRaw}</Fact>
+                  <Fact label="Address" wide>{fullAddress}</Fact>
+                  <Fact label="Website">{biz?.website || shop?.website}</Fact>
+                  <Fact label="Service radius">{shop?.serviceRadius}</Fact>
+                  <Fact label="Turnaround time">{shop?.turnAroundTime}</Fact>
+                  <Fact label="Min order value">
                     {shop?.minOrderValue != null && shop?.minOrderValue !== ""
                       ? formatMoney(shop.minOrderValue, shopCurrencySymbol)
-                      : "—"}
-                  </div>
-                </div>
-                <div style={{ gridColumn: "1 / -1" }}>
-                  <Label>Description</Label>
-                  <p className="jd-lead" style={{ margin: 0 }}>
-                    {shop?.description || "—"}
-                  </p>
-                </div>
+                      : null}
+                  </Fact>
+                  <Fact label="Description" wide>{shop?.description}</Fact>
+                </dl>
               </div>
-            </div>
+            </section>
 
-            <div style={CARD}>
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16 }}>
-                <div>
-                  <strong>Monthly orders</strong>
-                  <p className="jd-lead" style={{ margin: "4px 0 0" }}>Last 7 months</p>
-                </div>
-              </div>
-              <div style={{ display: "flex", alignItems: "flex-end", gap: 12, height: 150 }}>
-                {monthlyData.map((m, idx) => (
-                  <div key={`${m.label}-${idx}`} style={{ flex: 1, textAlign: "center" }}>
-                    <div className="jd-lead">{m.count}</div>
-                    <div
-                      style={{
-                        height: `${Math.max((m.count / maxMonth) * 100, 12)}%`,
-                        minHeight: 12,
-                        background: idx === monthlyData.length - 1 ? "var(--brand, #00028B)" : "var(--n-300, #A5B4FC)",
-                        borderRadius: "10px 10px 0 0",
-                        margin: "6px 0",
-                      }}
-                    />
-                    <div>{m.label}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16 }}>
-                <strong>Recent orders</strong>
-                <Button size="sm" variant="ghost" onClick={() => setActiveTab("orders")}>
-                  View all
-                </Button>
-              </div>
-              <DirectoryTableWrap>
-                <Table
-                  columns={orderColumns}
-                  rows={recentOrders}
-                  rowKey={(row) => row.id}
-                  empty="No orders found for this shop."
-                />
-              </DirectoryTableWrap>
-            </div>
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div style={CARD}>
-              <strong>Opening hours</strong>
-              <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
-                {openingHours.map((row) => {
-                  const time = row.enabled ? `${row.start} - ${row.end}` : "Closed";
-                  const isToday = row.day === todayName;
-                  return (
-                    <div
-                      key={row.day}
-                      style={{ display: "flex", justifyContent: "space-between", gap: 12 }}
-                    >
-                      <span
-                        style={
-                          isToday
-                            ? { color: "var(--brand, #00028B)", fontWeight: 700 }
-                            : undefined
-                        }
-                      >
-                        {row.day}
-                      </span>
-                      <span
-                        style={{
-                          color:
-                            time === "Closed"
-                              ? "var(--danger)"
-                              : isToday
-                                ? "var(--brand, #00028B)"
-                                : "inherit",
-                          fontWeight: isToday ? 700 : undefined,
-                        }}
-                      >
-                        {time}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div style={CARD}>
-              <strong>Activity feed</strong>
-              <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 12 }}>
-                {recentOrders.length ? (
-                  recentOrders.map((order) => {
-                    const status = order?.bookingStatus?.title || "Updated";
-                    const title = `#${order.orderTrackId || order.id} ${status}`;
-                    const when = formatDate(order?.createdAt, DATE_TIME_FORMAT);
+            <section className={css.card}>
+              <CardHead title="Monthly orders" sub="Last 7 months" />
+              <div className={css.cardBody}>
+                <div className={css.bars} role="img" aria-label={monthlyData.map((m) => `${m.label}: ${m.count}`).join(", ")}>
+                  {monthlyData.map((m, idx) => {
+                    const current = idx === monthlyData.length - 1;
                     return (
-                      <div key={order.id || title}>
-                        <div>{title}</div>
-                        <p className="jd-lead" style={{ margin: "2px 0 0" }}>{when}</p>
+                      <div key={`${m.label}-${idx}`} className={css.bar}>
+                        <span className={css.barValue}>{m.count}</span>
+                        <div className={css.barTrack}>
+                          <div
+                            className={`${css.barFill} ${current ? css.barFillCurrent : ""}`.trim()}
+                            style={{ height: `${(m.count / maxMonth) * 100}%` }}
+                          />
+                        </div>
+                        <span className={css.barLabel}>{m.label}</span>
                       </div>
                     );
-                  })
+                  })}
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div className={css.column}>
+            <section className={css.card}>
+              <CardHead title="Opening hours" />
+              <div className={css.cardBody}>
+                <div className={css.hours}>
+                  {openingHours.map((row) => {
+                    const isToday = row.day === todayName;
+                    return (
+                      <div
+                        key={row.day}
+                        className={`${css.hourRow} ${isToday ? css.hourToday : ""}`.trim()}
+                      >
+                        <span className={css.hourDay}>
+                          {row.day}
+                          {isToday ? <span className={css.todayChip}>Today</span> : null}
+                        </span>
+                        {row.enabled ? (
+                          <span className={css.hourTime}>{`${row.start} – ${row.end}`}</span>
+                        ) : (
+                          <span className={css.hourClosed}>Closed</span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+
+            <section className={css.card}>
+              <CardHead title="Recent activity" />
+              <div className={css.cardBody}>
+                {recentOrders.length ? (
+                  <ol className={css.feed}>
+                    {recentOrders.map((order) => {
+                      const status = order?.bookingStatus?.title || "Updated";
+                      const when = formatDate(order?.createdAt, DATE_TIME_FORMAT);
+                      return (
+                        <li key={order.id || status} className={css.feedItem}>
+                          <span className={`${css.feedDot} ${statusDotClass(order?.bookingStatusId)}`} aria-hidden />
+                          <div>
+                            <p className={css.feedTitle}>
+                              <span className={css.feedOrder}>{`#${order.orderTrackId || order.id}`}</span>
+                              {` · ${status}`}
+                            </p>
+                            <p className={css.feedWhen}>{when}</p>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
                 ) : (
-                  <p className="jd-lead" style={{ margin: 0 }}>
-                    No recent order activity for this shop.
-                  </p>
+                  <p className={css.muted}>No recent order activity for this shop.</p>
                 )}
               </div>
-            </div>
+            </section>
 
-            <div style={CARD}>
-              <strong>Quick actions</strong>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
+            <section className={css.card}>
+              <CardHead title="Quick actions" />
+              <div className={`${css.cardBody} ${css.actions}`}>
                 <Button variant="secondary" onClick={() => setActiveTab("settings")}>
                   Edit shop details
                 </Button>
+                <Button variant="secondary" onClick={() => setActiveTab("staff")}>
+                  Manage staff
+                </Button>
+                <Button variant="secondary" onClick={() => setActiveTab("revenue")}>
+                  View revenue
+                </Button>
               </div>
-            </div>
+            </section>
           </div>
+
+          <section className={`${css.card} ${css.wide}`}>
+            <CardHead
+              title="Recent orders"
+              sub="The latest orders at this shop"
+              action={
+                <Button size="sm" variant="ghost" onClick={() => setActiveTab("orders")}>
+                  View all orders
+                </Button>
+              }
+            />
+            <DirectoryTableWrap>
+              <Table
+                columns={orderColumns}
+                rows={recentOrders}
+                rowKey={(row) => row.id}
+                empty="No orders found for this shop."
+              />
+            </DirectoryTableWrap>
+          </section>
         </div>
       )}
 
