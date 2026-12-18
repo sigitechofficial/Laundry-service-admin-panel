@@ -124,6 +124,10 @@ export function formWarnings(form, { priceOf = () => NaN, now = new Date(), isNe
   if (bt === "basket_discount" && mode === "amount" && v > 0 && form.minSubtotal !== "" && v >= Number(form.minSubtotal)) {
     out.push(`${money(v)} off with a ${money(form.minSubtotal)} minimum: an order at the minimum would be free (the service fee is still paid).`);
   }
+  // Whole order £ off with no minimum, or a minimum below it: smaller orders get less, the rest is lost.
+  if (bt === "basket_discount" && mode === "amount" && v > 0 && (form.minSubtotal === "" || form.minSubtotal == null || Number(form.minSubtotal) < v)) {
+    out.push(`Orders under ${money(v)} get less than the full ${money(v)} off. The unused part of the offer is not kept as credit or refunded. To avoid this, set “Laundry total over” to more than ${money(v)}.`);
+  }
 
   const noEnd = !form.endDate;
   const noLimit = form.globalUsageLimit === "" || form.globalUsageLimit == null;

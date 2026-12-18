@@ -905,7 +905,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 
 <h3 id="rules-promotions">Promotions and coupon codes</h3>
 <ul>
-  <li>Offers come off the invoice, never off "Pay now". A discount never takes more than is still to pay; the part that could not come off goes to the customer's credit when the order is completed.</li>
+  <li>Offers come off the invoice, never off "Pay now". A discount never takes more than is still to pay; when money paid at booking already covered part of the offer, that money goes back when the order is completed: card money to the card (refund), credit to credit. An offer bigger than the order is never paid out: the unused part is lost, on card and cash orders alike.</li>
   <li>An order holding an offer keeps it in full, even if the promotion is later paused, archived or ended, or its campaign is stopped or its budget runs out. These only stop new orders.</li>
   <li>Offers that do not combine: the customer gets the one choice that saves most (one such offer alone, or all combining offers together). Priority only breaks a tie.</li>
   <li>A new order gets an offer with a budget only while the budget can cover its estimate (the offer on a minimum-size order), so a budget can end slightly over.</li>
@@ -1101,7 +1101,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Items on hold:</strong> a push naming the item and the issue (tapping it opens the answer sheet) and an email listing each held item with its photo, issue and the shop's note.</li>
   <li><strong>On-hold reminders</strong> ("Reminder: your answer is needed"): push plus WhatsApp, automatically or sent by the shop or admin. See <a href="#shop-hold-remind">Reminding the customer</a>.</li>
   <li><strong>WhatsApp</strong> (when admin has switched it on): driver on the way to collect, items on hold, payment failed, out for delivery, delivered. A message to the WhatsApp number gets an automatic reply pointing to the support phone and the app.</li>
-  <li>Unused discount moved to credit ("Discount added to your credit") when an order is completed.</li>
+  <li>Offer that money paid at booking already covered: card part refunded to the card, credit part back to credit ("Credit returned") when an order is completed.</li>
   <li><strong>Order cancelled by support</strong> (admin cancelled it): "Your order #… was cancelled by Just Dry Cleans support." with the refund or "The hold on your card has been released." and "No cancellation fee applies."</li>
   <li><strong>Delivery attempt failed:</strong> push and email saying the order has gone back to the shop and to reschedule, with any "customer not available fee" added to what they pay at delivery (or charged to the card).</li>
   <li><strong>Unpaid fees and storage:</strong> "Your repeat order is paused" (cash blocked by unpaid fees); "Your items are waiting for you" and "Storage fee has started" (only once a storage policy exists).</li>
@@ -1399,7 +1399,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Change status</strong> (since 7 Dec 2026) still offers every status, but every change is now recorded in the order history, and some changes run the real steps:
     <ul>
       <li><strong>Cancelled:</strong> refunds everything charged (or releases the card hold), takes back the shop's commission, stops the scheduled card charge, charges no fee, and tells the customer, the shop and the drivers ("cancelled by Just Dry Cleans support"). There is no confirm step and no reason to enter; it is saved as "Cancelled by admin". If a card step fails, the order is not cancelled.</li>
-      <li><strong>Delivered / Completed:</strong> runs the same after-delivery steps as the driver (shop earning, cashback, unused discount to credit, review request, WhatsApp "delivered"). Refused unless the order was collected, the invoice is final and nothing is due on the card. On a cash order with money due, admin must tick <strong>"Cash collected from the customer: £X"</strong>; it is then recorded as paid in cash, like the shop's "Record cash".</li>
+      <li><strong>Delivered / Completed:</strong> runs the same after-delivery steps as the driver (shop earning, cashback, offer leftover back to card/credit, review request, WhatsApp "delivered"). Refused unless the order was collected, the invoice is final and nothing is due on the card. On a cash order with money due, admin must tick <strong>"Cash collected from the customer: £X"</strong>; it is then recorded as paid in cash, like the shop's "Record cash".</li>
       <li><strong>Refused:</strong> for example "To refund an order use Refund on the order page: it returns the money and sets Refunded.", "This order has already been delivered, so it cannot be cancelled. Use Refund on the order page instead.", and moving a cancelled, refunded or delivered order back to an active status.</li>
       <li><strong>Any other status</strong> is still a plain overwrite: no fee, refund, notification or settlement update, and a scheduled card charge keeps running.</li>
     </ul></li>
@@ -2116,7 +2116,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 
 <h3>The rules that decide the amount</h3>
 <ul>
-  <li><strong>Never more than is still to pay.</strong> A discount cannot exceed what is left after "Pay now". Nothing paid at booking is refunded. Instead, the part of the offer that could not come off goes to the customer's credit when the order is completed (push "Discount added to your credit"), and the bill says so: "The other £20.00 goes to your credit when the order is completed." See the bill example in <a href="#money">Money</a>.</li>
+  <li><strong>Never more than is still to pay.</strong> A discount cannot exceed what is left after "Pay now". When money paid at booking already covered part of the offer, that money goes back when the order is completed: the card part is refunded to the card first (customer and shop get the refund notice), then credit used at booking returns to credit (push "Credit returned"). The bill says so: "The other £20.00 was already paid, so it goes back when the order is completed: £20.00 to your card." The customer ends up paying the same as on a cash order. An offer bigger than the order is never paid out as credit or refund, on card or cash orders. See the bill example in <a href="#money">Money</a>.</li>
   <li><strong>A discount on an item can never exceed the item's price.</strong> "£50 off each item" on a £20 item takes £20 off.</li>
   <li><strong>Cap:</strong> a percentage offer can have a "Max Discount Cap". 20% up to £10: a £30 basket saves £6, an £80 basket saves £10. Customers see "20% OFF (up to £10.00)".</li>
   <li><strong>"£ off each item" is per piece, not per order.</strong> £30 off each item on £2.95 shirts makes every shirt free. To give a fixed amount in total (for example £30 off Dry Clean and Wash &amp; Iron altogether), also set Max Discount Cap to £30. The wizard shows the cap for item, category and service discounts in £ too, and says "off every single item … at most £30.00 in total".</li>
@@ -2146,7 +2146,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 
 <h3>Cashback and customer credit</h3>
 <ul>
-  <li>Cashback is added to the customer's credit once the order is paid and delivered. The same happens to the part of a discount that could not come off because the order was already paid at booking ("Discount added to your credit"). The customer gets a "Cashback added" notification.</li>
+  <li>Cashback is added to the customer's credit once the order is paid and delivered. Money paid at booking that an offer already covered goes back too: to the card (refund) for what the card paid, to credit ("Credit returned") for credit used at booking. The customer gets a "Cashback added" notification.</li>
   <li>Credit is used automatically on the next invoice, after promotions, never more than is left to pay. Credit bigger than the bill leaves the rest in the balance.</li>
   <li>Credit expires 365 days after it was earned; the oldest is used first. It is never paid out as cash. Credit is kept per currency: it only pays orders in the currency it was earned in.</li>
   <li>Admin can add or remove credit (up to £1,000 at a time, with a reason) from the customer's Credit tab.</li>
@@ -2536,7 +2536,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <details><summary>Can a customer change how often a repeat order comes?</summary><p>Not in the app. They can pause or turn it off; admin changes the frequency by editing the order.</p></details>
 <details><summary>How do we say sorry to one customer?</summary><p>Customer page → Credit tab → Add credit with a reason. It is used on their next invoice.</p></details>
 <details><summary>A promotion in a campaign does not apply to any order.</summary><p>Check the Status column in Promotions: it shows why, for example "Campaign is a draft", "Campaign has not started" or "Campaign budget used up". A new campaign starts as Draft; set it to Active on the Campaigns page.</p></details>
-<details><summary>The discount was smaller than the offer. Where did the rest go?</summary><p>A discount can only take off what is still to pay after "Pay now". The rest goes to the customer's credit when the order is completed, they get "Discount added to your credit", and it is used automatically on their next order.</p></details>
+<details><summary>The discount was smaller than the offer. Where did the rest go?</summary><p>A discount can only take off what is still to pay after "Pay now". If money paid at booking already covered it, that money goes back when the order is completed: to the card for what the card paid, to credit for credit used at booking. Any part of the offer bigger than the order itself is not kept, on card or cash orders; set a minimum order ("Laundry total over") above the offer value to avoid this.</p></details>
 <details><summary>Can I change a promotion while it is live?</summary><p>Yes for its name, end date and time, budget, total orders and uses per customer: use Edit on the row ("Edit live promotion"). To change the discount, who gets it or what it is on, pause it, edit it, then Publish.</p></details>
 </section>
 

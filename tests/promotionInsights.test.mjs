@@ -107,3 +107,19 @@ describe("Edit live offer", () => {
     ]);
   });
 });
+
+describe("Offer bigger than small orders (form warning)", () => {
+  const unused = (w) => w.some((t) => /The unused part of the offer is not kept as credit or refunded/.test(t));
+  it("£30 off with no minimum warns", () => {
+    const w = formWarnings(form({ benefitType: "basket_discount", discountMode: "amount", discountValue: "30", minSubtotal: "" }), { now: NOW });
+    assert.ok(unused(w), w.join(" | "));
+    assert.ok(w.some((t) => /Orders under 30\.00 get less than the full 30\.00 off/.test(t)));
+  });
+  it("£30 off with a £20 minimum warns", () => {
+    assert.ok(unused(formWarnings(form({ benefitType: "basket_discount", discountMode: "amount", discountValue: "30", minSubtotal: "20" }), { now: NOW })));
+  });
+  it("£30 off with a £40 minimum or a % offer does not", () => {
+    assert.ok(!unused(formWarnings(form({ benefitType: "basket_discount", discountMode: "amount", discountValue: "30", minSubtotal: "40" }), { now: NOW })));
+    assert.ok(!unused(formWarnings(form({ benefitType: "basket_discount", discountMode: "percent", discountValue: "30", minSubtotal: "" }), { now: NOW })));
+  });
+});
