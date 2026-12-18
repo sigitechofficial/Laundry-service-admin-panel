@@ -857,6 +857,22 @@ export default function AgentSettlementDetail() {
   );
   const policyFeesOwedToShop = Number(summary.policyFeesOwedToShop || 0);
   const feesChargedByCard = Number(shopFees.chargedByCardAtTheTime || 0);
+  // "Cash to collect" rows, in the order the server nets them (agentWalletService netShopPosition):
+  // collected − refunded − handed over (= till) + other shops' fees − earnings − fees owed − tips
+  // − adjustments (credits lower the due); anything left (payouts already sent) is shown as its own row.
+  const cashInTillShown = Number(
+    cashRail.cashInTill ?? num(cashRail.collected) - num(cashRail.refundedToCustomers) - num(cashRail.remitted)
+  );
+  const cashSteps = (() => {
+    const feesForOthers = num(cashRail.outstandingFeesCollected);
+    const feesOwed = num(payRail.outstandingFees) + num(payRail.policyFees);
+    const extraTips = num(payRail.extraTips);
+    const beforeOther = cashInTillShown + feesForOthers - num(cashRail.commissionOffset) - feesOwed - extraTips - num(cashRail.adminAdjustmentNet);
+    // Shown "Cash due now" is never below 0 (the platform then owes the shop instead).
+    const target = num(cashRail.stillDue ?? summary.cashDueToPlatform) - num(summary.platformOwesAgent);
+    return { feesForOthers, feesOwed, extraTips, other: Math.round((target - beforeOther) * 100) / 100 };
+  })();
+
   const feesAwaitingCustomer = Number(shopFees.owedToShopAwaitingCustomer || 0);
   const stripeReady = Boolean(shop.connectAccountConnected);
   const shopLabel = shop.name || agent.name || "This shop";
@@ -1172,23 +1188,36 @@ export default function AgentSettlementDetail() {
             </p>
           }
         >
+          {/* Each row once, in the order the server nets them, so the rows add up to "Cash due now". */}
           <StepRow label="Cash customers paid this agent" value={money(cashRail.collected, summary)} />
           <StepRow op="sub" label="Cash refunded to customers" value={money(cashRail.refundedToCustomers, summary)} />
-          <StepRow op="eq" label="Cash in agent’s till" hint="Physical cash the agent is holding" value={money(cashRail.cashInTill ?? num(cashRail.collected) - num(cashRail.refundedToCustomers) - num(cashRail.remitted), summary)} />
-          <StepRow
-            op="sub"
-            label="Agent earnings kept from this cash"
-            hint={`Commission credited ${money(cashRail.commissionCredited, summary)} − clawbacks ${money(cashRail.commissionClawedBack, summary)}. Card commission is netted here too instead of being paid out separately.`}
-            value={money(cashRail.commissionOffset, summary)}
-          />
           <StepRow
             op="sub"
             label="Cash already handed to platform"
             hint={cashRail.lastRemittedAt ? `Last recorded ${formatDate(cashRail.lastRemittedAt, DATE_TIME_FORMAT)}` : "Nothing recorded yet"}
             value={money(cashRail.remitted, summary)}
           />
+          <StepRow op="eq" label="Cash in agent’s till" hint="Physical cash the agent is holding" value={money(cashInTillShown, summary)} />
+          {cashSteps.feesForOthers > 0.004 ? (
+            <StepRow op="add" label="Other shops’ customer fees collected in cash" hint="Collected for the platform; handed over with the rest" value={money(cashSteps.feesForOthers, summary)} />
+          ) : null}
+          <StepRow
+            op="sub"
+            label="Agent earnings kept from this cash"
+            hint={`Commission credited ${money(cashRail.commissionCredited, summary)} − clawbacks ${money(cashRail.commissionClawedBack, summary)}. Card commission is netted here too instead of being paid out separately.`}
+            value={money(cashRail.commissionOffset, summary)}
+          />
+          {cashSteps.feesOwed > 0.004 ? (
+            <StepRow op="sub" label="Customer fees owed to this shop" hint="Cancellation, no-show, reschedule and storage fees: netted here instead of paid out" value={money(cashSteps.feesOwed, summary)} />
+          ) : null}
+          {cashSteps.extraTips > 0.004 ? (
+            <StepRow op="sub" label="Extra tips owed to the agent" value={money(cashSteps.extraTips, summary)} />
+          ) : null}
           {num(cashRail.adminAdjustmentNet) !== 0 ? (
             <StepRow op="pm" label="Admin adjustments (net)" hint="Manual credit / debit corrections" value={money(cashRail.adminAdjustmentNet, summary)} />
+          ) : null}
+          {Math.abs(cashSteps.other) > 0.009 ? (
+            <StepRow op={cashSteps.other > 0 ? "add" : "sub"} label="Paid to the agent’s Stripe and other items" hint="Payouts already sent count against the cash the shop holds" value={money(Math.abs(cashSteps.other), summary)} />
           ) : null}
           <StepRow op="eq" highlight label="Cash due now" value={money(cashRail.stillDue ?? summary.cashDueToPlatform, summary)} />
           {num(cashRail.pendingRemittance) > 0 ? (

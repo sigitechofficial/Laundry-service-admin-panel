@@ -284,7 +284,9 @@ export default function AgentSettlement() {
     isFetching: cashDueFetching,
     isError: cashDueError,
     refetch: refetchCashDue,
-  } = useGetAgentsCashDueQuery(cashDueParams, { skip: tab !== "cash-due" });
+    // Not skipped on the other tabs: the totals cards above every tab come from this list,
+    // so confirming a remittance or approving a withdrawal must refresh them too.
+  } = useGetAgentsCashDueQuery(cashDueParams);
   const [fetchCashDueForExport] = useLazyGetAgentsCashDueQuery();
 
   const {
