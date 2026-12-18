@@ -1,0 +1,12 @@
+# Amplify custom headers. Vite file names carry a content hash, so they never change:
+# the browser can keep them for a year instead of asking the server on every visit.
+# index.html and release.json stay revalidated so a new deploy is picked up at once.
+customHeaders:
+  - pattern: '/assets/**'
+    headers:
+      - key: Cache-Control
+        value: 'public, max-age=31536000, immutable'
+  - pattern: '/fonts/**'
+    headers:
+      - key: Cache-Control
+        value: 'public, max-age=2592000'

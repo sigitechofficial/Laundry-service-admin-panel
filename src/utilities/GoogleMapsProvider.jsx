@@ -1,57 +1,28 @@
-import { useEffect, useMemo, useState } from "react";
-import { useJsApiLoader } from "@react-google-maps/api";
+import { Suspense, lazy, useCallback, useMemo, useState } from "react";
 import { googleApiKey } from "./URL";
-import {
-  GOOGLE_CLOUD_MAPS_SETUP,
-  GOOGLE_MAPS_LIBRARIES,
-  GoogleMapsContext,
-  classifyMapsError,
-  useGoogleMaps,
-} from "./googleMapsConfig";
+import { GOOGLE_CLOUD_MAPS_SETUP, GoogleMapsContext, useGoogleMaps } from "./googleMapsConfig";
 
-function GoogleMapsScriptLoader({ children }) {
-  const [authError, setAuthError] = useState(null);
+const GoogleMapsScriptLoader = lazy(() => import("./GoogleMapsScriptLoader"));
 
-  useEffect(() => {
-    const previous = window.gm_authFailure;
-    window.gm_authFailure = () => {
-      setAuthError("AuthFailure");
-      if (typeof previous === "function") previous();
-    };
-    return () => {
-      window.gm_authFailure = previous;
-    };
-  }, []);
+const IDLE_STATE = {
+  hasApiKey: true,
+  isLoaded: false,
+  loadError: null,
+  authError: null,
+  mapsError: null,
+  mapsErrorCode: null,
+};
 
-  const { isLoaded, loadError } = useJsApiLoader({
-    id: "justdry-admin-google-maps",
-    googleMapsApiKey: googleApiKey,
-    libraries: GOOGLE_MAPS_LIBRARIES,
-  });
-
-  const mapsError = useMemo(
-    () => classifyMapsError(loadError, authError),
-    [loadError, authError]
-  );
-
-  const value = useMemo(
-    () => ({
-      hasApiKey: true,
-      isLoaded: Boolean(isLoaded) && !mapsError,
-      loadError: loadError || null,
-      authError,
-      mapsError,
-      mapsErrorCode: mapsError?.code ?? null,
-    }),
-    [isLoaded, loadError, authError, mapsError]
-  );
-
-  return (
-    <GoogleMapsContext.Provider value={value}>{children}</GoogleMapsContext.Provider>
-  );
-}
-
+/**
+ * The Google Maps script is NOT loaded with the app. It starts loading the first time a
+ * component calls useGoogleMaps() (map pages, address search), so every other admin page
+ * skips the maps library and Google's script.
+ */
 export function GoogleMapsProvider({ children }) {
+  const [wanted, setWanted] = useState(false);
+  const [loaded, setLoaded] = useState(IDLE_STATE);
+  const request = useCallback(() => setWanted(true), []);
+
   const missingValue = useMemo(
     () => ({
       hasApiKey: false,
@@ -64,8 +35,14 @@ export function GoogleMapsProvider({ children }) {
           "Google Maps is not configured. Set VITE_GOOGLE_MAPS_KEY in admin-panel/.env (see .env.example) and restart the Vite dev server. Do not commit the key.",
       },
       mapsErrorCode: "MissingKey",
+      request,
     }),
-    []
+    [request]
+  );
+
+  const value = useMemo(
+    () => ({ ...(wanted ? loaded : IDLE_STATE), request }),
+    [wanted, loaded, request]
   );
 
   if (!googleApiKey) {
@@ -76,11 +53,31 @@ export function GoogleMapsProvider({ children }) {
     );
   }
 
-  return <GoogleMapsScriptLoader>{children}</GoogleMapsScriptLoader>;
+  return (
+    <GoogleMapsContext.Provider value={value}>
+      {children}
+      {wanted ? (
+        <Suspense fallback={null}>
+          <GoogleMapsScriptLoader onState={setLoaded} />
+        </Suspense>
+      ) : null}
+    </GoogleMapsContext.Provider>
+  );
 }
 
 export function MapsUnavailableNotice({ minHeight = 400 }) {
   const { mapsError, mapsErrorCode } = useGoogleMaps();
+  if (!mapsError && !mapsErrorCode) {
+    // No error: the map script is still loading (it starts when a map page opens).
+    return (
+      <div
+        role="status"
+        style={{ minHeight, height: minHeight, display: "grid", placeItems: "center" }}
+      >
+        <span className="jd-field__hint">Loading map…</span>
+      </div>
+    );
+  }
   const title =
     mapsErrorCode === "MissingKey"
       ? "Google Maps is not configured"

@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect } from "react";
 
 export const GOOGLE_MAPS_LIBRARIES = ["places", "drawing"];
 
@@ -51,10 +51,17 @@ export const GoogleMapsContext = createContext({
   authError: null,
   mapsError: null,
   mapsErrorCode: null,
+  request: null,
 });
 
+/** Reading the maps state is also what asks the provider to start loading the script. */
 export function useGoogleMaps() {
-  return useContext(GoogleMapsContext);
+  const ctx = useContext(GoogleMapsContext);
+  const request = ctx.request;
+  useEffect(() => {
+    if (request) request();
+  }, [request]);
+  return ctx;
 }
 
 export function triggerGoogleMapResize(mapInstance, centerPoint) {
