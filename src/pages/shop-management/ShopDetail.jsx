@@ -1711,6 +1711,8 @@ export default function ShopDetails() {
                       name={row.name}
                       meta={joinMeta(row.email, row.phone)}
                       id={row.id}
+                      onClick={row.id ? () => navigate(`/shop-management/employees/${row.id}`) : undefined}
+                      title="Open employee details"
                     />
                   ),
                 },

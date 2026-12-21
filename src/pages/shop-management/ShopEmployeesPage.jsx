@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Button,
   PageHeader,
@@ -23,7 +24,6 @@ import {
   DirectoryToolSelect,
   DirectoryToolbar,
   DirectoryToolbarEnd,
-  DirectoryViewModal,
 } from "../directory-table/directoryTable";
 import { joinMeta } from "../directory-table/directoryTableUtils";
 import AddEmployeeModal from "../employee-management/employee-modals/AddEmployeeModal";
@@ -78,7 +78,8 @@ export default function ShopEmployeesPage() {
   const [employeeToEdit, setEmployeeToEdit] = useState(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [employeeIdToDelete, setEmployeeIdToDelete] = useState(null);
-  const [viewRow, setViewRow] = useState(null);
+  const navigate = useNavigate();
+  const openEmployee = (row) => navigate(`/shop-management/employees/${row.id}`);
 
   const {
     data: employeesResponse,
@@ -190,7 +191,13 @@ export default function ShopEmployeesPage() {
       key: "name",
       header: "Employee",
       render: (row) => (
-        <DirectoryIdentity name={row.name} meta={joinMeta(row.email !== "—" ? row.email : null, row.shopName, row.role)} id={row.id} />
+        <DirectoryIdentity
+          name={row.name}
+          meta={joinMeta(row.email !== "—" ? row.email : null, row.shopName, row.role)}
+          id={row.id}
+          onClick={() => openEmployee(row)}
+          title="Open employee details"
+        />
       ),
     },
     {
@@ -205,7 +212,7 @@ export default function ShopEmployeesPage() {
       header: "Actions",
       render: (row) => (
         <DirectoryActions>
-          <DirectoryActionView onClick={() => setViewRow(row)} />
+          <DirectoryActionView onClick={() => openEmployee(row)} />
           <DirectoryActionEdit
             onClick={() => {
               const fullEmployee = employees.find((e) => e.id === row?.id);
@@ -336,19 +343,6 @@ export default function ShopEmployeesPage() {
         />
       </DirectoryTableWrap>
 
-      <DirectoryViewModal
-        open={Boolean(viewRow)}
-        title={viewRow?.name || "Employee"}
-        onClose={() => setViewRow(null)}
-        fields={[
-          { label: "Employee ID", value: viewRow?.id },
-          { label: "Email", value: viewRow?.email },
-          { label: "Phone", value: viewRow?.phone },
-          { label: "Role", value: viewRow?.role },
-          { label: "Shop", value: viewRow?.shopName },
-          { label: "Status", value: viewRow?.status ? "Active" : "Inactive" },
-        ]}
-      />
 
       <AddEmployeeModal
         open={addEmployeeModalOpen}

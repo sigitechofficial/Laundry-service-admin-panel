@@ -108,6 +108,9 @@ export const ShopDashboardPage = lazy(() =>
 export const ShopsPage = lazy(() =>
   import("../pages/shop-management/ShopsPage")
 );
+export const ShopEmployeeDetailPage = lazy(() =>
+  import("../pages/shop-management/employee-detail/ShopEmployeeDetailPage")
+);
 export const AddShopPage = lazy(() =>
   import("../pages/shop-management/AddShopPage")
 );

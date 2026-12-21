@@ -1912,6 +1912,14 @@ export const api = createApi({
       }),
     }),
 
+    /** One shop employee's full page: profile, shop, live jobs, history, attempts, tickets. */
+    getShopEmployeeOverview: builder.query({
+      query: (employeeId) => ({
+        url: `admin/shopEmployees/${employeeId}/overview`,
+        method: "GET",
+      }),
+    }),
+
     /** params: { includeInactive: 1 } → directory view incl. deactivated staff (default active-only) */
     getAdminEmployees: builder.query({
       query: (params = {}) => ({
@@ -3298,6 +3306,7 @@ export const {
   useEditShopMutation,
   useDeleteShopMutation,
   useGetAllEmployeesWithShopInfoQuery,
+  useGetShopEmployeeOverviewQuery,
   useGetAdminEmployeesQuery,
   useGetAllRolesQuery,
   useGetFeaturesQuery,
