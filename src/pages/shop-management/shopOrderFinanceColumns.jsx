@@ -147,9 +147,17 @@ export function buildShopOrderFinanceColumns({
     {
       key: "gross",
       header: "Gross",
-      render: (row) => (
-        <DirectoryMoney>{formatMoney(row.gross ?? row.orderAmount, symbol)}</DirectoryMoney>
-      ),
+      render: (row) => {
+        // A bill that is not paid yet counts as £0 everywhere; say so instead of a bare £0.00.
+        const bill = row.billingDetail?.paymentStatus;
+        const unpaid = bill && bill !== "Paid" && ![19, 21].includes(Number(row.bookingStatusId));
+        return (
+          <div>
+            <DirectoryMoney>{formatMoney(row.gross ?? row.orderAmount, symbol)}</DirectoryMoney>
+            {unpaid ? <div style={{ fontSize: 11, color: "#b54708", whiteSpace: "nowrap" }}>Bill not paid</div> : null}
+          </div>
+        );
+      },
     },
     {
       key: "shopNet",
@@ -162,13 +170,15 @@ export function buildShopOrderFinanceColumns({
       render: (row) => (
         <div>
           <DirectoryMoney>{formatMoney(row.platformTake ?? row.platformCommission, symbol)}</DirectoryMoney>
-          <div style={{ fontSize: 11, color: "#6b7280" }}>
-            Fee {formatMoney(row.serviceCharge, symbol)} + commission{" "}
-            {formatMoney(row.platformCommission, symbol)}
-            {Number(row.minimumTopUp) > 0
-              ? ` + min. top-up ${formatMoney(row.minimumTopUp, symbol)}`
-              : ""}
-          </div>
+          {Number(row.platformTake ?? row.platformCommission) > 0 ? (
+            <div style={{ fontSize: 11, color: "#6b7280" }}>
+              Fee {formatMoney(row.serviceCharge, symbol)} + commission{" "}
+              {formatMoney(row.platformCommission, symbol)}
+              {Number(row.minimumTopUp) > 0
+                ? ` + min. top-up ${formatMoney(row.minimumTopUp, symbol)}`
+                : ""}
+            </div>
+          ) : null}
         </div>
       ),
     },

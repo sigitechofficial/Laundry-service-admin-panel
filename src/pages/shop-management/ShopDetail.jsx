@@ -129,7 +129,8 @@ const TABS = [
 // Canonical "pending" bucket — mirrors backend constants/bookingStatusIds.js
 // (PENDING_EXCLUDED: Completed, On-Hold customer, Cancelled, On-Hold agent).
 // Keep in sync with the shop-list pending count and admin order sidebar.
-const PENDING_EXCLUDED_STATUS_IDS = [17, 18, 19, 24];
+// Same list as the backend (constants/bookingStatusIds PENDING_EXCLUDED).
+const PENDING_EXCLUDED_STATUS_IDS = [17, 18, 19, 21, 24];
 const isPendingOrder = (order) =>
   !PENDING_EXCLUDED_STATUS_IDS.includes(Number(order?.bookingStatus?.id));
 
@@ -204,9 +205,87 @@ function Fact({ label, children, wide = false }) {
   return (
     <div className={`${css.fact} ${wide ? css.factWide : ""}`.trim()}>
       <dt className={css.factLabel}>{label}</dt>
-      <dd className={`${css.factValue} ${empty ? css.factEmpty : ""}`.trim()}>{empty ? "—" : children}</dd>
+      <dd className={`${css.factValue} ${empty ? css.factEmpty : ""}`.trim()}>{empty ? "Not set" : children}</dd>
     </div>
   );
+}
+
+/** Orders by where they are now. "Pending" uses the backend rule, so it matches the Pending card. */
+const ORDER_STATUS_GROUPS = [
+  { key: "completed", label: "Completed", ids: [17], className: "segSuccess" },
+  { key: "open", label: "Pending", ids: null, className: "segInfo" },
+  { key: "onHold", label: "On hold", ids: [18, 24], className: "segWarning" },
+  { key: "cancelled", label: "Cancelled", ids: [19], className: "segMuted" },
+  { key: "refunded", label: "Refunded", ids: [21], className: "segDanger" },
+];
+
+function groupOrdersByStatus(orders = []) {
+  const counts = Object.fromEntries(ORDER_STATUS_GROUPS.map((g) => [g.key, 0]));
+  for (const order of orders) {
+    const id = Number(order?.bookingStatusId ?? order?.bookingStatus?.id);
+    const group = ORDER_STATUS_GROUPS.find((g) => g.ids && g.ids.includes(id));
+    counts[group ? group.key : "open"] += 1;
+  }
+  return counts;
+}
+
+const DAY_SHORT = {
+  Monday: "Mon",
+  Tuesday: "Tue",
+  Wednesday: "Wed",
+  Thursday: "Thu",
+  Friday: "Fri",
+  Saturday: "Sat",
+  Sunday: "Sun",
+};
+
+/** Next to each other with the same hours → one row ("Mon – Sat"). */
+function groupOpeningHours(rows = []) {
+  const groups = [];
+  for (const row of rows) {
+    const last = groups[groups.length - 1];
+    const same =
+      last &&
+      last.enabled === Boolean(row.enabled) &&
+      (!row.enabled || (last.start === row.start && last.end === row.end));
+    if (same) {
+      last.days.push(row.day);
+    } else {
+      groups.push({ days: [row.day], enabled: Boolean(row.enabled), start: row.start, end: row.end });
+    }
+  }
+  return groups.map((g) => ({
+    ...g,
+    label:
+      g.days.length === 1
+        ? g.days[0]
+        : `${DAY_SHORT[g.days[0]] || g.days[0]} – ${DAY_SHORT[g.days[g.days.length - 1]] || g.days[g.days.length - 1]}`,
+  }));
+}
+
+/** Day name and HH:mm in the shop's own time zone (admins may be in another country). */
+function shopClock(timeZone) {
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      weekday: "long",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date());
+    const get = (type) => parts.find((p) => p.type === type)?.value || "";
+    return { day: get("weekday"), time: `${get("hour")}:${get("minute")}` };
+  } catch {
+    return { day: dayjs().format("dddd"), time: dayjs().format("HH:mm") };
+  }
+}
+
+function openStatus(rows, clock) {
+  const today = rows.find((r) => r.day === clock.day);
+  if (!today || !today.enabled) return { open: false, text: "Closed today" };
+  if (clock.time < today.start) return { open: false, text: `Opens at ${today.start}` };
+  if (clock.time >= today.end) return { open: false, text: `Closed · opened ${today.start} – ${today.end}` };
+  return { open: true, text: `Open now · closes ${today.end}` };
 }
 
 function CardHead({ title, sub, action }) {
@@ -382,10 +461,8 @@ export default function ShopDetails() {
     const refunded = Number(o?.refunds?.totalRefunded ?? 0);
     return sum + Math.max(0, gross - refunded);
   }, 0);
-  const completedOrders = orders.filter((o) =>
-    String(o?.bookingStatus?.title || "")
-      .toLowerCase()
-      .includes("complete")
+  const completedOrders = orders.filter(
+    (o) => Number(o?.bookingStatusId ?? o?.bookingStatus?.id) === 17
   ).length;
   const completionRate = orders.length
     ? Math.round((completedOrders / orders.length) * 100)
@@ -728,6 +805,14 @@ export default function ShopDetails() {
     [navigate, shopCurrencySymbol]
   );
 
+  const shopWebsite = (() => {
+    const raw = String(biz?.website || shop?.website || "").trim();
+    if (!raw) return null;
+    return {
+      href: /^https?:\/\//i.test(raw) ? raw : `https://${raw}`,
+      text: raw.replace(/^https?:\/\//i, "").replace(/\/$/, ""),
+    };
+  })();
   const ownerName =
     [biz?.firstName, biz?.lastName].filter(Boolean).join(" ") || "—";
   // Owner phone with its dial code ("+44 7…") so display, tel: and wa.me all
@@ -743,7 +828,13 @@ export default function ShopDetails() {
   const hasShopStatus = rawShopStatus != null;
   const shopStatusActive = Boolean(rawShopStatus);
   const shopDocuments = Array.isArray(shop?.documents) ? shop.documents : [];
-  const todayName = dayjs().format("dddd");
+  const shopTimeZone =
+    orders.find((o) => o?.operationalTimeZone)?.operationalTimeZone || "Europe/London";
+  const clock = shopClock(shopTimeZone);
+  const todayName = clock.day;
+  const hourGroups = groupOpeningHours(openingHours);
+  const openNow = openStatus(openingHours, clock);
+  const statusCounts = groupOrdersByStatus(orders);
   const profileLine = [
     biz?.matchProfileOptions || shop?.matchProfileOptions,
     shop?.createdAt ? `Est. ${formatDate(shop.createdAt, "MMMM YYYY")}` : null,
@@ -977,15 +1068,6 @@ export default function ShopDetails() {
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <MdOutlinePhone size={14} /> {shopPhoneRaw || "—"}
             </span>
-            {canCallShop ? (
-              <button
-                type="button"
-                onClick={() => setContactModalOpen(true)}
-                className="border-0 bg-transparent p-0 text-[13px] font-semibold text-[#2c3ba0] hover:underline"
-              >
-                Call shop
-              </button>
-            ) : null}
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <MdMailOutline size={14} /> {biz?.email || "—"}
             </span>
@@ -1038,7 +1120,7 @@ export default function ShopDetails() {
                 ? `${revenueSnapshot.data.period.ordersCompleted || 0} collected · open Revenue for periods`
                 : "Open Revenue for 7d / 30d / monthly",
             },
-            { label: "Completion", value: `${completionRate}%`, tone: "success", icon: IconCheck, hint: "Orders completed" },
+            { label: "Completion", value: `${completionRate}%`, tone: "success", icon: IconCheck, hint: `${completedOrders} of ${orders.length} completed` },
           ]}
         />
       )}
@@ -1050,13 +1132,34 @@ export default function ShopDetails() {
             <section className={css.card}>
               <CardHead title="Shop information" />
               <div className={css.cardBody}>
+                <p className={css.groupLabel}>Contact</p>
                 <dl className={css.facts}>
                   <Fact label="Owner">{ownerName}</Fact>
-                  <Fact label="Primary email">{biz?.email}</Fact>
-                  <Fact label="Phone">{shopPhoneRaw}</Fact>
-                  <Fact label="WhatsApp">{shopPhoneRaw}</Fact>
+                  <Fact label="Primary email">
+                    {biz?.email ? <a className={css.link} href={`mailto:${biz.email}`}>{biz.email}</a> : null}
+                  </Fact>
+                  <Fact label="Phone">
+                    {shopPhoneRaw ? (shopTel ? <a className={css.link} href={`tel:${shopTel}`}>{shopPhoneRaw}</a> : shopPhoneRaw) : null}
+                  </Fact>
+                  <Fact label="WhatsApp">
+                    {shopWhatsApp ? (
+                      <a className={css.link} href={`https://wa.me/${shopWhatsApp}`} target="_blank" rel="noreferrer">
+                        {shopPhoneRaw}
+                      </a>
+                    ) : null}
+                  </Fact>
                   <Fact label="Address" wide>{fullAddress}</Fact>
-                  <Fact label="Website">{biz?.website || shop?.website}</Fact>
+                </dl>
+                <div className={css.groupDivider} />
+                <p className={css.groupLabel}>Business</p>
+                <dl className={css.facts}>
+                  <Fact label="Website">
+                    {shopWebsite ? (
+                      <a className={css.link} href={shopWebsite.href} target="_blank" rel="noreferrer">
+                        {shopWebsite.text}
+                      </a>
+                    ) : null}
+                  </Fact>
                   <Fact label="Service radius">{shop?.serviceRadius}</Fact>
                   <Fact label="Turnaround time">{shop?.turnAroundTime}</Fact>
                   <Fact label="Min order value">
@@ -1095,18 +1198,28 @@ export default function ShopDetails() {
 
           <div className={css.column}>
             <section className={css.card}>
-              <CardHead title="Opening hours" />
+              <CardHead
+                title="Opening hours"
+                sub={`Shop time (${shopTimeZone.replace("_", " ")})`}
+                action={
+                  <span className={`${css.openPill} ${openNow.open ? css.openPillOn : ""}`.trim()}>
+                    <span className={css.openDot} aria-hidden />
+                    {openNow.text}
+                  </span>
+                }
+              />
               <div className={css.cardBody}>
                 <div className={css.hours}>
-                  {openingHours.map((row) => {
-                    const isToday = row.day === todayName;
+                  {hourGroups.map((row) => {
+                    const isToday = row.days.includes(todayName);
                     return (
                       <div
-                        key={row.day}
+                        key={row.days.join("-")}
                         className={`${css.hourRow} ${isToday ? css.hourToday : ""}`.trim()}
+                        title={row.days.join(", ")}
                       >
                         <span className={css.hourDay}>
-                          {row.day}
+                          {row.label}
                           {isToday ? <span className={css.todayChip}>Today</span> : null}
                         </span>
                         {row.enabled ? (
@@ -1150,17 +1263,39 @@ export default function ShopDetails() {
             </section>
 
             <section className={css.card}>
-              <CardHead title="Quick actions" />
-              <div className={`${css.cardBody} ${css.actions}`}>
-                <Button variant="secondary" onClick={() => setActiveTab("settings")}>
-                  Edit shop details
-                </Button>
-                <Button variant="secondary" onClick={() => setActiveTab("staff")}>
-                  Manage staff
-                </Button>
-                <Button variant="secondary" onClick={() => setActiveTab("revenue")}>
-                  View revenue
-                </Button>
+              <CardHead title="Orders by status" sub={`${orders.length} orders in total`} />
+              <div className={css.cardBody}>
+                {orders.length ? (
+                  <>
+                    <div className={css.statusBar} role="img" aria-label={ORDER_STATUS_GROUPS.map((g) => `${g.label}: ${statusCounts[g.key]}`).join(", ")}>
+                      {ORDER_STATUS_GROUPS.filter((g) => statusCounts[g.key] > 0).map((g) => (
+                        <span
+                          key={g.key}
+                          className={`${css.seg} ${css[g.className]}`}
+                          style={{ flexGrow: statusCounts[g.key] }}
+                        />
+                      ))}
+                    </div>
+                    <ul className={css.statusList}>
+                      {ORDER_STATUS_GROUPS.map((g) => {
+                        const n = statusCounts[g.key];
+                        const pct = Math.round((n / orders.length) * 100);
+                        return (
+                          <li key={g.key} className={css.statusRow}>
+                            <span className={css.statusName}>
+                              <span className={`${css.statusSwatch} ${css[g.className]}`} aria-hidden />
+                              {g.label}
+                            </span>
+                            <span className={css.statusCount}>{n}</span>
+                            <span className={css.statusPct}>{`${pct}%`}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
+                ) : (
+                  <p className={css.muted}>No orders yet.</p>
+                )}
               </div>
             </section>
           </div>
