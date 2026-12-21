@@ -760,3 +760,51 @@
   background: var(--accent);
   color: #fff;
 }
+
+/* Discount code card */
+.codeStack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.codeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.codeRow > :first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.codeInput {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  letter-spacing: 0.04em;
+}
+
+.codeResult {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-md, 8px);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.codeOk {
+  background: var(--success-50);
+  color: var(--success-700);
+}
+
+.codeBad {
+  background: var(--danger-50, #fdecec);
+  color: var(--danger-700, #a32020);
+}
+
+.codeHelp {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}

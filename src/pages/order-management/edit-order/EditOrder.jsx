@@ -10,7 +10,9 @@ import {
   useGetAllOrderStatusesQuery,
   useGetAllDriverMiniDetailsQuery,
   useLazyInvoiceCreationQuery,
+  useCheckOrderCodeMutation,
 } from "../../../store/services/api";
+import OrderPromotionsCard from "../order-details/OrderPromotionsCard";
 import useToaster from "../../../components/ui/Toaster";
 import { Delay } from "../../../components/shared/Loaders";
 import dayjs from "dayjs";
@@ -157,6 +159,35 @@ function isPersistedSelectedServiceId(id) {
   return Number.isFinite(Number(raw));
 }
 
+/**
+ * The edit page's items as the editOrder `services` payload: one entry per item, add-on
+ * lines as serviceLines (same as the shop app). Also sent when checking a discount code,
+ * so the check sees the items about to be saved.
+ */
+function buildServicesPayload(serviceItems) {
+  const services = [];
+  Object.entries(serviceItems).forEach(([serviceId, serviceData]) => {
+    (serviceData.items || []).forEach((item) => {
+      const qty = Number(item.quantity) || 0;
+      if (qty <= 0) return;
+      const line = {
+        serviceId: parseInt(serviceId, 10),
+        categoryId: item.categoryId,
+        subCategoryId: item.subCategoryId,
+        categoryCharge: Number(item.unitPrice) || 0,
+        ...itemLinesPayload(item),
+      };
+      if (isPersistedSelectedServiceId(item.id)) {
+        line.id = Number(item.id);
+      }
+      services.push(line);
+    });
+  });
+  return services;
+}
+
+const normalizeCode = (code) => String(code || "").trim().toUpperCase();
+
 function mapFrequencyToUi(value) {
   if (value === "Weekly") return "Every week";
   return value || "Just Once";
@@ -230,6 +261,10 @@ export default function EditOrder() {
   const { data: driversResponse, isLoading: driversLoading } = useGetAllDriverMiniDetailsQuery();
   const [fetchInvoice, { isFetching: isFetchingInvoice }] = useLazyInvoiceCreationQuery();
   const [editOrder, { isLoading: isSaving }] = useEditOrderMutation();
+  const [checkOrderCode, { isLoading: isCheckingCode }] = useCheckOrderCodeMutation();
+  // Discount code typed in Edit order: checked on the unsaved items, added on Save.
+  const [couponInput, setCouponInput] = useState("");
+  const [codeCheck, setCodeCheck] = useState(null); // { code, itemsKey, ok, message, amount }
   const { success, error: showError } = useToaster();
   const [cashCollected, setCashCollected] = useState(false);
 
@@ -394,8 +429,12 @@ export default function EditOrder() {
     }
   }, [isLoading, orderData, id, navigate, showError, orderStatusOptions]);
 
+  // Fill the form once per order: a later refetch (e.g. after a discount code is removed
+  // here) must not wipe what the admin has typed but not saved yet.
+  const hydratedOrderId = useRef(null);
   useEffect(() => {
-    if (orderData) {
+    if (orderData && hydratedOrderId.current !== orderData.id) {
+      hydratedOrderId.current = orderData.id;
       // Parse order time from createdAt
       const orderDateTime = orderData.createdAt ? dayjs(orderData.createdAt) : null;
 
@@ -486,6 +525,11 @@ export default function EditOrder() {
       showError("Tick \"Cash collected from the customer\" before marking this cash order delivered.");
       return;
     }
+    const pendingCode = normalizeCode(couponInput);
+    if (pendingCode && codeCheck?.code === pendingCode && codeCheck.ok === false) {
+      showError(`${codeCheck.message} Clear the code to save without it.`);
+      return;
+    }
     try {
       // Format dates and times
       const collectionDate = formData.pickupDate
@@ -551,25 +595,7 @@ export default function EditOrder() {
       });
 
       // Full invoice lines (qty + add-ons) — matches agent syncInvoiceDraftServiceLines shape
-      const services = [];
-      Object.entries(serviceItems).forEach(([serviceId, serviceData]) => {
-        (serviceData.items || []).forEach((item) => {
-          const qty = Number(item.quantity) || 0;
-          if (qty <= 0) return;
-          // One entry per item; add-on lines go as serviceLines (same as the shop app).
-          const line = {
-            serviceId: parseInt(serviceId, 10),
-            categoryId: item.categoryId,
-            subCategoryId: item.subCategoryId,
-            categoryCharge: Number(item.unitPrice) || 0,
-            ...itemLinesPayload(item),
-          };
-          if (isPersistedSelectedServiceId(item.id)) {
-            line.id = Number(item.id);
-          }
-          services.push(line);
-        });
-      });
+      const services = buildServicesPayload(serviceItems);
 
       // Calculate total items
       const totalItems = Object.values(serviceItems).reduce(
@@ -655,6 +681,7 @@ export default function EditOrder() {
           ? { bookingStatusId: Number(dropdowns.status) }
           : {}),
         ...(cashConfirm.required && cashCollected ? { cashCollected: true } : {}),
+        ...(pendingCode ? { couponCode: pendingCode } : {}),
         ...(dropdowns.collectionDriverId
           ? { driverId: Number(dropdowns.collectionDriverId) }
           : { driverId: null }),
@@ -669,13 +696,44 @@ export default function EditOrder() {
       const response = await editOrder({ orderId: id, body }).unwrap();
 
       if (response?.status === "1") {
-        success(response?.message || "Order updated successfully!");
+        const added = response?.data?.couponAdded;
+        success(
+          added
+            ? `Order updated. Code ${added.code} added (${added.label}).`
+            : response?.message || "Order updated successfully!"
+        );
         navigate(-1);
       } else {
         showError(response?.message || "Failed to update order");
       }
     } catch (err) {
       showError(err?.data?.message || err?.message || "Failed to update order");
+    }
+  };
+
+  // The check belongs to the items it was made with; changed items need a new check.
+  const itemsKey = JSON.stringify(buildServicesPayload(serviceItems));
+  const typedCode = normalizeCode(couponInput);
+  const checkIsCurrent = codeCheck && codeCheck.code === typedCode;
+  const checkIsStale = checkIsCurrent && codeCheck.itemsKey !== itemsKey;
+
+  const handleCheckCode = async () => {
+    if (!typedCode) return;
+    const sentKey = itemsKey;
+    try {
+      const res = await checkOrderCode({
+        bookingId: id,
+        code: typedCode,
+        services: buildServicesPayload(serviceItems),
+      }).unwrap();
+      setCodeCheck({ code: typedCode, itemsKey: sentKey, ...(res?.data || {}) });
+    } catch (err) {
+      setCodeCheck({
+        code: typedCode,
+        itemsKey: sentKey,
+        ok: false,
+        message: err?.data?.message || "Could not check the code. Try again.",
+      });
     }
   };
 
@@ -1682,6 +1740,12 @@ export default function EditOrder() {
                       <span>Discount</span>
                       <strong>{formatMoney(billingPreview.discount, moneySymbol)}</strong>
                     </div>
+                    {checkIsCurrent && codeCheck.ok && !checkIsStale && codeCheck.amount > 0 ? (
+                      <div className={styles.totalRow}>
+                        <span>Code {codeCheck.code} (after save, about)</span>
+                        <strong>−{formatMoney(codeCheck.amount, moneySymbol)}</strong>
+                      </div>
+                    ) : null}
                     <div className={styles.totalRow}>
                       <span>Order total</span>
                       <strong>
@@ -1695,6 +1759,82 @@ export default function EditOrder() {
                       <span>Amount due</span>
                       <span>{formatMoney(billingPreview.total, moneySymbol)}</span>
                     </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className={styles.card}>
+                <div className={styles.cardHead}>
+                  <h2>Discount code</h2>
+                  <span className={styles.cardHint}>Added when you save</span>
+                </div>
+                <div className={styles.cardBody}>
+                  <div className={styles.codeStack}>
+                    <OrderPromotionsCard bookingId={id} currencySymbol={moneySymbol} />
+                    <form
+                      className={styles.codeRow}
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        handleCheckCode();
+                      }}
+                    >
+                      <Field label="Code">
+                        <Input
+                          value={couponInput}
+                          placeholder="e.g. SAVE10"
+                          autoComplete="off"
+                          className={styles.codeInput}
+                          onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                        />
+                      </Field>
+                      <Button
+                        type="submit"
+                        variant="secondary"
+                        disabled={!typedCode || isCheckingCode}
+                      >
+                        {isCheckingCode ? "Checking…" : "Check code"}
+                      </Button>
+                      {typedCode ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          onClick={() => {
+                            setCouponInput("");
+                            setCodeCheck(null);
+                          }}
+                        >
+                          Clear
+                        </Button>
+                      ) : null}
+                    </form>
+                    {checkIsCurrent ? (
+                      <p
+                        className={`${styles.codeResult} ${
+                          codeCheck.ok ? styles.codeOk : styles.codeBad
+                        }`}
+                        role="status"
+                      >
+                        {codeCheck.ok ? (
+                          <>
+                            <strong>{codeCheck.code}</strong> · {codeCheck.message}{" "}
+                            {checkIsStale
+                              ? "Items changed since the check: check again to see the new amount."
+                              : "It is added to the order when you press Save."}
+                          </>
+                        ) : (
+                          codeCheck.message
+                        )}
+                      </p>
+                    ) : typedCode ? (
+                      <p className={styles.codeHelp}>
+                        Press Check code to see what it gives on these items. Save also checks it.
+                      </p>
+                    ) : (
+                      <p className={styles.codeHelp}>
+                        One code per order. A code for some services or items only works when the
+                        order has them. Paid, completed or cancelled orders cannot take a code.
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>

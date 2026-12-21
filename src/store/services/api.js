@@ -3090,6 +3090,14 @@ export const api = createApi({
       query: (bookingId) => ({ url: `admin/orderPromotions/${bookingId}`, method: "GET" }),
       providesTags: ["Promotions"],
     }),
+    /** Edit order: check a Promotions code on the unsaved lines; nothing is saved. */
+    checkOrderCode: builder.mutation({
+      query: ({ bookingId, code, services }) => ({
+        url: `admin/orderPromotions/${bookingId}/checkCode`,
+        method: "POST",
+        body: { code, services },
+      }),
+    }),
     removeOrderPromotion: builder.mutation({
       query: ({ bookingId, promotionId, reason }) => ({
         url: `admin/orderPromotions/${bookingId}/remove/${promotionId}`,
@@ -3515,6 +3523,7 @@ export const {
   useSaveStorageFeePolicyMutation,
   useDeleteStorageFeePolicyMutation,
   useRemoveOrderPromotionMutation,
+  useCheckOrderCodeMutation,
   useGetPromotionConflictsQuery,
   useSimulatePromotionMutation,
 } = api;

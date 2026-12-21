@@ -69,7 +69,9 @@ export default function OrderPromotionsCard({ bookingId, currencySymbol = "", on
                 <div className="flex items-center gap-2 shrink-0">
                   <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${st.tone}`}>{st.label}</span>
                   <span className="tabular-nums w-24 text-right whitespace-nowrap">
-                    {row.benefitType === "cashback"
+                    {row.status === "RELEASED"
+                      ? "not used"
+                      : row.benefitType === "cashback"
                       ? row.cashback ? `${money(row.cashback)} cashback` : "cashback"
                       : applied ? `−${money(applied.amount)}` : row.discount ? `−${money(row.discount)}` : "—"}
                   </span>
