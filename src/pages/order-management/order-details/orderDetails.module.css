@@ -773,3 +773,28 @@
 .railAttemptFailed { background: #fff7f7; border-color: #fde2e2; }
 .railAttempt + .railAttempt { margin-top: 10px; }
 .railPad > * + *:not(.metaRow) { margin-top: 12px; }
+.railBodyMoney { padding: 4px 0 6px; }
+.railBodyMoney .metaRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+.railBodyMoney .metaRow:last-child { border-bottom: none; }
+.railBodyMoney .metaLabel {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: #64748b;
+}
+.railBodyMoney .metaValue {
+  text-align: right;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+}
+.railBodyMoney .railPad > p { line-height: 1.45; }

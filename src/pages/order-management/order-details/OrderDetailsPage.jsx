@@ -144,10 +144,11 @@ const SECTION_ICONS = {
   attempts: { tone: ["#FEE2E2", "#DC2626"], d: "M12 9v4 M12 17h.01 M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" },
   declines: { tone: ["#FEE2E2", "#DC2626"], d: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M15 9l-6 6 M9 9l6 6" },
   onhold: { tone: ["#FEF3C7", "#D97706"], d: "M10 4H6v16h4z M18 4h-4v16h4z" },
+  payment: { tone: ["#D1FAE5", "#047857"], d: "M2 5h20v14H2z M2 10h20 M6 15h4" },
   activity: { tone: ["#E2E8F0", "#475569"], d: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 6v6l4 2" },
 };
 
-function CollapsibleCard({ title, dotColor, storageKey, defaultOpen = false, startOpen = false, icon, summary, classic = false, children }) {
+function CollapsibleCard({ title, dotColor, storageKey, defaultOpen = false, startOpen = false, icon, summary, classic = false, plainRows = false, children }) {
   const storageId = `od-sec-${COLLAPSIBLE_STORAGE_VERSION}-${storageKey}`;
   const [open, setOpen] = useState(() => {
     if (startOpen) return true;
@@ -194,7 +195,7 @@ function CollapsibleCard({ title, dotColor, storageKey, defaultOpen = false, sta
             </svg>
           </span>
         </button>
-        {open ? <div className={styles.railBody}>{children}</div> : null}
+        {open ? <div className={plainRows ? styles.railBodyMoney : styles.railBody}>{children}</div> : null}
       </div>
     );
   }
@@ -2936,8 +2937,14 @@ export default function OrderDetailsPage() {
             </div>
           </CollapsibleCard>
 
-          <CollapsibleCard title="Payment" storageKey="payment" classic>
-            <div className="space-y-3" style={{ padding: 20 }}>
+          <CollapsibleCard
+            title="Payment"
+            storageKey="payment"
+            icon="payment"
+            plainRows
+            summary={invoiceGenerated ? `${paymentMethodDisplay} · Due ${formatMoney(amountDueNow, paymentCurrencySymbol)}` : "Invoice not ready yet"}
+          >
+            <div className={styles.railPad}>
               <div className={`${styles.due} ${invoiceGenerated && amountDueNow > 0 ? styles.dueWarn : styles.dueOk}`}>
                 <p className={styles.dueLabel}>Amount due</p>
                 <p className={styles.dueValue}>
