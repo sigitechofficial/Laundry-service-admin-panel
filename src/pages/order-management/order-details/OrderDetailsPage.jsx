@@ -134,7 +134,20 @@ function StarRating({ value = 0 }) {
 // collapsed state from before this behavior existed.
 const COLLAPSIBLE_STORAGE_VERSION = "v3";
 
-function CollapsibleCard({ title, dotColor, storageKey, defaultOpen = false, startOpen = false, children }) {
+const SECTION_ICONS = {
+  customer: { tone: ["#E0ECFF", "#2563EB"], d: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" },
+  shop: { tone: ["#EDE9FE", "#7C3AED"], d: "M3 9l1.5-5h15L21 9 M3 9v11h18V9 M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3 M9 20v-5h6v5" },
+  recurring: { tone: ["#D1FAE5", "#059669"], d: "M17 2l4 4-4 4 M3 11V9a3 3 0 0 1 3-3h15 M7 22l-4-4 4-4 M21 13v2a3 3 0 0 1-3 3H3" },
+  review: { tone: ["#FEF3C7", "#D97706"], d: "M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21.1 7 14.2 2 9.3l6.9-1z" },
+  address: { tone: ["#DBEAFE", "#2563EB"], d: "M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" },
+  drivers: { tone: ["#FFEDD5", "#EA580C"], d: "M1 6h13v10H1z M14 9h4l3 3v4h-7z M5.5 19.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M17.5 19.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z" },
+  attempts: { tone: ["#FEE2E2", "#DC2626"], d: "M12 9v4 M12 17h.01 M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" },
+  declines: { tone: ["#FEE2E2", "#DC2626"], d: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M15 9l-6 6 M9 9l6 6" },
+  onhold: { tone: ["#FEF3C7", "#D97706"], d: "M10 4H6v16h4z M18 4h-4v16h4z" },
+  activity: { tone: ["#E2E8F0", "#475569"], d: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 6v6l4 2" },
+};
+
+function CollapsibleCard({ title, dotColor, storageKey, defaultOpen = false, startOpen = false, icon, summary, classic = false, children }) {
   const storageId = `od-sec-${COLLAPSIBLE_STORAGE_VERSION}-${storageKey}`;
   const [open, setOpen] = useState(() => {
     if (startOpen) return true;
@@ -155,6 +168,37 @@ function CollapsibleCard({ title, dotColor, storageKey, defaultOpen = false, sta
       }
       return next;
     });
+
+  if (!classic) {
+    const ic = SECTION_ICONS[icon] || SECTION_ICONS.activity;
+    return (
+      <div className={styles.railCard}>
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={open}
+          className={`${styles.railHead} ${open ? styles.railHeadOpen : ""}`}
+        >
+          <span className={styles.railIcon} style={{ background: ic.tone[0], color: ic.tone[1] }}>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={ic.d} />
+            </svg>
+          </span>
+          <span className={styles.railTitleWrap}>
+            <span className={styles.railTitle}>{title}</span>
+            {!open && summary ? <span className={styles.railSummary}>{summary}</span> : null}
+          </span>
+          <span className={`${styles.railChevron} ${open ? styles.railChevronOpen : ""}`}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </span>
+        </button>
+        {open ? <div className={styles.railBody}>{children}</div> : null}
+      </div>
+    );
+  }
+
   return (
     <div style={CARD}>
       <button
@@ -447,7 +491,8 @@ export default function OrderDetailsPage() {
     <CollapsibleCard
       title={`On-hold items (${onHoldItems.length})`}
       storageKey="onhold"
-      dotColor="#F59E0B"
+      icon="onhold"
+      summary="Items waiting on a decision"
       defaultOpen
       startOpen={onHoldActive}
     >
@@ -2590,8 +2635,8 @@ export default function OrderDetailsPage() {
         </div>
 
         <div className={styles.stack}>
-          <CollapsibleCard title="Customer" storageKey="customer">
-            <div className="space-y-3" style={{ padding: 20 }}>
+          <CollapsibleCard title="Customer" storageKey="customer" icon="customer" summary={customerFullName || undefined}>
+            <div className={styles.railPad}>
               {orderData?.customer ? (
                 <>
                   {/* Returning-customer signal scoped to THE SHOP HANDLING THIS
@@ -2621,51 +2666,47 @@ export default function OrderDetailsPage() {
                       </div>
                     );
                   })()}
-                  <OdMetaRow
-                    label="Name"
-                    value={
-                      customerFullName || "—"
-                    }
-                    valueTo={customerDetailsPath(orderData.customer.id)}
-                  />
-                  <OdMetaRow label="Email" value={orderData.customer.email || "—"} />
-                  <OdMetaRow label="Phone" value={customerPhone || "—"} />
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={openContactModal}
-                    disabled={!canCallCustomer}
-                  >
-                    Call customer
-                  </Button>
+                  <div className={styles.railRows}>
+                    <OdMetaRow
+                      label="Name"
+                      value={
+                        customerFullName || "—"
+                      }
+                      valueTo={customerDetailsPath(orderData.customer.id)}
+                    />
+                    <OdMetaRow label="Email" value={orderData.customer.email || "—"} />
+                    <OdMetaRow label="Phone" value={customerPhone || "—"} />
+                  </div>
+                  <div className={styles.railActions}>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={openContactModal}
+                      disabled={!canCallCustomer}
+                    >
+                      Call customer
+                    </Button>
+                  </div>
                 </>
               ) : (
-                <p style={{ margin: 0, fontSize: 13, color: "#64748B" }}>No customer linked</p>
+                <p className={styles.railEmpty}>No customer linked</p>
               )}
             </div>
           </CollapsibleCard>
 
-          <CollapsibleCard title="Shop" storageKey="shop" dotColor="#C4B5FD">
+          <CollapsibleCard title="Shop" storageKey="shop" icon="shop" summary={orderData?.laundryShop ? shopName : "Not assigned"}>
             <div style={{ padding: 20 }}>
               {orderData?.laundryShop ? (
                 <>
                   {/* Header: shop name + at-a-glance status */}
-                  <div style={{ marginBottom: 14 }}>
+                  <div style={{ marginBottom: 10 }}>
                     <Link
                       to={shopDetailsPath(shopBusinessInfoId) || "#"}
-                      style={{
-                        fontSize: 15,
-                        fontWeight: 700,
-                        color: "#0F172A",
-                        textDecoration: "none",
-                      }}
+                      className={styles.railName}
                     >
                       {shopName || "Not assigned"}
                     </Link>
-                    <div
-                      className="flex items-center flex-wrap"
-                      style={{ gap: 6, marginTop: 6 }}
-                    >
+                    <div className={styles.railBadges}>
                       <Badge tone={shopAgentActive ? "success" : "danger"}>
                         {shopAgentActive ? "Active" : "Blocked"}
                       </Badge>
@@ -2678,7 +2719,7 @@ export default function OrderDetailsPage() {
                     </div>
                   </div>
 
-                  <div className="space-y-3">
+                  <div className={styles.railRows}>
                     <OdMetaRow label="Agent" value={shopAgentName || "—"} />
                     <OdMetaRow label="Email" value={shopEmail || "—"} />
                     <OdMetaRow label="Phone" value={shopPhone || "—"} />
@@ -2703,34 +2744,15 @@ export default function OrderDetailsPage() {
                   </div>
 
                   {shopAssignmentEvents.length > 0 ? (
-                    <div style={{ marginTop: 14 }}>
-                      <div
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 600,
-                          color: "#64748B",
-                          marginBottom: 8,
-                        }}
-                      >
-                        Shop assignment track
-                      </div>
-                      <div style={{ display: "grid", gap: 6 }}>
+                    <div>
+                      <p className={styles.railSubhead}>Shop assignment track</p>
+                      <div className={styles.railTrack}>
                         {shopAssignmentEvents.map((ev) => (
-                          <div
-                            key={ev.id}
-                            style={{
-                              fontSize: 12,
-                              color: "#334155",
-                              padding: "8px 10px",
-                              borderRadius: 8,
-                              background: "#F8FAFC",
-                              border: "1px solid #E2E8F0",
-                            }}
-                          >
+                          <div key={ev.id} className={styles.railTrackItem}>
                             {ev.fromShopName
                               ? `${ev.fromShopName} → ${ev.toShopName}`
                               : `Assigned · ${ev.toShopName}`}
-                            <span style={{ color: "#94A3B8" }}>
+                            <span className={styles.railTrackMeta}>
                               {" "}
                               · {formatDate(ev.createdAt, "DD MMM YYYY, HH:mm")}
                               {ev.source === "agent_accept"
@@ -2745,7 +2767,7 @@ export default function OrderDetailsPage() {
                     </div>
                   ) : null}
 
-                  <div className="flex items-center flex-wrap" style={{ gap: 8, marginTop: 14 }}>
+                  <div className={styles.railActions}>
                     <Button
                       size="sm"
                       variant="secondary"
@@ -2766,7 +2788,7 @@ export default function OrderDetailsPage() {
                   </div>
                 </>
               ) : (
-                <div className="space-y-3">
+                <div className={styles.railRows}>
                   <OdMetaRow label="Shop Name" value="Not assigned" />
                   <OdMetaRow label="Frequency" value={orderData?.frequency || "Just Once"} />
                 </div>
@@ -2776,8 +2798,8 @@ export default function OrderDetailsPage() {
 
           {onHoldActive ? onHoldCard : null}
 
-          <CollapsibleCard title="Recurring" storageKey="recurring">
-            <div className="space-y-3" style={{ padding: 20 }}>
+          <CollapsibleCard title="Recurring" storageKey="recurring" icon="recurring" summary={hasRecurringPlan ? (orderData?.frequency || "Recurring") : "Just once"}>
+            <div className={styles.railPad}>
               {hasRecurringPlan ? (
                 <RecurringSeriesPanel
                   orderId={orderData?.id || id}
@@ -2914,7 +2936,7 @@ export default function OrderDetailsPage() {
             </div>
           </CollapsibleCard>
 
-          <CollapsibleCard title="Payment" storageKey="payment">
+          <CollapsibleCard title="Payment" storageKey="payment" classic>
             <div className="space-y-3" style={{ padding: 20 }}>
               <div className={`${styles.due} ${invoiceGenerated && amountDueNow > 0 ? styles.dueWarn : styles.dueOk}`}>
                 <p className={styles.dueLabel}>Amount due</p>
@@ -3354,10 +3376,10 @@ export default function OrderDetailsPage() {
             </div>
           </CollapsibleCard>
 
-          <CollapsibleCard title="Customer Review" storageKey="review" dotColor="#FBBF24">
-            <div className="space-y-3" style={{ padding: 20 }}>
+          <CollapsibleCard title="Customer Review" storageKey="review" icon="review" summary={shopReview ? `${Number(shopReview.rating) || 0}/5 · ${shopReview.visibility || "published"}` : "No review yet"}>
+            <div className={styles.railPad}>
               {!shopReview ? (
-                <p style={{ margin: 0, fontSize: 13, color: "#64748B" }}>
+                <p className={styles.railEmpty}>
                   No review submitted for this order yet.
                 </p>
               ) : (
@@ -3392,33 +3414,21 @@ export default function OrderDetailsPage() {
             </div>
           </CollapsibleCard>
 
-          <CollapsibleCard title="Delivery Address" storageKey="deliveryAddress" dotColor="#60A5FA">
-            <div className="space-y-3" style={{ padding: 20 }}>
-              <p style={{ margin: 0,  color: "#2563EB", fontWeight: 700, fontSize: 12 }}>
-                DELIVERY LOCATION
+          <CollapsibleCard title="Delivery Address" storageKey="deliveryAddress" icon="address" summary={formatAddress(orderData?.pickupAddress || orderData?.dropOffAddress)}>
+            <div className={styles.railPad}>
+              <p className={styles.railLabel} style={{ color: "#2563EB" }}>
+                Delivery location
               </p>
-              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45 }}>
+              <p style={{ margin: "6px 0 0", fontSize: 14, lineHeight: 1.5, color: "#0F172A", fontWeight: 500 }}>
                 {formatAddress(orderData.pickupAddress || orderData.dropOffAddress)}
               </p>
-              <div className="flex justify-between gap-3">
-                <p style={{ margin: 0, color: "var(--muted)",  fontSize: 12, textTransform: "uppercase" }}>
-                  Instructions
-                </p>
-                <p style={{ margin: 0, textAlign: "right", fontSize: 12 }}>
-                  {orderData?.driverInstruction || "N/A"}
-                </p>
-              </div>
-              <div className="flex justify-between gap-3">
-                <p style={{ margin: 0, color: "var(--muted)",  fontSize: 12, textTransform: "uppercase" }}>
-                  Collection method
-                </p>
-                <p style={{ margin: 0, textAlign: "right", fontSize: 12 }}>
-                  {orderData?.driverInstructionOptions || "N/A"}
-                </p>
+              <div className={styles.railRows} style={{ marginTop: 6 }}>
+                <OdMetaRow label="Instructions" value={orderData?.driverInstruction || "N/A"} />
+                <OdMetaRow label="Collection method" value={orderData?.driverInstructionOptions || "N/A"} />
               </div>
               {(collectionImages.length > 0 || isCollectFromOutside) && (
                 <div>
-                  <p style={{ margin: 0, color: "var(--muted)",  fontSize: 12, textTransform: "uppercase" }}>
+                  <p className={styles.railSubhead} style={{ marginTop: 6 }}>
                     Pickup location photos
                   </p>
                   {collectionImages.length ? (
@@ -3458,30 +3468,26 @@ export default function OrderDetailsPage() {
             </div>
           </CollapsibleCard>
 
-          <CollapsibleCard title="Drivers" storageKey="drivers" dotColor="#FBBF24">
-            <div className="space-y-3" style={{ padding: 20 }}>
-              <div>
-                <p style={{ margin: 0,  color: "#2563EB", fontWeight: 700, fontSize: 12 }}>
-                  COLLECTION DRIVER
+          <CollapsibleCard title="Drivers" storageKey="drivers" icon="drivers" summary={`Pickup: ${pickupDriverLabel} · Delivery: ${deliveryDriverLabel}`}>
+            <div className={styles.railPad}>
+              <div className={styles.railGroup}>
+                <p className={styles.railLabel} style={{ color: "#2563EB" }}>
+                  Collection driver
                 </p>
-                <div className="flex items-center gap-2.5 mt-2">
-                  <div style={{ width: 32, height: 32, borderRadius: "999px", background: "#F1F5F9", border: "1px solid #E2E8F0" }} />
-                  <p style={{ margin: 0,  fontSize: 14,
-                      color:
-                        pickupDriverLabel === "Shop owner" ||
-                        pickupDriverLabel === "Unassigned"
-                          ? "#94A3B8"
-                          : "#334155",
-                      fontStyle:
-                        pickupDriverLabel === "Shop owner" ||
-                        pickupDriverLabel === "Unassigned"
-                          ? "italic"
-                          : "normal", }}>
+                <div className={styles.railPerson}>
+                  <span className={styles.railAvatar} style={{ background: "#DBEAFE", color: "#2563EB" }}>
+                    {String(pickupDriverLabel || "?").trim().charAt(0).toUpperCase()}
+                  </span>
+                  <p className={`${styles.railPersonName} ${
+                    pickupDriverLabel === "Shop owner" || pickupDriverLabel === "Unassigned"
+                      ? styles.railPersonNameMuted
+                      : ""
+                  }`}>
                     {pickupDriverLabel}
                   </p>
                 </div>
                 {pickupCompletedByLabel ? (
-                  <p style={{ margin: 0,  marginTop: 6, display: "block", color: "#64748B", fontSize: 12 }}>
+                  <p className={styles.railPersonSub} style={{ marginTop: 8 }}>
                     Completed by {pickupCompletedByLabel}
                     {orderData?.pickupCompletedAt
                       ? ` · ${formatDate(orderData.pickupCompletedAt, "DD MMM YYYY · HH:mm")}`
@@ -3494,28 +3500,24 @@ export default function OrderDetailsPage() {
                   </div>
                 ) : null}
               </div>
-              <div>
-                <p style={{ margin: 0,  color: "#059669", fontWeight: 700, fontSize: 12 }}>
-                  DELIVERY DRIVER
+              <div className={styles.railGroup}>
+                <p className={styles.railLabel} style={{ color: "#059669" }}>
+                  Delivery driver
                 </p>
-                <div className="flex items-center gap-2.5 mt-2">
-                  <div style={{ width: 32, height: 32, borderRadius: "999px", background: "#F1F5F9", border: "1px solid #E2E8F0" }} />
-                  <p style={{ margin: 0,  fontSize: 14,
-                      color:
-                        deliveryDriverLabel === "Shop owner" ||
-                        deliveryDriverLabel === "Unassigned"
-                          ? "#94A3B8"
-                          : "#334155",
-                      fontStyle:
-                        deliveryDriverLabel === "Shop owner" ||
-                        deliveryDriverLabel === "Unassigned"
-                          ? "italic"
-                          : "normal", }}>
+                <div className={styles.railPerson}>
+                  <span className={styles.railAvatar} style={{ background: "#D1FAE5", color: "#059669" }}>
+                    {String(deliveryDriverLabel || "?").trim().charAt(0).toUpperCase()}
+                  </span>
+                  <p className={`${styles.railPersonName} ${
+                    deliveryDriverLabel === "Shop owner" || deliveryDriverLabel === "Unassigned"
+                      ? styles.railPersonNameMuted
+                      : ""
+                  }`}>
                     {deliveryDriverLabel}
                   </p>
                 </div>
                 {deliveryCompletedByLabel ? (
-                  <p style={{ margin: 0,  marginTop: 6, display: "block", color: "#64748B", fontSize: 12 }}>
+                  <p className={styles.railPersonSub} style={{ marginTop: 8 }}>
                     Completed by {deliveryCompletedByLabel}
                     {orderData?.deliveryCompletedAt
                       ? ` · ${formatDate(orderData.deliveryCompletedAt, "DD MMM YYYY · HH:mm")}`
@@ -3528,17 +3530,14 @@ export default function OrderDetailsPage() {
 
           {(onHoldItems.length > 0 || orderData?.onHoldCanAdd) && !onHoldActive ? onHoldCard : null}
 
-          <CollapsibleCard title="Attempt outcomes" storageKey="attempts" dotColor="#F87171">
-            <div className="space-y-3" style={{ padding: 20 }}>
+          <CollapsibleCard title="Attempt outcomes" storageKey="attempts" icon="attempts" summary={attemptRows.length ? `${attemptRows.length} attempt${attemptRows.length === 1 ? "" : "s"}` : "None recorded"}>
+            <div className={styles.railPad}>
               {attemptRows.length ? (
                 attemptRows.map((attempt) => {
                   const failed = String(attempt.status || "").toLowerCase() === "failed";
                   const feeCharged = Boolean(attempt.feeCharged);
                   return (
-                    <div key={attempt.id} style={{ padding: 12,
-                        borderRadius: "10px",
-                        border: "1px solid #E5E7EB",
-                        background: failed ? "#FFF7F7" : "#F8FAFC", }}>
+                    <div key={attempt.id} className={`${styles.railAttempt} ${failed ? styles.railAttemptFailed : ""}`}>
                       <div className="flex items-center justify-between gap-2" style={{ marginBottom: 6 }}>
                         <p style={{ margin: 0,  fontWeight: 700,
                             fontSize: 12,
@@ -3583,7 +3582,7 @@ export default function OrderDetailsPage() {
                   );
                 })
               ) : (
-                <p style={{ margin: 0,  color: "#64748B", fontSize: 13 }}>
+                <p className={styles.railEmpty}>
                   No pickup or delivery attempts recorded yet.
                 </p>
               )}
@@ -3595,8 +3594,9 @@ export default function OrderDetailsPage() {
             <CollapsibleCard
               title={`Declined by shops (${orderData.agentDeclines.length})`}
               storageKey="declines"
+              icon="declines"
             >
-              <div style={{ display: "grid", gap: 10 }}>
+              <div className={styles.railPad} style={{ display: "grid", gap: 10 }}>
                 {orderData.agentDeclines.map((d) => (
                   <div
                     key={d.id}
@@ -3642,7 +3642,7 @@ export default function OrderDetailsPage() {
             </CollapsibleCard>
           ) : null}
 
-          <CollapsibleCard title="Activity" storageKey="activity">
+          <CollapsibleCard title="Activity" storageKey="activity" icon="activity" summary={`${activityRows.length} event${activityRows.length === 1 ? "" : "s"}`}>
             <OdTimeline rows={activityRows} />
           </CollapsibleCard>
 

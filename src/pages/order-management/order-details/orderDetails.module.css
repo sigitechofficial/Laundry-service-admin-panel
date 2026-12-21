@@ -580,3 +580,196 @@
   font-style: italic;
   color: var(--n-500);
 }
+
+/* ── Right-rail collapsible cards (everything except Payment) ───────────── */
+.railCard {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 21, 31, 0.04);
+  overflow: hidden;
+  transition: box-shadow 160ms ease, border-color 160ms ease;
+}
+.railCard:hover {
+  box-shadow: 0 4px 14px rgba(16, 21, 31, 0.06);
+}
+
+.railHead {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 14px 18px;
+  background: #fff;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  transition: background 120ms ease;
+}
+.railHead:hover { background: #f8fafc; }
+.railHead:focus-visible { outline: 2px solid #93c5fd; outline-offset: -2px; }
+.railHeadOpen { border-bottom: 1px solid var(--line); }
+
+.railIcon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.railTitleWrap { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.railTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: #0f172a;
+}
+.railSummary {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.railChevron {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  background: #f1f5f9;
+  transition: transform 180ms ease, background 120ms ease, color 120ms ease;
+}
+.railHead:hover .railChevron { background: #e2e8f0; color: #475569; }
+.railChevronOpen { transform: rotate(180deg); }
+
+.railBody { padding: 4px 0 6px; }
+.railPad { padding: 14px 18px 18px; }
+
+/* Key/value rows inside rail cards: label column + value column, hairlines. */
+.railRows { display: flex; flex-direction: column; }
+.railRows .metaRow,
+.railBody .metaRow {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+.railRows .metaRow:last-child,
+.railBody .metaRow:last-child { border-bottom: none; }
+.railRows .metaLabel,
+.railBody .metaLabel {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: #64748b;
+}
+.railRows .metaValue,
+.railBody .metaValue {
+  text-align: left;
+  font-size: 14px;
+  font-weight: 500;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.railName {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+  text-decoration: none;
+  letter-spacing: -0.01em;
+}
+.railName:hover { color: #2563eb; }
+.railBadges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.railActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+
+.railSubhead {
+  margin: 18px 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+.railTrack { display: grid; gap: 8px; }
+.railTrackItem {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #334155;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e8edf3;
+}
+.railTrackMeta { color: #94a3b8; }
+
+.railLabel {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.railMuted { margin: 0; font-size: 13px; color: #64748b; }
+.railEmpty {
+  margin: 0;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px dashed #dbe2ea;
+  background: #f8fafc;
+  font-size: 13px;
+  color: #64748b;
+  text-align: center;
+}
+
+.railPerson {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #eef2f6;
+  margin-top: 8px;
+}
+.railAvatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+.railPersonName { margin: 0; font-size: 14px; font-weight: 600; color: #0f172a; }
+.railPersonNameMuted { color: #94a3b8; font-style: italic; font-weight: 500; }
+.railPersonSub { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+.railGroup + .railGroup { margin-top: 16px; }
+
+.railAttempt {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #e8edf3;
+  background: #f8fafc;
+}
+.railAttemptFailed { background: #fff7f7; border-color: #fde2e2; }
+.railAttempt + .railAttempt { margin-top: 10px; }
+.railPad > * + *:not(.metaRow) { margin-top: 12px; }
