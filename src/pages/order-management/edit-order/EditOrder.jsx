@@ -677,7 +677,11 @@ export default function EditOrder() {
         billingData: buildEditBillingData(orderData, formData, liveSubtotal),
         ...(preferencesArray.length > 0 ? { preferencesArray } : {}),
         ...(services.length > 0 ? { services } : {}),
-        ...(dropdowns.status
+        // Only a status the admin changed here is sent. Re-sending the status the page
+        // loaded with would undo a move made meanwhile, e.g. the shop confirming the
+        // invoice (order 2299 went back from Processing to "Delivered to shop").
+        ...(dropdowns.status &&
+        dropdowns.status !== String(orderData?.bookingStatusId ?? "")
           ? { bookingStatusId: Number(dropdowns.status) }
           : {}),
         ...(cashConfirm.required && cashCollected ? { cashCollected: true } : {}),
