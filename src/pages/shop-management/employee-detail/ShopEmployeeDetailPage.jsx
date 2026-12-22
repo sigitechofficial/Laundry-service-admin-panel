@@ -26,6 +26,7 @@ import AddEmployeeModal from "../../employee-management/employee-modals/AddEmplo
 import DeleteEmployeeModal from "../../employee-management/employee-modals/DeleteEmployeeModal";
 import shopCss from "../ShopDetail.module.css";
 import css from "./ShopEmployeeDetail.module.css";
+import ShopOrdersTab from "./ShopOrdersTab";
 import {
   CAPABILITY_GROUPS,
   activityFeed,
@@ -54,15 +55,73 @@ function CardHead({ title, sub, action }) {
   );
 }
 
-function Fact({ label, children, wide = false }) {
+/** One label / value line inside a section card. */
+function InfoRow({ label, children }) {
   const empty = children == null || children === "" || children === "—";
   return (
-    <div className={`${shopCss.fact} ${wide ? shopCss.factWide : ""}`.trim()}>
-      <dt className={shopCss.factLabel}>{label}</dt>
-      <dd className={`${shopCss.factValue} ${empty ? shopCss.factEmpty : ""}`.trim()}>
-        {empty ? "Not set" : children}
-      </dd>
+    <div className={css.infoRow}>
+      <dt className={css.infoLabel}>{label}</dt>
+      <dd className={`${css.infoValue} ${empty ? css.infoEmpty : ""}`.trim()}>{empty ? "Not set" : children}</dd>
     </div>
+  );
+}
+
+const SECTION_ICONS = {
+  profile: { tone: "toneBlue", d: <><circle cx="12" cy="8" r="3.6" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" /></> },
+  shop: { tone: "tonePurple", d: <><path d="M4 9.5 5.5 4h13L20 9.5" /><path d="M4 9.5h16a2.6 2.6 0 0 1-5.3 0 2.6 2.6 0 0 1-5.4 0A2.6 2.6 0 0 1 4 9.5Z" /><path d="M5.5 12.5V20h13v-7.5" /><path d="M10 20v-4.5h4V20" /></> },
+  vehicle: { tone: "toneAmber", d: <><path d="M3 6h11v10H3z" /><path d="M14 10h4l3 3v3h-7" /><circle cx="7" cy="18" r="1.8" /><circle cx="17" cy="18" r="1.8" /></> },
+  access: { tone: "toneGreen", d: <><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6L12 3Z" /><path d="m8.8 12 2.2 2.2 4.2-4.4" /></> },
+};
+
+function readOpen(key, fallback) {
+  try {
+    const v = localStorage.getItem(`emp-sec-v1-${key}`);
+    return v === null ? fallback : v === "1";
+  } catch {
+    return fallback;
+  }
+}
+
+/** Card that opens and closes; the summary shows while it is closed. */
+function SectionCard({ id, icon, title, summary, defaultOpen = false, children }) {
+  const [open, setOpen] = useState(() => readOpen(id, defaultOpen));
+  const toggle = () =>
+    setOpen((o) => {
+      try {
+        localStorage.setItem(`emp-sec-v1-${id}`, o ? "0" : "1");
+      } catch {
+        /* storage blocked: still toggles */
+      }
+      return !o;
+    });
+  const ic = SECTION_ICONS[icon] || SECTION_ICONS.profile;
+  const bodyId = `emp-sec-${id}`;
+  return (
+    <section className={`${css.secCard} ${open ? css.secCardOpen : ""}`.trim()}>
+      <div className={css.secHeadRow}>
+        <button type="button" className={css.secHead} onClick={toggle} aria-expanded={open} aria-controls={bodyId}>
+          <span className={`${css.secIcon} ${css[ic.tone]}`} aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              {ic.d}
+            </svg>
+          </span>
+          <span className={css.secTitleWrap}>
+            <span className={css.secTitle}>{title}</span>
+            {summary ? <span className={css.secSummary}>{summary}</span> : null}
+          </span>
+          <span className={css.secChevron} aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </span>
+        </button>
+      </div>
+      {open ? (
+        <div id={bodyId} className={css.secBody}>
+          {children}
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -323,6 +382,9 @@ export default function ShopEmployeeDetailPage() {
     ) : null;
 
   const nextJobs = overview.activeJobs.slice(0, 5);
+  const capItems = CAPABILITY_GROUPS.flatMap((group) => group.items);
+  const capTotal = capItems.length;
+  const capOnCount = capabilities ? capItems.filter((item) => Boolean(capabilities[item.key])).length : 0;
 
   return (
     <div>
@@ -540,89 +602,132 @@ export default function ShopEmployeeDetailPage() {
             </div>
 
             <div className={shopCss.column}>
-              <section className={shopCss.card}>
-                <CardHead title="Profile" />
-                <div className={shopCss.cardBody}>
-                  <dl className={shopCss.facts}>
-                    <Fact label="First name">{employee.firstName}</Fact>
-                    <Fact label="Last name">{employee.lastName}</Fact>
-                    <Fact label="Phone">{phone}</Fact>
-                    <Fact label="Email">{employee.email}</Fact>
-                    <Fact label="Role">{employee.roleName}</Fact>
-                    {employee.driverType ? <Fact label="Driver type">{employee.driverType}</Fact> : null}
-                    <Fact label="Joined">{formatDate(employee.createdAt)}</Fact>
-                    <Fact label="Last active">
-                      {employee.lastActiveAt ? formatDate(employee.lastActiveAt, DATE_TIME_FORMAT) : null}
-                    </Fact>
-                  </dl>
-                </div>
-              </section>
+              <SectionCard
+                id="profile"
+                icon="profile"
+                title="Profile"
+                defaultOpen
+                summary={[employee.roleName, employee.createdAt ? `joined ${formatDate(employee.createdAt)}` : null]
+                  .filter(Boolean)
+                  .join(" · ")}
+              >
+                <dl className={css.infoList}>
+                  <InfoRow label="Full name">{[employee.firstName, employee.lastName].filter(Boolean).join(" ")}</InfoRow>
+                  <InfoRow label="Phone">{phone}</InfoRow>
+                  <InfoRow label="Email">
+                    {employee.email ? <span className={css.breakAll}>{employee.email}</span> : null}
+                  </InfoRow>
+                  <InfoRow label="Role">
+                    {employee.roleName ? <span className={css.roleChip}>{employee.roleName}</span> : null}
+                  </InfoRow>
+                  {employee.driverType ? <InfoRow label="Driver type">{employee.driverType}</InfoRow> : null}
+                  <InfoRow label="Status">
+                    <DirectoryStatusPill active={employee.status} />
+                  </InfoRow>
+                  <InfoRow label="Joined">{formatDate(employee.createdAt)}</InfoRow>
+                  <InfoRow label="Last active">
+                    {employee.lastActiveAt ? formatDate(employee.lastActiveAt, DATE_TIME_FORMAT) : null}
+                  </InfoRow>
+                </dl>
+              </SectionCard>
 
-              <section className={shopCss.card}>
-                <CardHead
-                  title="Shop"
-                  action={
-                    shop?.id ? (
-                      <Button variant="ghost" onClick={() => navigate(`/shop-management/details/${shop.id}`)}>
-                        Open
-                      </Button>
-                    ) : null
-                  }
-                />
-                <div className={shopCss.cardBody}>
-                  {shop ? (
-                    <dl className={shopCss.facts}>
-                      <Fact label="Shop name">{shop.name}</Fact>
-                      <Fact label="Owner">{shop.ownerName}</Fact>
-                      <Fact label="Owner phone">
-                        {formatPhoneWithCountryCode(shop.ownerCountryCode, shop.ownerPhone) || null}
-                      </Fact>
-                      <Fact label="Owner email">{shop.ownerEmail}</Fact>
-                      <Fact label="Address" wide>{shop.address}</Fact>
-                    </dl>
-                  ) : (
-                    <p className={shopCss.muted}>This employee is not linked to a shop.</p>
-                  )}
-                </div>
-              </section>
+              <SectionCard
+                id="shop"
+                icon="shop"
+                title="Shop"
+                summary={shop ? [shop.name, shop.ownerName ? `owner ${shop.ownerName}` : null].filter(Boolean).join(" · ") : "Not linked to a shop"}
+              >
+                {shop ? (
+                  <dl className={css.infoList}>
+                    <InfoRow label="Shop name">{shop.name}</InfoRow>
+                    <InfoRow label="Owner">{shop.ownerName}</InfoRow>
+                    <InfoRow label="Owner phone">
+                      {formatPhoneWithCountryCode(shop.ownerCountryCode, shop.ownerPhone) || null}
+                    </InfoRow>
+                    <InfoRow label="Owner email">
+                      {shop.ownerEmail ? <span className={css.breakAll}>{shop.ownerEmail}</span> : null}
+                    </InfoRow>
+                    <InfoRow label="Address">{shop.address}</InfoRow>
+                  </dl>
+                ) : null}
+                {shop?.id ? (
+                  <button type="button" className={css.secLink} onClick={() => navigate(`/shop-management/details/${shop.id}`)}>
+                    Open shop page
+                    <span aria-hidden="true">→</span>
+                  </button>
+                ) : null}
+                {shop ? null : (
+                  <p className={css.secEmpty}>This employee is not linked to a shop.</p>
+                )}
+              </SectionCard>
 
               {vehicle ? (
-                <section className={shopCss.card}>
-                  <CardHead title="Vehicle" />
-                  <div className={shopCss.cardBody}>
-                    <dl className={shopCss.facts}>
-                      <Fact label="Type">{vehicle.type}</Fact>
-                      <Fact label="Vehicle">{[vehicle.name, vehicle.model].filter(Boolean).join(" ")}</Fact>
-                      <Fact label="Year">{vehicle.year}</Fact>
-                      <Fact label="Colour">{vehicle.colour}</Fact>
-                      <Fact label="Licence expires">{vehicle.licenceExpiry ? formatDate(vehicle.licenceExpiry) : null}</Fact>
-                    </dl>
-                  </div>
-                </section>
+                <SectionCard
+                  id="vehicle"
+                  icon="vehicle"
+                  title="Vehicle"
+                  summary={[vehicle.type, [vehicle.name, vehicle.model].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}
+                >
+                  <dl className={css.infoList}>
+                    <InfoRow label="Type">{vehicle.type}</InfoRow>
+                    <InfoRow label="Vehicle">{[vehicle.name, vehicle.model].filter(Boolean).join(" ")}</InfoRow>
+                    <InfoRow label="Year">{vehicle.year}</InfoRow>
+                    <InfoRow label="Colour">{vehicle.colour}</InfoRow>
+                    <InfoRow label="Licence expires">{vehicle.licenceExpiry ? formatDate(vehicle.licenceExpiry) : null}</InfoRow>
+                  </dl>
+                </SectionCard>
               ) : null}
 
               {capabilities ? (
-                <section className={shopCss.card}>
-                  <CardHead title="What they can do in the app" sub="Role access plus any changes the shop owner made" />
-                  <div className={shopCss.cardBody}>
-                    {CAPABILITY_GROUPS.map((group) => (
+                <SectionCard
+                  id="access"
+                  icon="access"
+                  title="What they can do in the app"
+                  summary={`${capOnCount} of ${capTotal} allowed · role access plus any changes made`}
+                >
+                  <div className={css.capMeter} aria-hidden="true">
+                    <span style={{ width: `${capTotal ? Math.round((capOnCount / capTotal) * 100) : 0}%` }} />
+                  </div>
+                  {CAPABILITY_GROUPS.map((group) => {
+                    const on = group.items.filter((item) => Boolean(capabilities[item.key])).length;
+                    return (
                       <div key={group.label} className={css.capGroup}>
-                        <p className={shopCss.groupLabel}>{group.label}</p>
+                        <div className={css.capGroupHead}>
+                          <span className={css.capGroupLabel}>{group.label}</span>
+                          <span className={css.capGroupCount}>
+                            {on}/{group.items.length}
+                          </span>
+                        </div>
                         <ul className={css.capList}>
                           {group.items.map((item) => {
-                            const on = Boolean(capabilities[item.key]);
+                            const allowed = Boolean(capabilities[item.key]);
                             return (
-                              <li key={item.key} className={`${css.cap} ${on ? css.capOn : css.capOff}`}>
-                                <span className={css.capMark} aria-hidden="true">{on ? "✓" : "–"}</span>
-                                {item.label}
+                              <li
+                                key={item.key}
+                                className={`${css.cap} ${allowed ? css.capOn : css.capOff}`}
+                                title={allowed ? "Allowed" : "Not allowed"}
+                              >
+                                <span className={css.capMark} aria-hidden="true">
+                                  {allowed ? (
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                                      <path d="m5 12.5 4.5 4.5L19 7.5" />
+                                    </svg>
+                                  ) : (
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+                                      <path d="M6 12h12" />
+                                    </svg>
+                                  )}
+                                </span>
+                                <span className={css.capText}>{item.label}</span>
+                                <span className="sr-only">{allowed ? " (allowed)" : " (not allowed)"}</span>
                               </li>
                             );
                           })}
                         </ul>
                       </div>
-                    ))}
-                  </div>
-                </section>
+                    );
+                  })}
+                </SectionCard>
               ) : null}
             </div>
           </div>
@@ -640,16 +745,7 @@ export default function ShopEmployeeDetailPage() {
         </DirectoryTableWrap>
       )}
 
-      {activeTab === "shop" && isManager && (
-        <DirectoryTableWrap footer={listFooter(overview.shopPendingOrders)}>
-          <Table
-            columns={orderColumns(false)}
-            rows={overview.shopPendingOrders}
-            rowKey={(row) => row.bookingId}
-            empty="No open orders at this shop."
-          />
-        </DirectoryTableWrap>
-      )}
+      {activeTab === "shop" && isManager && <ShopOrdersTab shop={shop} />}
 
       {activeTab === "completed" && (
         <DirectoryTableWrap footer={listFooter(overview.completedLegs)}>
