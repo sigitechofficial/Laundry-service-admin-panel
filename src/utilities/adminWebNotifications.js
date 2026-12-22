@@ -1,4 +1,5 @@
 import { onMessage } from "firebase/messaging";
+import { adminAlertPath } from "./adminAlertPath.mjs";
 import { getMessagingInstance } from "./firebase";
 import {
   requestDeviceToken,
@@ -14,6 +15,9 @@ import {
 import { getApiErrorMessage } from "../store/services/apiErrors";
 
 let foregroundStarted = false;
+// The callbacks of the layout on screen now: the listener is added once per tab,
+// the layout again after each sign-in.
+let current = {};
 let registerInFlight = null;
 
 function apiRoot() {
@@ -33,23 +37,41 @@ function extractTitleBody(payload = {}) {
   return { title: String(title), body: String(body) };
 }
 
+function openPath(path) {
+  if (typeof current.onOpen === "function") current.onOpen(path);
+  else window.location.href = path;
+}
+
+/** A push clicked while a tab is open: the push worker asks this tab to open its page. */
+function listenForWorkerClicks() {
+  navigator.serviceWorker?.addEventListener("message", (event) => {
+    if (event.data?.type !== "PUSH_OPEN_PATH") return;
+    event.ports?.[0]?.postMessage("ok");
+    openPath(event.data.path);
+  });
+}
+
 /**
  * Show a browser notification when the admin tab is focused (FCM onMessage).
  * Background / closed-tab pushes are handled by public/firebase-messaging-sw.js.
  */
-export async function startAdminForegroundNotifications({ onNotify } = {}) {
+export async function startAdminForegroundNotifications({ onNotify, onOpen } = {}) {
+  current = { onNotify, onOpen };
   if (foregroundStarted || typeof window === "undefined") return false;
   if (!("Notification" in window)) return false;
 
   const messaging = await getMessagingInstance();
-  if (!messaging) return false;
+  if (!messaging || foregroundStarted) return false;
+  foregroundStarted = true;
 
+  listenForWorkerClicks();
   onMessage(messaging, (payload) => {
     const { title, body } = extractTitleBody(payload);
+    const path = adminAlertPath(payload.data);
 
-    if (typeof onNotify === "function") {
+    if (typeof current.onNotify === "function") {
       try {
-        onNotify({ title, body, payload });
+        current.onNotify({ title, body, path });
       } catch (_) {
         /* ignore */
       }
@@ -66,12 +88,7 @@ export async function startAdminForegroundNotifications({ onNotify } = {}) {
         n.onclick = () => {
           window.focus();
           n.close();
-          const type = payload.data?.alertType || payload.data?.type;
-          if (type === "payment_failed") {
-            window.location.href = "/orders/payment-failures";
-          } else if (payload.data?.bookingId && payload.data.bookingId !== "0") {
-            window.location.href = `/orders/order-details/${payload.data.bookingId}`;
-          }
+          openPath(path);
         };
       } catch (err) {
         console.warn("[FCM] Notification() failed", err);
@@ -79,7 +96,6 @@ export async function startAdminForegroundNotifications({ onNotify } = {}) {
     }
   });
 
-  foregroundStarted = true;
   return true;
 }
 
