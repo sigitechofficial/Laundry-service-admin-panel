@@ -50,6 +50,7 @@ import ExcludeCustomerShopModal from "../ExcludeCustomerShopModal";
 import ConfirmAssignShopModal from "../ConfirmAssignShopModal";
 import CustomerRoutingEventsPanel from "../CustomerRoutingEventsPanel";
 import CustomerCreditPanel from "../CustomerCreditPanel";
+import CustomerReferralsPanel from "../CustomerReferralsPanel";
 import LinkedTickets from "../../support-tickets/LinkedTickets";
 import CustomerUnpaidFeesPanel from "../unpaid-fees/CustomerUnpaidFeesPanel";
 
@@ -486,6 +487,7 @@ export default function CustomerDetails() {
     { id: "shops", label: "Shops" },
     { id: "recurring", label: "Recurring" },
     { id: "credit", label: "Credit" },
+    { id: "referrals", label: "Referrals" },
     { id: "unpaidFees", label: "Unpaid fees" },
     { id: "addresses", label: "Addresses" },
     { id: "settings", label: "Settings" },
@@ -812,6 +814,8 @@ export default function CustomerDetails() {
       {activeTab === "tickets" && <LinkedTickets customerId={id} />}
 
       {activeTab === "credit" && <CustomerCreditPanel customerId={id} />}
+
+      {activeTab === "referrals" && <CustomerReferralsPanel customerId={id} />}
 
       {activeTab === "unpaidFees" && <CustomerUnpaidFeesPanel customerId={id} />}
 

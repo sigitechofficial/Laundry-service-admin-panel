@@ -56,6 +56,7 @@ import {
   BannersPage,
   CampaignsPage,
   PromotionsPage,
+  ReferralsPage,
   NotifyLogsPage,
   FcmDebugPage,
   SendNotificationsPage,
@@ -371,6 +372,11 @@ export const privateRoutes = [
     path: "/promotion/promotions",
     element: PromotionsPage,
     resourceKey: "promotion_promotions_page",
+  },
+  {
+    path: "/promotion/referrals",
+    element: ReferralsPage,
+    resourceKey: "promotion_referrals_page",
   },
   {
     path: "/privacy-policy",

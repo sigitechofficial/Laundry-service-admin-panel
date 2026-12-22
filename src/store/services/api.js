@@ -22,7 +22,7 @@ export const api = createApi({
   baseQuery: baseQueryWithReauth,
   // setupListeners(store.dispatch) + window "online" → refetch subscribed queries.
   refetchOnReconnect: true,
-  tagTypes: ["ServiceConfig", "SupportContact", "PlatformOperationalHours", "RuntimeSettings", "RevenueRampPolicy", "Orders", "Coupons", "Banners", "AccountDeletionReasons", "ReviewReasonCodes", "ShopReviews", "ShopRatingsReport", "PendingAgents", "RejectedAgents", "AgentRegistration", "ShopVisits", "AgentSettlement", "NotifyLogs", "PaymentFailures", "AdminNotificationPreferences", "ActionRequiredOrders", "RepairGarments", "RepairOptions", "Zones", "ZoneCatalog", "FailAttemptInstructions", "FailAttemptReasons", "Shops", "ShopAssignmentPolicy", "ShopPrinter", "ComplianceReport", "ComplianceEvents", "Customers", "ServiceDiscounts", "Campaigns", "Promotions", "CustomerCredit", "AppReleases", "OutstandingFees", "StorageFeePolicies", "SupportTickets", "MissedPickupRefunds"],
+  tagTypes: ["ServiceConfig", "SupportContact", "PlatformOperationalHours", "RuntimeSettings", "RevenueRampPolicy", "Orders", "Coupons", "Banners", "AccountDeletionReasons", "ReviewReasonCodes", "ShopReviews", "ShopRatingsReport", "PendingAgents", "RejectedAgents", "AgentRegistration", "ShopVisits", "AgentSettlement", "NotifyLogs", "PaymentFailures", "AdminNotificationPreferences", "ActionRequiredOrders", "RepairGarments", "RepairOptions", "Zones", "ZoneCatalog", "FailAttemptInstructions", "FailAttemptReasons", "Shops", "ShopAssignmentPolicy", "ShopPrinter", "ComplianceReport", "ComplianceEvents", "Customers", "ServiceDiscounts", "Campaigns", "Promotions", "CustomerCredit", "AppReleases", "OutstandingFees", "StorageFeePolicies", "SupportTickets", "MissedPickupRefunds", "Referrals"],
 
   endpoints: (builder) => {
     const reportQueryString = (params = {}) => {
@@ -3137,6 +3137,61 @@ export const api = createApi({
       query: (body) => ({ url: "admin/promotions/simulate", method: "POST", body }),
     }),
 
+    // ─── Refer a friend (backend docs/REFERRALS.md) ─────────────────────────
+    getReferralSummary: builder.query({
+      query: (params = {}) => {
+        const q = new URLSearchParams();
+        if (params.from) q.append("from", params.from);
+        if (params.to) q.append("to", params.to);
+        const qs = q.toString();
+        return { url: qs ? `admin/referrals/summary?${qs}` : "admin/referrals/summary", method: "GET" };
+      },
+      providesTags: ["Referrals"],
+    }),
+    getReferrals: builder.query({
+      query: (params = {}) => {
+        const q = new URLSearchParams();
+        ["search", "status", "rewardStatus", "progress", "referrerId", "from", "to", "page", "limit", "export"].forEach((k) => {
+          if (params[k] != null && params[k] !== "") q.append(k, params[k]);
+        });
+        const qs = q.toString();
+        return { url: qs ? `admin/referrals?${qs}` : "admin/referrals", method: "GET" };
+      },
+      providesTags: ["Referrals"],
+    }),
+    getReferralReferrers: builder.query({
+      query: (params = {}) => {
+        const q = new URLSearchParams();
+        ["search", "from", "to", "sort", "page", "limit", "export"].forEach((k) => {
+          if (params[k] != null && params[k] !== "") q.append(k, params[k]);
+        });
+        const qs = q.toString();
+        return { url: qs ? `admin/referrals/referrers?${qs}` : "admin/referrals/referrers", method: "GET" };
+      },
+      providesTags: ["Referrals"],
+    }),
+    getReferralById: builder.query({
+      query: (id) => ({ url: `admin/referrals/${id}`, method: "GET" }),
+      providesTags: ["Referrals"],
+    }),
+    getCustomerReferrals: builder.query({
+      query: (customerId) => ({ url: `admin/referrals/customer/${customerId}`, method: "GET" }),
+      providesTags: ["Referrals"],
+    }),
+    getReferralSettings: builder.query({
+      query: () => ({ url: "admin/referrals/settings", method: "GET" }),
+      providesTags: ["Referrals"],
+    }),
+    saveReferralSettings: builder.mutation({
+      query: (body) => ({ url: "admin/referrals/settings", method: "PUT", body }),
+      invalidatesTags: ["Referrals"],
+    }),
+    reviewReferral: builder.mutation({
+      query: ({ id, decision, note }) => ({ url: `admin/referrals/${id}/review`, method: "POST", body: { decision, note } }),
+      // An approved reward is credit on the inviter's account.
+      invalidatesTags: ["Referrals", "CustomerCredit"],
+    }),
+
     // ─── Banners & Offers ───────────────────────────────────────────────────
     // body is always FormData (multipart) — browser sets Content-Type + boundary automatically
     createBanner: builder.mutation({
@@ -3553,4 +3608,14 @@ export const {
   useCheckOrderCodeMutation,
   useGetPromotionConflictsQuery,
   useSimulatePromotionMutation,
+  useGetReferralSummaryQuery,
+  useGetReferralsQuery,
+  useLazyGetReferralsQuery,
+  useGetReferralReferrersQuery,
+  useLazyGetReferralReferrersQuery,
+  useGetReferralByIdQuery,
+  useGetCustomerReferralsQuery,
+  useGetReferralSettingsQuery,
+  useSaveReferralSettingsMutation,
+  useReviewReferralMutation,
 } = api;
