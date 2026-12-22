@@ -1613,6 +1613,21 @@ export const api = createApi({
       }),
     }),
 
+    /** What a shop driver / manager may do in the shop app: { ceiling, overrides, effective }. */
+    getDriverCapabilities: builder.query({
+      query: (id) => ({ url: `admin/driverCapabilities/${id}`, method: "GET" }),
+      keepUnusedDataFor: 0,
+    }),
+
+    /** body: { capabilities: { canAcceptOrders: true, … } } (only switches the role allows). */
+    setDriverCapabilities: builder.mutation({
+      query: ({ id, capabilities }) => ({
+        url: `admin/driverCapabilities/${id}`,
+        method: "PUT",
+        body: { capabilities },
+      }),
+    }),
+
     addDriverByLaundryShop: builder.mutation({
       query: (body) => ({
         url: "admin/addDriverByLaundryShop",
@@ -3360,6 +3375,8 @@ export const {
   useDeleteZoneMutation,
   useUpdateDriverMutation,
   useAddDriverByLaundryShopMutation,
+  useGetDriverCapabilitiesQuery,
+  useSetDriverCapabilitiesMutation,
   useGetAllDriverMiniDetailsQuery,
   useGetSpecificDriverDetailQuery,
   useDeleteDriverMutation,

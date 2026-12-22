@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
@@ -9,7 +9,10 @@ import {
   useGetShopsDataQuery,
   useAddDriverByLaundryShopMutation,
   useUpdateDriverMutation,
+  useSetDriverCapabilitiesMutation,
 } from "../../store/services/api";
+import StaffPermissions from "./StaffPermissions";
+import { defaultPermissions, permissionsPayload } from "./staffPermissionRules";
 
 const COUNTRY_OPTIONS = [
   { value: "+44", label: "+44" },
@@ -84,11 +87,14 @@ export default function NewDriverModal({ open, onClose, onDriverAdded, driverDat
 
   const [addDriver, { isLoading: isAddingDriver }] = useAddDriverByLaundryShopMutation();
   const [updateDriver, { isLoading: isUpdatingDriver }] = useUpdateDriverMutation();
+  const [setDriverCapabilities, { isLoading: isSavingPermissions }] = useSetDriverCapabilitiesMutation();
+  const [permissions, setPermissions] = useState(() => defaultPermissions("6"));
 
   const {
     control,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm({
     resolver: yupResolver(createDriverSchema(isEditMode)),
@@ -128,8 +134,15 @@ export default function NewDriverModal({ open, onClose, onDriverAdded, driverDat
     }
   }, [driverData, open, isEditMode, reset]);
 
+  const roleId = watch("roleId");
+  // A new staff member starts from the role's usual switches; changing the role starts again.
+  useEffect(() => {
+    if (!isEditMode && open) setPermissions(defaultPermissions(roleId));
+  }, [roleId, isEditMode, open]);
+
   const handleClose = () => {
     reset(defaultValues);
+    setPermissions(defaultPermissions("6"));
     onClose();
   };
 
@@ -162,6 +175,24 @@ export default function NewDriverModal({ open, onClose, onDriverAdded, driverDat
         }
         body.password = data.password;
         res = await addDriver(body).unwrap();
+        const newId = res?.data?.driver?.id;
+        if (res?.status === "1" && newId) {
+          try {
+            await setDriverCapabilities({
+              id: newId,
+              capabilities: permissionsPayload(body.roleId, permissions),
+            }).unwrap();
+          } catch (permErr) {
+            error(
+              `Staff member added, but permissions were not saved: ${
+                permErr?.data?.message || permErr?.message || "try again from Edit"
+              }`
+            );
+            handleClose();
+            onDriverAdded?.();
+            return;
+          }
+        }
       }
 
       if (res?.status === "1") {
@@ -187,9 +218,17 @@ export default function NewDriverModal({ open, onClose, onDriverAdded, driverDat
       title={isEditMode ? "Update driver" : "New driver"}
       onClose={handleClose}
       secondaryLabel="Cancel"
-      primaryLabel={isAddingDriver || isUpdatingDriver ? (isEditMode ? "Saving…" : "Adding…") : isEditMode ? "Save" : "Add"}
+      primaryLabel={
+        isAddingDriver || isUpdatingDriver || isSavingPermissions
+          ? isEditMode
+            ? "Saving…"
+            : "Adding…"
+          : isEditMode
+            ? "Save"
+            : "Add"
+      }
       onPrimary={() => {
-        if (isAddingDriver || isUpdatingDriver) return;
+        if (isAddingDriver || isUpdatingDriver || isSavingPermissions) return;
         handleSubmit(onSubmit)();
       }}
     >
@@ -310,6 +349,9 @@ export default function NewDriverModal({ open, onClose, onDriverAdded, driverDat
             )}
           />
         </div>
+        {!isEditMode && (
+          <StaffPermissions roleId={roleId} value={permissions} onChange={setPermissions} />
+        )}
       </div>
     </Modal>
   );

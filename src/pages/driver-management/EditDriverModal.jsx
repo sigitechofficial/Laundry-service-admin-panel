@@ -1,11 +1,29 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import { Field, Input, Modal, Select } from "../../design-system";
 import { numericPhoneKeyDown } from "../../utilities/customerPhone";
 import useToaster from "../../components/ui/Toaster";
-import { useGetShopsDataQuery, useUpdateDriverMutation } from "../../store/services/api";
+import {
+  useGetShopsDataQuery,
+  useUpdateDriverMutation,
+  useGetDriverCapabilitiesQuery,
+  useSetDriverCapabilitiesMutation,
+} from "../../store/services/api";
+import StaffPermissions from "./StaffPermissions";
+import {
+  DRIVER_ROLE_ID,
+  MANAGER_ROLE_ID,
+  PERMISSION_KEYS,
+  defaultPermissions,
+  permissionsPayload,
+} from "./staffPermissionRules";
+
+const ROLE_OPTIONS = [
+  { value: DRIVER_ROLE_ID, label: "Laundry Shop Driver" },
+  { value: MANAGER_ROLE_ID, label: "Laundry Shop Manager" },
+];
 
 const COUNTRY_OPTIONS = [
   { value: "+44", label: "+44" },
@@ -53,6 +71,36 @@ export default function EditDriverModal({ open, onClose, driverData, onDriverUpd
   }, [shops]);
 
   const [updateDriver, { isLoading: isUpdatingDriver }] = useUpdateDriverMutation();
+  const [setDriverCapabilities, { isLoading: isSavingPermissions }] = useSetDriverCapabilitiesMutation();
+  const staffId = driverData?.id;
+  const { data: capsResponse, isFetching: capsLoading } = useGetDriverCapabilitiesQuery(staffId, {
+    skip: !open || !staffId,
+  });
+  const savedCaps = capsResponse?.data;
+  const savedRoleId = savedCaps?.roleId != null ? String(savedCaps.roleId) : null;
+  const [roleId, setRoleId] = useState(DRIVER_ROLE_ID);
+  const [permissions, setPermissions] = useState(() => defaultPermissions(DRIVER_ROLE_ID));
+
+  // The staff member's role and what they can do now (role limit + saved switches).
+  useEffect(() => {
+    if (!open || !savedCaps) return;
+    setRoleId(savedRoleId || DRIVER_ROLE_ID);
+    setPermissions(
+      Object.fromEntries(PERMISSION_KEYS.map((k) => [k, savedCaps.effective?.[k] === true]))
+    );
+  }, [open, savedCaps, savedRoleId]);
+
+  const changeRole = (next) => {
+    setRoleId(next);
+    // Back to their saved role: their saved switches; a new role starts from its usual ones.
+    if (next === savedRoleId && savedCaps) {
+      setPermissions(
+        Object.fromEntries(PERMISSION_KEYS.map((k) => [k, savedCaps.effective?.[k] === true]))
+      );
+    } else {
+      setPermissions(defaultPermissions(next));
+    }
+  };
 
   const {
     control,
@@ -110,12 +158,30 @@ export default function EditDriverModal({ open, onClose, driverData, onDriverUpd
         phoneNum: data.phoneNumber,
         countryCode: data.countryCode,
         laundaryShopId: data.laundaryShopId,
+        ...(savedRoleId && roleId !== savedRoleId ? { roleId: Number(roleId) } : {}),
       };
 
       const res = await updateDriver({
         id: driverData.id,
         body,
       }).unwrap();
+
+      if (res?.status === "1" && savedCaps) {
+        try {
+          await setDriverCapabilities({
+            id: driverData.id,
+            capabilities: permissionsPayload(roleId, permissions),
+          }).unwrap();
+        } catch (permErr) {
+          error(
+            `Details saved, but permissions were not: ${
+              permErr?.data?.message || permErr?.message || "please try again"
+            }`
+          );
+          onDriverUpdated?.();
+          return;
+        }
+      }
 
       if (res?.status === "1") {
         success(res?.message || "Driver updated successfully!");
@@ -132,12 +198,12 @@ export default function EditDriverModal({ open, onClose, driverData, onDriverUpd
   return (
     <Modal
       open={open}
-      title="Update driver detail"
+      title={roleId === MANAGER_ROLE_ID ? "Update manager" : "Update driver detail"}
       onClose={handleClose}
       secondaryLabel="Cancel"
-      primaryLabel={isUpdatingDriver ? "Updating…" : "Update"}
+      primaryLabel={isUpdatingDriver || isSavingPermissions ? "Updating…" : "Update"}
       onPrimary={() => {
-        if (isUpdatingDriver) return;
+        if (isUpdatingDriver || isSavingPermissions) return;
         handleSubmit(onSubmit)();
       }}
     >
@@ -158,6 +224,15 @@ export default function EditDriverModal({ open, onClose, driverData, onDriverUpd
             </Field>
           )}
         />
+        <Field label="Role">
+          <Select
+            aria-label="Role"
+            value={roleId}
+            onChange={changeRole}
+            options={ROLE_OPTIONS}
+            disabled={!savedCaps}
+          />
+        </Field>
         <Controller
           name="firstName"
           control={control}
@@ -205,6 +280,12 @@ export default function EditDriverModal({ open, onClose, driverData, onDriverUpd
             )}
           />
         </div>
+        <StaffPermissions
+          roleId={roleId}
+          value={permissions}
+          onChange={setPermissions}
+          loading={capsLoading && !savedCaps}
+        />
       </div>
     </Modal>
   );

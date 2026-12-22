@@ -127,6 +127,7 @@ export default function DriverManagement() {
         email: driver.email || "",
         phone: formatUserPhone(driver),
         role: driver.role?.name || "",
+        isManager: Number(driver.roleId) === 8,
         totalOrders: driver.totalOrders || 0,
         completedOrders: driver.completedOrders || 0,
         pendingOrders: driver.pendingOrders || 0,
@@ -228,7 +229,7 @@ export default function DriverManagement() {
       render: (row) => (
         <DirectoryIdentity
           name={row.name}
-          meta={row.email}
+          meta={row.isManager ? `Shop manager · ${row.email}` : row.email}
           id={row.driverId}
         />
       ),
