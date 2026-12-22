@@ -56,6 +56,7 @@ import AssignOrderModal from "../order-modals/AssignOrderModal";
 import { customerShopStat } from "../returningCustomerStat";
 import OrderAssignActionButton from "../order-modals/OrderAssignActionButton";
 import { canAdminAssignOrReassignFromBooking } from "../../../shared/adminAssignGate";
+import { canEditOrderFromBooking } from "../../../shared/orderEditStatusGate";
 import InvoiceDetailModal from "../invoice/InvoiceDetailModal";
 import IssueRefundModal from "./IssueRefundModal";
 import AutomaticRefundsCard from "./AutomaticRefundsCard";
@@ -3307,6 +3308,11 @@ export default function OrderDetailsPage() {
                   bookingId={orderId}
                   currencySymbol={paymentCurrencySymbol}
                   onChanged={refetchOrder}
+                  onAddCode={
+                    canEditOrderFromBooking(orderData, statusesResponse?.data)
+                      ? () => navigate(`/orders/edit/${orderId}?addCode=1`)
+                      : undefined
+                  }
                 />
                 {Number(extraTipAmount) > 0 ? (
                   <p className={styles.earningsFootnote}>

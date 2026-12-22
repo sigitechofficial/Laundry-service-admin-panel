@@ -1,6 +1,6 @@
 import { useState } from "react";
 import dayjs from "dayjs";
-import { Modal, Field, Textarea } from "../../../design-system";
+import { Button, Modal, Field, Textarea } from "../../../design-system";
 import useToaster from "../../../components/ui/Toaster";
 import { useGetOrderPromotionsQuery, useRemoveOrderPromotionMutation } from "../../../store/services/api";
 
@@ -14,8 +14,9 @@ const STATUS = {
 /**
  * Promotions on this order: the discount lines on the invoice and every hold/use in the
  * ledger. An admin can take a promotion off an order that is not paid yet.
+ * onAddCode: shows "Add discount code" while the order can still take one.
  */
-export default function OrderPromotionsCard({ bookingId, currencySymbol = "", onChanged }) {
+export default function OrderPromotionsCard({ bookingId, currencySymbol = "", onChanged, onAddCode }) {
   const { error: showError, success } = useToaster();
   const { data, isLoading } = useGetOrderPromotionsQuery(bookingId, { skip: !bookingId });
   const [removePromotion, { isLoading: removing }] = useRemoveOrderPromotionMutation();
@@ -26,7 +27,18 @@ export default function OrderPromotionsCard({ bookingId, currencySymbol = "", on
 
   const credit = promos?.credit;
   const hasCredit = Boolean(credit && (credit.used || credit.cashbackCredited || credit.cashbackTakenBack || credit.creditReturned));
-  if (isLoading || !promos || (!promos.ledger.length && !promos.applied.length && !hasCredit)) return null;
+  if (isLoading || !promos) return null;
+  // codeBlocked is null when a code can be added; an older API does not send it.
+  const canAddCode =
+    Boolean(onAddCode) &&
+    promos.codeBlocked === null &&
+    !promos.ledger.some((row) => row.couponCode && row.status === "RESERVED");
+  const addCodeButton = canAddCode ? (
+    <Button variant="secondary" onClick={onAddCode}>
+      Add discount code
+    </Button>
+  ) : null;
+  if (!promos.ledger.length && !promos.applied.length && !hasCredit) return addCodeButton;
 
   const appliedById = new Map(promos.applied.map((a) => [a.promotionId, a]));
   // Latest ledger row per promotion is its current state on this order.
@@ -136,6 +148,7 @@ export default function OrderPromotionsCard({ bookingId, currencySymbol = "", on
         Holding = booked, decided on the invoice. Promotions on a paid order can only be undone with a refund.
         Cashback reaches the customer's credit after delivery.
       </p>
+      {addCodeButton}
 
       <Modal
         open={!!target}

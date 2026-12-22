@@ -1824,7 +1824,8 @@ export const api = createApi({
         method: "PATCH",
         body,
       }),
-      invalidatesTags: (_r, _e, { orderId }) => [{ type: "Orders", id: orderId }, "Orders"],
+      // Saving can add a code or automatic promotions, so the order's promotions are read again.
+      invalidatesTags: (_r, _e, { orderId }) => [{ type: "Orders", id: orderId }, "Orders", "Promotions"],
     }),
 
     // Every order of the recurring series this order belongs to, and its start.

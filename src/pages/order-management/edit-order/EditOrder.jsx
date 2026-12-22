@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { Badge, Button, Field, Input, Modal, PageHeader, Select } from "../../../design-system";
 import {
   useGetOrderForEditQuery,
@@ -11,13 +11,14 @@ import {
   useGetAllDriverMiniDetailsQuery,
   useLazyInvoiceCreationQuery,
   useCheckOrderCodeMutation,
+  useGetOrderPromotionsQuery,
 } from "../../../store/services/api";
 import OrderPromotionsCard from "../order-details/OrderPromotionsCard";
 import useToaster from "../../../components/ui/Toaster";
 import { Delay } from "../../../components/shared/Loaders";
 import dayjs from "dayjs";
 import { TbTrash } from "../../../shared/icons/index";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import AddItemModal from "./AddItemModal";
 import { TbPlus } from "../../../shared/icons/index";
 import {
@@ -262,6 +263,7 @@ export default function EditOrder() {
   const [fetchInvoice, { isFetching: isFetchingInvoice }] = useLazyInvoiceCreationQuery();
   const [editOrder, { isLoading: isSaving }] = useEditOrderMutation();
   const [checkOrderCode, { isLoading: isCheckingCode }] = useCheckOrderCodeMutation();
+  const { data: orderPromotionsRes, isLoading: promosLoading } = useGetOrderPromotionsQuery(id, { skip: !id });
   // Discount code typed in Edit order: checked on the unsaved items, added on Save.
   const [couponInput, setCouponInput] = useState("");
   const [codeCheck, setCodeCheck] = useState(null); // { code, itemsKey, ok, message, amount }
@@ -416,6 +418,7 @@ export default function EditOrder() {
   const isInitialized = useRef(false);
   const lastAddedItemRef = useRef({ subCategoryId: null, timestamp: 0 });
   const editStatusRedirected = useRef(false);
+  const codeCardRef = useRef(null);
 
   useEffect(() => {
     if (isLoading || !orderData || editStatusRedirected.current) return;
@@ -701,9 +704,15 @@ export default function EditOrder() {
 
       if (response?.status === "1") {
         const added = response?.data?.couponAdded;
+        // Automatic promotions the added items brought onto the order.
+        const autoAdded = (response?.data?.promotionsAdded || []).map((p) => p.name).join(", ");
+        const notes = [
+          added ? `Code ${added.code} added (${added.label}).` : "",
+          autoAdded ? `Automatic promotion applied: ${autoAdded}.` : "",
+        ].filter(Boolean);
         success(
-          added
-            ? `Order updated. Code ${added.code} added (${added.label}).`
+          notes.length
+            ? `Order updated. ${notes.join(" ")}`
             : response?.message || "Order updated successfully!"
         );
         navigate(-1);
@@ -720,6 +729,30 @@ export default function EditOrder() {
   const typedCode = normalizeCode(couponInput);
   const checkIsCurrent = codeCheck && codeCheck.code === typedCode;
   const checkIsStale = checkIsCurrent && codeCheck.itemsKey !== itemsKey;
+
+  // Whether this order can take a code now, and why not (paid, closed, one already on it).
+  const orderPromos = orderPromotionsRes?.data;
+  const codeBlocked = orderPromos?.codeBlocked || "";
+  const heldCode = (orderPromos?.ledger || []).find(
+    (row) => row.couponCode && row.status === "RESERVED"
+  )?.couponCode;
+  const canTypeCode = !promosLoading && !codeBlocked && !heldCode;
+
+  const goToCode = useCallback(() => {
+    codeCardRef.current?.scrollIntoView({ block: "center" });
+    codeCardRef.current?.querySelector("input")?.focus({ preventScroll: true });
+  }, []);
+
+  // Opened from "Add discount code" on the order page: go straight to the code box, once.
+  const [searchParams] = useSearchParams();
+  const openAtCode = searchParams.get("addCode") === "1";
+  const openedAtCode = useRef(false);
+  useEffect(() => {
+    if (!openAtCode || openedAtCode.current || isLoading || !orderData || !orderPromos) return undefined;
+    openedAtCode.current = true;
+    const timer = setTimeout(goToCode, 300); // after the item list has taken its height
+    return () => clearTimeout(timer);
+  }, [openAtCode, isLoading, orderData, orderPromos, goToCode]);
 
   const handleCheckCode = async () => {
     if (!typedCode) return;
@@ -1254,13 +1287,20 @@ export default function EditOrder() {
               title="Edit Invoice"
               description={`#${orderData.orderTrackId || orderData.id}${shopName ? ` · ${shopName}` : ""}`}
               actions={
-                <Button
-                  variant="secondary"
-                  onClick={handleOpenInvoiceModal}
-                  disabled={isFetchingInvoice}
-                >
-                  {isFetchingInvoice ? "Loading..." : "View invoice"}
-                </Button>
+                <>
+                  {canTypeCode ? (
+                    <Button variant="secondary" onClick={goToCode}>
+                      Add discount code
+                    </Button>
+                  ) : null}
+                  <Button
+                    variant="secondary"
+                    onClick={handleOpenInvoiceModal}
+                    disabled={isFetchingInvoice}
+                  >
+                    {isFetchingInvoice ? "Loading..." : "View invoice"}
+                  </Button>
+                </>
               }
             />
             <div className={styles.headerMeta}>
@@ -1741,7 +1781,14 @@ export default function EditOrder() {
                       <strong>{formatMoney(formData.driverTip, moneySymbol)}</strong>
                     </div>
                     <div className={styles.totalRow}>
-                      <span>Discount</span>
+                      <span>
+                        Discount
+                        {canTypeCode && !typedCode ? (
+                          <button type="button" className={styles.codeLink} onClick={goToCode}>
+                            Add discount code
+                          </button>
+                        ) : null}
+                      </span>
                       <strong>{formatMoney(billingPreview.discount, moneySymbol)}</strong>
                     </div>
                     {checkIsCurrent && codeCheck.ok && !checkIsStale && codeCheck.amount > 0 ? (
@@ -1767,50 +1814,58 @@ export default function EditOrder() {
                 </div>
               </div>
 
-              <div className={styles.card}>
+              <div className={styles.card} ref={codeCardRef}>
                 <div className={styles.cardHead}>
                   <h2>Discount code</h2>
-                  <span className={styles.cardHint}>Added when you save</span>
+                  {canTypeCode ? <span className={styles.cardHint}>Added when you save</span> : null}
                 </div>
                 <div className={styles.cardBody}>
                   <div className={styles.codeStack}>
                     <OrderPromotionsCard bookingId={id} currencySymbol={moneySymbol} />
-                    <form
-                      className={styles.codeRow}
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        handleCheckCode();
-                      }}
-                    >
-                      <Field label="Code">
-                        <Input
-                          value={couponInput}
-                          placeholder="e.g. SAVE10"
-                          autoComplete="off"
-                          className={styles.codeInput}
-                          onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                        />
-                      </Field>
-                      <Button
-                        type="submit"
-                        variant="secondary"
-                        disabled={!typedCode || isCheckingCode}
+                    {codeBlocked ? <p className={styles.codeHelp}>{codeBlocked}</p> : null}
+                    {heldCode && !codeBlocked ? (
+                      <p className={styles.codeHelp}>
+                        One code per order. Remove {heldCode} above to use another code.
+                      </p>
+                    ) : null}
+                    {canTypeCode ? (
+                      <form
+                        className={styles.codeRow}
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          handleCheckCode();
+                        }}
                       >
-                        {isCheckingCode ? "Checking…" : "Check code"}
-                      </Button>
-                      {typedCode ? (
+                        <Field label="Code">
+                          <Input
+                            value={couponInput}
+                            placeholder="e.g. SAVE10"
+                            autoComplete="off"
+                            className={styles.codeInput}
+                            onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                          />
+                        </Field>
                         <Button
-                          type="button"
-                          variant="ghost"
-                          onClick={() => {
-                            setCouponInput("");
-                            setCodeCheck(null);
-                          }}
+                          type="submit"
+                          variant="secondary"
+                          disabled={!typedCode || isCheckingCode}
                         >
-                          Clear
+                          {isCheckingCode ? "Checking…" : "Check code"}
                         </Button>
-                      ) : null}
-                    </form>
+                        {typedCode ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() => {
+                              setCouponInput("");
+                              setCodeCheck(null);
+                            }}
+                          >
+                            Clear
+                          </Button>
+                        ) : null}
+                      </form>
+                    ) : null}
                     {checkIsCurrent ? (
                       <p
                         className={`${styles.codeResult} ${
@@ -1833,12 +1888,13 @@ export default function EditOrder() {
                       <p className={styles.codeHelp}>
                         Press Check code to see what it gives on these items. Save also checks it.
                       </p>
-                    ) : (
+                    ) : canTypeCode ? (
                       <p className={styles.codeHelp}>
                         One code per order. A code for some services or items only works when the
-                        order has them. Paid, completed or cancelled orders cannot take a code.
+                        order has them. Promotions without a code apply by themselves when you save
+                        an item they are for.
                       </p>
-                    )}
+                    ) : null}
                   </div>
                 </div>
               </div>
