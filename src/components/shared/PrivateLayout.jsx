@@ -1,5 +1,5 @@
-import { Suspense, useEffect } from "react";
-import { Outlet } from "react-router-dom";
+import { Suspense, useEffect, useRef } from "react";
+import { Outlet, useNavigate } from "react-router-dom";
 import { useSnackbar } from "notistack";
 import Layout from "./Layout";
 import { Delay } from "./Loaders";
@@ -9,18 +9,37 @@ import {
 } from "../../utilities/adminWebNotifications";
 
 export default function PrivateLayout() {
-  const { enqueueSnackbar } = useSnackbar();
+  const { enqueueSnackbar, closeSnackbar } = useSnackbar();
+  const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
 
   useEffect(() => {
     let cancelled = false;
 
     (async () => {
       await startAdminForegroundNotifications({
-        onNotify: ({ title, body }) => {
+        onOpen: (path) => navigateRef.current(path),
+        onNotify: ({ title, body, path }) => {
           if (cancelled) return;
           enqueueSnackbar(`${title}${body ? `: ${body}` : ""}`, {
             variant: "info",
             autoHideDuration: 6000,
+            action:
+              path === "/"
+                ? undefined
+                : (key) => (
+                    <button
+                      type="button"
+                      className="px-2 font-semibold underline"
+                      onClick={() => {
+                        closeSnackbar(key);
+                        navigateRef.current(path);
+                      }}
+                    >
+                      View
+                    </button>
+                  ),
           });
         },
       });
@@ -31,7 +50,7 @@ export default function PrivateLayout() {
     return () => {
       cancelled = true;
     };
-  }, [enqueueSnackbar]);
+  }, [enqueueSnackbar, closeSnackbar]);
 
   return (
     <Layout
