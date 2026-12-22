@@ -4,6 +4,9 @@
  * Keep the two in step: same order of lines, same wording, same totals.
  */
 
+import { qrSvg } from "../../../shared/qrCode.js";
+import { RECEIPT_QR_CAPTION, noteText, receiptUrl } from "../../../shared/receiptNotes.js";
+
 const BRAND = "Just Dry Cleans";
 
 function esc(value) {
@@ -139,12 +142,15 @@ export function buildShopReceipt(view, invoiceDetails) {
       label: lineLabel(it),
       unitBreakdown: `${money(symbol, it.rate)} × ${num(it.qty)}`,
       lineTotal: num(it.rate) * num(it.qty),
+      // The shop's notes on the item's lines (shop app: "  Note: …" under the line).
+      notes: (it.lineNotes || []).map(noteText).filter(Boolean),
       addons: (it.addOns || []).map((a) => {
         const q = num(a.qty) || 1;
         return {
           title: q > 1 ? `+ ${q}x ${a.name}` : `+ ${a.name}`,
           breakdown: `${money(symbol, a.price)} × ${q}`,
           total: num(a.price) * q,
+          note: noteText(a.instruction),
         };
       }),
     }));
@@ -152,6 +158,8 @@ export function buildShopReceipt(view, invoiceDetails) {
   return {
     symbol,
     invoiceId: view.invoiceNo,
+    // Printed as a QR under the totals; null (no valid order number): no QR.
+    qrUrl: receiptUrl(view.orderTrackId ?? invoiceDetails?.orderTrackId),
     customerName: view.customerName || "-",
     address: shortAddress(invoiceDetails?.pickupAddress),
     // Σ qty × tags per item, as the shop app counts; else the order's own count.
@@ -211,10 +219,12 @@ export function shopReceiptLines(r) {
     text(`${it.qty}x ${it.label}`, { bold: true });
     if (it.unitBreakdown) text(it.unitBreakdown);
     text($(it.lineTotal), { align: "right" });
+    for (const note of it.notes || []) text(`  Note: ${note}`, { note: true });
     for (const a of it.addons) {
       text(`  ${a.title}`);
       if (a.breakdown) text(`  ${a.breakdown}`);
       text($(a.total), { align: "right" });
+      if (a.note) text(`    Note: ${a.note}`, { note: true });
     }
   }
   L.push({ kind: "divider" });
@@ -241,6 +251,12 @@ export function shopReceiptLines(r) {
   L.push({ kind: "feed" });
   text("BALANCE DUE", { trailing: $(m.balanceDue), bold: true });
   if (m.paidInFull) text("*** PAID IN FULL ***", { align: "center", bold: true });
+  // The customer scans it to open the order (their app, else the website).
+  if (r.qrUrl) {
+    L.push({ kind: "feed" });
+    L.push({ kind: "qr", data: r.qrUrl, alt: `Order ${r.invoiceId}` });
+    text(RECEIPT_QR_CAPTION, { align: "center" });
+  }
   L.push({ kind: "feed" });
   text(`Thank you for choosing ${BRAND}`, { align: "center" });
   if (r.printedLabel) text(`Printed: ${r.printedLabel}`, { align: "center" });
@@ -264,10 +280,19 @@ export function shopReceiptHtml(r, { origin = typeof window !== "undefined" ? wi
           return `<div class="rule"></div>`;
         case "doubleDivider":
           return `<div class="rule double"></div>`;
+        case "qr": {
+          const svg = qrSvg(l.data, { size: "34mm", label: l.alt || "QR code" });
+          return svg ? `<div class="qr">${svg}</div>` : "";
+        }
         default: {
-          const cls = ["ln", l.bold ? "b" : "", l.align === "center" ? "c" : "", l.align === "right" ? "r" : ""]
+          const cls = ["ln", l.bold ? "b" : "", l.note ? "note" : "", l.align === "center" ? "c" : "", l.align === "right" ? "r" : ""]
             .filter(Boolean)
             .join(" ");
+          if (l.note) {
+            // Wrapped note lines start under the note text, as the shop app prints them.
+            const hang = Math.max(0, l.text.indexOf("Note: ") + 6);
+            return `<div class="${cls}" style="padding-left:${hang}ch;text-indent:-${hang}ch">${esc(l.text)}</div>`;
+          }
           if (l.trailing != null) {
             return `<div class="${cls} kv"><span>${esc(l.text)}</span><span>${esc(l.trailing)}</span></div>`;
           }
@@ -296,5 +321,8 @@ export function shopReceiptHtml(r, { origin = typeof window !== "undefined" ? wi
   .total-items { text-align: right; font-family: "Nunito Receipt", "Nunito", Arial, sans-serif; font-weight: 800; font-size: 17px; margin-top: 2px; }
   .rule { border-top: 1.5px dashed #000; margin: 5px 0; }
   .rule.double { border-top: 4px double #000; }
+  .note { font-style: italic; }
+  .qr { text-align: center; line-height: 0; margin-top: 2px; }
+  .qr svg { display: inline-block; }
 </style></head><body><div class="paper">${rows}</div></body></html>`;
 }

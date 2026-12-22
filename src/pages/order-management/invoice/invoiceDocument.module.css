@@ -129,6 +129,16 @@
   color: var(--muted);
 }
 
+/* The shop's note on a line or an add-on: wraps, keeps its line breaks. */
+.itemNote {
+  display: block;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--ink, #1f2937);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .num {
   font-variant-numeric: tabular-nums;
   text-align: right;
