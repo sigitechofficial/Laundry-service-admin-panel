@@ -6,6 +6,15 @@ import {
 import { formatUserPhone } from "../../../utilities/contactLinks";
 import { buildShopReceipt, shopReceiptHtml } from "./shopReceipt";
 import {
+  addOnNote,
+  escapeHtml as escNote,
+  receiptQrHtml,
+  receiptUrl,
+  shopLineNotes,
+  tagAddOnsText,
+  tagNoteRows,
+} from "../../../shared/receiptNotes.js";
+import {
   invoiceTotals,
   resolveInvoiceSettlement,
   resolveOrderSubtotal,
@@ -94,8 +103,11 @@ export function buildInvoiceView(invoiceDetails, fallbackShopName = "") {
         name: ad?.name || ad?.addOnService?.name || ad?.service?.name || ad?.title || "Add-on",
         price: Number(ad?.price || 0),
         qty: Number(ad?.quantity || ad?.items || 1),
-        instruction: String(ad?.instructions || ad?.instruction || "").trim(),
+        // The shop's note on this add-on.
+        instruction: addOnNote(ad),
       })),
+      // The shop's notes on this service's lines (with or without add-ons).
+      lineNotes: shopLineNotes(it),
       preferences: (it?.selectedServicePreferences || [])
         .map((pref) => pref?.preferenceValue?.value)
         .filter(Boolean),
@@ -142,10 +154,14 @@ export function buildInvoiceView(invoiceDetails, fallbackShopName = "") {
   const totals = invoiceTotals(settlement);
   // Headline total is what the customer owes for the order after any discount.
   const grandTotal = totals.after;
+  const orderTrackId = String(invoiceDetails?.orderTrackId || "").trim();
   const view = {
     settlement,
     amountDue: settlement.amountDueNow,
     invoiceNo,
+    orderTrackId,
+    // The receipt QR (null without a valid order number: no QR is printed).
+    receiptUrl: receiptUrl(orderTrackId),
     customerName,
     dateText,
     timeText,
@@ -275,7 +291,7 @@ export function a4InvoiceHtml(view) {
         ? (item.addOns || [])
             .map(
               (ad) =>
-                `<div class="itemSubRow"><span>+ ${ad.qty}x ${ad.name}${ad.instruction ? `<div class="itemMuted">${ad.instruction}</div>` : ""}</span><span>${invoiceMoney(view, ad.qty * ad.price)}</span></div>`
+                `<div class="itemSubRow"><span>+ ${ad.qty}x ${ad.name}${ad.instruction ? `<div class="itemNote">Note: ${escNote(ad.instruction)}</div>` : ""}</span><span>${invoiceMoney(view, ad.qty * ad.price)}</span></div>`
             )
             .join("")
         : "";
@@ -289,7 +305,10 @@ export function a4InvoiceHtml(view) {
       const zoneRow = item.zonePriced
         ? `<div class="itemMuted">Zone price · master ${invoiceMoney(view, item.masterRate)}</div>`
         : "";
-      return `<tr><td class="center">${idx + 1}</td><td class="itemCell"><div class="itemTitle">${item.serviceName ? `${item.serviceName} - ` : ""}${item.name}</div>${addonRows}${prefRow}${instructionRow}${zoneRow}</td><td class="right">${item.qty}</td><td class="right">${invoiceMoney(view, item.rate)}</td><td class="right">${invoiceMoney(view, item.qty * item.rate)}</td></tr>`;
+      const lineNoteRows = (item.lineNotes || [])
+        .map((note) => `<div class="itemNote">Shop note: ${escNote(note)}</div>`)
+        .join("");
+      return `<tr><td class="center">${idx + 1}</td><td class="itemCell"><div class="itemTitle">${item.serviceName ? `${item.serviceName} - ` : ""}${item.name}</div>${lineNoteRows}${addonRows}${prefRow}${instructionRow}${zoneRow}</td><td class="right">${item.qty}</td><td class="right">${invoiceMoney(view, item.rate)}</td><td class="right">${invoiceMoney(view, item.qty * item.rate)}</td></tr>`;
     })
     .join("");
   return `<!doctype html><html><head><meta charset="utf-8"/><title>A4 Receipt</title>
@@ -315,6 +334,8 @@ export function a4InvoiceHtml(view) {
     .itemTitle{font-weight:700}
     .itemSubRow{display:flex;justify-content:space-between;gap:10px;color:#374151;font-size:12px;margin-top:2px}
     .itemMuted{font-size:12px;color:#6b7280;margin-top:2px}
+    .itemNote{font-size:12px;color:#1f2937;font-style:italic;margin-top:2px;white-space:pre-line;word-break:break-word}
+    .qrRow{display:flex;justify-content:flex-end;margin-top:14px}
     .totals{margin-left:auto;width:320px;margin-top:10px}
     .totals .row{display:flex;justify-content:space-between;padding:4px 0;font-size:14px}
     .totals .strong{font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#6b7280;padding-top:8px}
@@ -348,6 +369,7 @@ export function a4InvoiceHtml(view) {
     <div class="totals">
       ${settlementHtml(view)}
     </div>
+    ${view.receiptUrl ? `<div class="qrRow">${receiptQrHtml(view.orderTrackId, { size: "30mm" })}</div>` : ""}
   </div></body></html>`;
 }
 
@@ -355,12 +377,19 @@ export function thermalInvoiceHtml(view) {
   const itemRows = view.items
     .map((item) => {
       const addonRows = item.addOns
-        .map((ad) => `<div class="subrow"><span>+ ${ad.qty}x ${ad.name}</span><span>${invoiceMoney(view, ad.qty * ad.price)}</span></div>`)
+        .map(
+          (ad) =>
+            `<div class="subrow"><span>+ ${ad.qty}x ${ad.name}</span><span>${invoiceMoney(view, ad.qty * ad.price)}</span></div>` +
+            (ad.instruction ? `<div class="note addon">Note: ${escNote(ad.instruction)}</div>` : "")
+        )
         .join("");
-      return `<div class="row strong"><span>${item.qty}x ${item.serviceName ? `${item.serviceName} - ` : ""}${item.name}</span><span>${invoiceMoney(view, item.qty * item.rate)}</span></div>${addonRows}`;
+      const lineNoteRows = (item.lineNotes || [])
+        .map((note) => `<div class="note">Note: ${escNote(note)}</div>`)
+        .join("");
+      return `<div class="row strong"><span>${item.qty}x ${item.serviceName ? `${item.serviceName} - ` : ""}${item.name}</span><span>${invoiceMoney(view, item.qty * item.rate)}</span></div>${lineNoteRows}${addonRows}`;
     })
     .join("");
-  return `<!doctype html><html><head><meta charset="utf-8"/><title>58mm Thermal</title><style>body{font-family:'Courier New',monospace}.ticket{width:58mm;margin:0 auto;padding:8px}.row{display:flex;justify-content:space-between;font-size:11px}.subrow{display:flex;justify-content:space-between;font-size:10px;padding-left:8px;color:#374151}.line{border-top:1px dashed #333;margin:6px 0}.strong{font-weight:700}</style></head><body><div class="ticket"><div style="text-align:center;font-weight:700">justDray cleaner</div><div style="text-align:center;font-size:11px">Customer Receipt</div><div style="text-align:center;font-size:10px">Format: 58mm Thermal</div><div class="line"></div><div class="row"><span>Invoice</span><span>${view.invoiceNo}</span></div><div class="row"><span>Date</span><span>${view.dateText}</span></div><div class="row"><span>Pickup</span><span>${view.pickupWindow}</span></div><div class="row"><span>Delivery</span><span>${view.deliveryWindow}</span></div><div class="line"></div><div><b>${view.customerName}</b></div><div style="font-size:10px">${view.emailOrPhone || ""}</div><div style="font-size:10px">${view.addressText}</div><div class="line"></div><div class="row strong"><span>Items (${view.totalItems})</span><span>Amount</span></div>${itemRows}<div class="line"></div>${settlementHtml(view, { rowClass: "row", grandClass: "row strong", headClass: "row strong", lineClass: "line" })}</div></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"/><title>58mm Thermal</title><style>body{font-family:'Courier New',monospace}.ticket{width:58mm;margin:0 auto;padding:8px}.row{display:flex;justify-content:space-between;font-size:11px}.subrow{display:flex;justify-content:space-between;font-size:10px;padding-left:8px;color:#374151}.line{border-top:1px dashed #333;margin:6px 0}.strong{font-weight:700}.note{font-size:10px;padding-left:8px;white-space:pre-line;word-break:break-word}.note.addon{padding-left:16px}</style></head><body><div class="ticket"><div style="text-align:center;font-weight:700">justDray cleaner</div><div style="text-align:center;font-size:11px">Customer Receipt</div><div style="text-align:center;font-size:10px">Format: 58mm Thermal</div><div class="line"></div><div class="row"><span>Invoice</span><span>${view.invoiceNo}</span></div><div class="row"><span>Date</span><span>${view.dateText}</span></div><div class="row"><span>Pickup</span><span>${view.pickupWindow}</span></div><div class="row"><span>Delivery</span><span>${view.deliveryWindow}</span></div><div class="line"></div><div><b>${view.customerName}</b></div><div style="font-size:10px">${view.emailOrPhone || ""}</div><div style="font-size:10px">${view.addressText}</div><div class="line"></div><div class="row strong"><span>Items (${view.totalItems})</span><span>Amount</span></div>${itemRows}<div class="line"></div>${settlementHtml(view, { rowClass: "row", grandClass: "row strong", headClass: "row strong", lineClass: "line" })}${view.receiptUrl ? `<div class="line"></div>${receiptQrHtml(view.orderTrackId, { size: "34mm" })}` : ""}</div></body></html>`;
 }
 
 function escapeHtml(s) {
@@ -406,7 +435,10 @@ export function tagsInvoiceHtml(labelData, currencySymbol = "") {
         <div class="strong">${escapeHtml(line2)}</div>
         <div class="row strong"><span>${escapeHtml(t.printDisplay || t.subCategoryName || "")}</span><span>${escapeHtml(currencySymbol)}${price}</span></div>
         <div>SVR: ${escapeHtml(String(t.serviceOrder ?? ""))}</div>
-        <div class="muted">${escapeHtml(t.addOnsDisplay || "No add-ons")}</div>
+        <div class="muted">${escapeHtml(tagAddOnsText(t))}</div>
+        ${tagNoteRows(t)
+          .map((row) => `<div class="${row.kind === "note" ? "note" : "pref"}">${escapeHtml(row.text)}</div>`)
+          .join("")}
         ${bc ? `<div class="bc">BC: ${escapeHtml(bc)}</div>` : ""}
       </div>`;
     })
@@ -421,6 +453,7 @@ export function tagsInvoiceHtml(labelData, currencySymbol = "") {
   .strong { font-weight: 700; font-size: 11px; margin: 2px 0; }
   .muted { font-size: 10px; color: #374151; margin: 2px 0; }
   .bc { font-size: 10px; text-align: center; margin-top: 4px; font-weight: 700; }
+  .note, .pref { font-size: 10px; font-weight: 700; margin: 2px 0; white-space: pre-line; word-break: break-word; }
 </style></head><body>${slips}</body></html>`;
 }
 

@@ -112,9 +112,17 @@ export default function InvoiceDocument({ view }) {
                     {row.serviceName ? `${row.serviceName} — ` : ""}
                     {row.name}
                   </span>
+                  {(row.lineNotes || []).map((note, noteIndex) => (
+                    <span key={`${row.id}-note-${noteIndex}`} className={styles.itemNote}>
+                      Shop note: {note}
+                    </span>
+                  ))}
                   {(row.addOns || []).map((addon, addonIndex) => (
                     <span key={`${row.id}-addon-${addonIndex}`} className={styles.itemMeta}>
                       + {addon.qty}× {addon.name} ({money(view, addon.qty * addon.price)})
+                      {addon.instruction ? (
+                        <span className={styles.itemNote}>Note: {addon.instruction}</span>
+                      ) : null}
                     </span>
                   ))}
                   {(row.preferences || []).length > 0 ? (
