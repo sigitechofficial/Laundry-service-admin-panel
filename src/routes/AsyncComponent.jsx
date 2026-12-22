@@ -278,6 +278,9 @@ export const BannersPage = lazy(() =>
 export const CampaignsPage = lazy(() =>
   import("../pages/promotion/CampaignsPage")
 );
+export const ReferralsPage = lazy(() =>
+  import("../pages/promotion/ReferralsPage")
+);
 
 export const PromotionsPage = lazy(() =>
   import("../pages/promotion/PromotionsPage")

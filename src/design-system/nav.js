@@ -135,6 +135,7 @@ export const DS_NAV = [
         children: [
           { label: "Promotions", path: "/promotion/promotions" },
           { label: "Campaigns", path: "/promotion/campaigns" },
+          { label: "Refer a friend", path: "/promotion/referrals" },
           { label: "Banners & Offers", path: "/promotion/banners" },
         ],
       },

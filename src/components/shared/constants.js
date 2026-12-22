@@ -298,6 +298,11 @@ export const sidebarList = [
         size: "24px",
       },
       {
+        label: "Refer a friend",
+        path: "/promotion/referrals",
+        size: "24px",
+      },
+      {
         label: "Banners & Offers",
         path: "/promotion/banners",
         size: "24px",
