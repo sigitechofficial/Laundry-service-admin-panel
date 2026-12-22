@@ -83,6 +83,20 @@ function readOpen(key, fallback) {
 }
 
 /** Card that opens and closes; the summary shows while it is closed. */
+/** Who made this account: the admin panel or the shop app, and which person. */
+function AddedBy({ createdBy }) {
+  if (!createdBy?.via) return <span className={css.infoEmpty}>Not recorded (added before Dec 2026)</span>;
+  const where = createdBy.via === "admin" ? "Admin panel" : "Shop app";
+  const who = [createdBy.name, createdBy.as ? `(${createdBy.as})` : null].filter(Boolean).join(" ");
+  return (
+    <span className={css.addedBy}>
+      <span className={createdBy.via === "admin" ? css.viaAdmin : css.viaShop}>{where}</span>
+      {who ? <span>{who}</span> : null}
+      {createdBy.email ? <span className={`${css.addedByEmail} ${css.breakAll}`}>{createdBy.email}</span> : null}
+    </span>
+  );
+}
+
 function SectionCard({ id, icon, title, summary, defaultOpen = false, children }) {
   const [open, setOpen] = useState(() => readOpen(id, defaultOpen));
   const toggle = () =>
@@ -625,6 +639,9 @@ export default function ShopEmployeeDetailPage() {
                     <DirectoryStatusPill active={employee.status} />
                   </InfoRow>
                   <InfoRow label="Joined">{formatDate(employee.createdAt)}</InfoRow>
+                  <InfoRow label="Added by">
+                    <AddedBy createdBy={employee.createdBy} />
+                  </InfoRow>
                   <InfoRow label="Last active">
                     {employee.lastActiveAt ? formatDate(employee.lastActiveAt, DATE_TIME_FORMAT) : null}
                   </InfoRow>

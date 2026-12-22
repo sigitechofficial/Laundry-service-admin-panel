@@ -15,8 +15,18 @@ import {
   useGetAllRolesQuery,
   useGetAllZonesQuery,
   useGetFeaturesQuery,
+  useGetShopsDataQuery,
+  useGetDriverCapabilitiesQuery,
+  useSetDriverCapabilitiesMutation,
 } from "../../../store/services/api";
 import { RoleAccessPanel } from "../RoleAccessPanel";
+import ShopPicker from "../../../components/shop-picker/ShopPicker";
+import StaffPermissions from "../../driver-management/StaffPermissions";
+import {
+  PERMISSION_KEYS,
+  defaultPermissions,
+  permissionsPayload,
+} from "../../driver-management/staffPermissionRules";
 
 /** Role is zone-forced (Zone Manager / Zone Admin). */
 function isZoneScopedRole(roleId, roles) {
@@ -100,7 +110,8 @@ const emptyDefaults = {
 };
 
 function getDefaultsFromEmployee(emp, forShopEmployees) {
-  if (!emp) return { ...emptyDefaults, ...(forShopEmployees ? { agentId: "" } : {}) };
+  // A new shop staff member starts as a driver, so their usual permissions show ticked.
+  if (!emp) return { ...emptyDefaults, ...(forShopEmployees ? { agentId: "", roleId: "6" } : {}) };
   const roleId = emp.roleId ?? emp.role?.id ?? "";
   const countryId = emp.countryId ?? emp.country?.id ?? "";
   const cityId = emp.cityId ?? emp.city?.id ?? "";
@@ -156,7 +167,24 @@ export default function AddEmployeeModal({
   const [addAgentEmployee, { isLoading: isAddingAgent }] = useAddAgentEmployeeMutation();
   const [updateEmployee, { isLoading: isUpdating }] = useUpdateAdminEmployeeMutation();
   const [updateAgentEmployee, { isLoading: isUpdatingAgent }] = useUpdateAgentEmployeeMutation();
-  const isLoading = isAdding || isAddingAgent || isUpdating || isUpdatingAgent;
+  const [setStaffCapabilities, { isLoading: isSavingPermissions }] = useSetDriverCapabilitiesMutation();
+  const isLoading =
+    isAdding || isAddingAgent || isUpdating || isUpdatingAgent || isSavingPermissions;
+
+  // Shop staff: the shop list (with zone, area and address) for the picker.
+  const { data: shopsRes, isLoading: shopsLoading } = useGetShopsDataQuery(undefined, {
+    skip: !open || !forShopEmployees,
+  });
+  const shops = useMemo(() => shopsRes?.data?.AllShopsData || [], [shopsRes?.data?.AllShopsData]);
+
+  // Shop staff: what they can do in the shop app. Saved permissions when editing.
+  const staffId = isEdit && forShopEmployees ? initialEmployee?.id : null;
+  const { data: capsRes, isFetching: capsLoading } = useGetDriverCapabilitiesQuery(staffId, {
+    skip: !open || !staffId,
+  });
+  const savedCaps = capsRes?.data;
+  const savedRoleId = savedCaps?.roleId != null ? String(savedCaps.roleId) : null;
+  const [permissions, setPermissions] = useState(() => defaultPermissions("6"));
   const { data: countriesRes } = useGetAllCountriesQuery(undefined, { skip: !open });
   const countries = useMemo(() => {
     const d = countriesRes?.data?.countries ?? countriesRes?.data;
@@ -195,6 +223,7 @@ export default function AddEmployeeModal({
   }, [rolesRes?.data, forShopEmployees]);
   const roleOptions = useMemo(() => {
     return roles.map((r) => {
+      if (forShopEmployees) return { value: String(r.id), label: r.name ?? String(r.id) };
       const zoneScoped = isZoneScopedRole(r.id, [r]);
       const type = zoneScoped ? "Zone" : "Platform";
       return {
@@ -202,7 +231,7 @@ export default function AddEmployeeModal({
         label: `${r.name ?? r.id} · ${type}`,
       };
     });
-  }, [roles]);
+  }, [roles, forShopEmployees]);
 
   const { data: featuresRes } = useGetFeaturesQuery(undefined, { skip: !open || forShopEmployees });
   const features = useMemo(() => {
@@ -270,6 +299,18 @@ export default function AddEmployeeModal({
 
   const countryId = watch("countryId");
   const selectedRoleId = watch("roleId");
+
+  // A new role starts from its usual switches; back to the saved role, the saved ones.
+  useEffect(() => {
+    if (!open || !forShopEmployees || !selectedRoleId) return;
+    if (isEdit && savedCaps && String(selectedRoleId) === savedRoleId) {
+      setPermissions(
+        Object.fromEntries(PERMISSION_KEYS.map((k) => [k, savedCaps.effective?.[k] === true]))
+      );
+    } else {
+      setPermissions(defaultPermissions(selectedRoleId));
+    }
+  }, [open, forShopEmployees, selectedRoleId, isEdit, savedCaps, savedRoleId]);
   const showZoneForRole =
     !forShopEmployees && isZoneScopedRole(selectedRoleId, roles);
   const selectedRole = useMemo(
@@ -342,6 +383,17 @@ export default function AddEmployeeModal({
       }
       const res = await updateAgentEmployee(body);
       if (res?.data?.status === "1") {
+        if (savedCaps) {
+          const perm = await setStaffCapabilities({
+            id: initialEmployee.id,
+            capabilities: permissionsPayload(data.roleId, permissions),
+          });
+          if (perm?.error) {
+            failSave(perm, "Details saved, but the permissions were not. Please try again.");
+            onSuccess?.();
+            return;
+          }
+        }
         success(res?.data?.message ?? "Employee updated successfully.");
         handleClose();
         onSuccess?.();
@@ -386,6 +438,21 @@ export default function AddEmployeeModal({
       };
       const res = await addAgentEmployee(body);
       if (res?.data?.status === "1") {
+        const newId = res?.data?.data?.id;
+        if (newId) {
+          const perm = await setStaffCapabilities({
+            id: newId,
+            capabilities: permissionsPayload(data.roleId, permissions),
+          });
+          if (perm?.error) {
+            failSave(
+              perm,
+              "Employee added, but the permissions were not saved. Open the employee and use Edit to set them."
+            );
+            onSuccess?.();
+            return;
+          }
+        }
         success(res?.data?.message ?? "Employee added successfully.");
         handleClose();
         onSuccess?.();
@@ -528,12 +595,16 @@ export default function AddEmployeeModal({
             control={control}
             render={({ field }) => (
               <Field label="Shop" error={errors.agentId?.message}>
-                <Select
+                <ShopPicker
                   aria-label="Shop"
+                  shops={shops}
                   value={field.value}
                   onChange={field.onChange}
-                  options={shopOptions}
-                  placeholder="Select shop"
+                  loading={shopsLoading}
+                  error={!!errors.agentId}
+                  fallbackLabel={
+                    shopOptions.find((o) => String(o.value) === String(field.value))?.label
+                  }
                 />
               </Field>
             )}
@@ -600,7 +671,18 @@ export default function AddEmployeeModal({
 
         {!forShopEmployees ? (
           <RoleAccessPanel role={selectedRole} features={features} readOnly />
-        ) : null}
+        ) : selectedRoleId ? (
+          <StaffPermissions
+            roleId={selectedRoleId}
+            value={permissions}
+            onChange={setPermissions}
+            loading={Boolean(staffId) && capsLoading && !savedCaps}
+          />
+        ) : (
+          <p className="jd-field__hint" style={{ margin: 0 }}>
+            Choose a role to set what they can do in the shop app.
+          </p>
+        )}
 
         <FormAlert
           ref={alertRef}

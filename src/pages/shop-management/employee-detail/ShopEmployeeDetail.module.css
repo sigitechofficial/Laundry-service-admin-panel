@@ -258,3 +258,34 @@
 @media (max-width: 640px) {
   .infoRow { grid-template-columns: 1fr; gap: 2px; }
 }
+
+.addedBy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.viaAdmin,
+.viaShop {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.viaAdmin {
+  background: var(--accent-tint, #eef0fb);
+  color: var(--accent-ink, #232e82);
+}
+
+.viaShop {
+  background: var(--success-bg, #e2f3ea);
+  color: var(--success-700, #076c4a);
+}
+
+.addedByEmail {
+  flex-basis: 100%;
+  font-size: 12.5px;
+  color: var(--muted);
+}

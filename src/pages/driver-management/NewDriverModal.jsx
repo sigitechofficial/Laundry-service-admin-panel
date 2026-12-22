@@ -12,6 +12,7 @@ import {
   useSetDriverCapabilitiesMutation,
 } from "../../store/services/api";
 import StaffPermissions from "./StaffPermissions";
+import ShopPicker from "../../components/shop-picker/ShopPicker";
 import { defaultPermissions, permissionsPayload } from "./staffPermissionRules";
 
 const COUNTRY_OPTIONS = [
@@ -75,15 +76,6 @@ export default function NewDriverModal({ open, onClose, onDriverAdded, driverDat
     [shopsResponse?.data?.AllShopsData]
   );
 
-  const shopOptions = useMemo(() => {
-    if (!Array.isArray(shops) || shops.length === 0) return [];
-    return shops
-      .map((shop) => ({
-        value: String(shop.id),
-        label: shop.shopName || "Unknown Shop",
-      }))
-      .filter((shop) => shop.value && shop.value !== "undefined");
-  }, [shops]);
 
   const [addDriver, { isLoading: isAddingDriver }] = useAddDriverByLaundryShopMutation();
   const [updateDriver, { isLoading: isUpdatingDriver }] = useUpdateDriverMutation();
@@ -238,13 +230,13 @@ export default function NewDriverModal({ open, onClose, onDriverAdded, driverDat
           control={control}
           render={({ field }) => (
             <Field label="Shop name" error={errors.laundaryShopId?.message}>
-              <Select
+              <ShopPicker
                 aria-label="Shop name"
+                shops={shops}
                 value={field.value}
                 onChange={field.onChange}
-                options={shopOptions}
-                placeholder="Select shop"
-                disabled={shopsLoading}
+                loading={shopsLoading}
+                error={!!errors.laundaryShopId}
               />
             </Field>
           )}
