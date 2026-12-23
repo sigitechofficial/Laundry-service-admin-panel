@@ -10,6 +10,7 @@ import {
 import { ReportTabs } from "../reports/ReportToolbar";
 import useToaster from "../../components/ui/Toaster";
 import { useAccess } from "../../utilities/useAccess";
+import { REVIEW_CHECKS, ALL_REVIEW_CHECKS, reviewChecksOf, reviewSummary, toggleReviewCheck } from "./referralReviewChecks";
 import { getApiErrorMessage } from "../../store/services/apiErrors";
 import { currencyPrefix, formatDate, labelWithCurrency } from "../../utilities/formatters";
 import { csvFilename, downloadCsv } from "../../utilities/csvExport";
@@ -458,6 +459,7 @@ const toForm = (s) => ({
   rewardMaxPerReferrer: s?.rewardMaxPerReferrer ?? "",
   rewardExpiryDays: s?.rewardExpiryDays ?? "",
   currency: s?.currency || "GBP",
+  reviewChecks: reviewChecksOf(s?.reviewChecks),
   changeNote: "",
 });
 
@@ -541,6 +543,7 @@ function SettingsTab() {
         rewardMaxPerReferrer: form.rewardMaxPerReferrer,
         rewardExpiryDays: form.rewardExpiryDays,
         currency: form.currency,
+        reviewChecks: form.reviewChecks,
         changeNote: form.changeNote.trim() || null,
       };
       const res = await save(body).unwrap();
@@ -569,6 +572,45 @@ function SettingsTab() {
               {form.enabled ? "On" : "Off"}
             </label>
           </div>
+        </div>
+
+        <div className={`${PANEL} space-y-3`}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="m-0 text-sm font-semibold text-gray-900">Check before a referral counts</h3>
+              <p className="m-0 text-xs text-gray-500">On: a referral that matches a ticked check waits in &ldquo;Being checked&rdquo; until an admin approves it; no discount or reward before that. Off: every referral counts straight away.</p>
+            </div>
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                checked={form.reviewChecks.length > 0}
+                onChange={(e) => set("reviewChecks", e.target.checked ? [...ALL_REVIEW_CHECKS] : [])}
+                className="h-4 w-4"
+              />
+              {form.reviewChecks.length > 0 ? "Review on" : "Review off"}
+            </label>
+          </div>
+          {form.reviewChecks.length > 0 ? (
+            <div className="grid gap-2">
+              {REVIEW_CHECKS.map((c) => (
+                <label key={c.key} className="flex cursor-pointer items-start gap-2 rounded-lg border border-gray-100 px-3 py-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4"
+                    checked={form.reviewChecks.includes(c.key)}
+                    onChange={(e) => set("reviewChecks", toggleReviewCheck(form.reviewChecks, c.key, e.target.checked))}
+                  />
+                  <span>
+                    <span className="text-gray-900">{c.label}</span>
+                    <span className="block text-xs text-gray-500">Checked {c.when}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          ) : (
+            <p className="m-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Review is off: a friend on the inviter&rsquo;s own phone, number, email or address gets the offer, and the inviter gets the reward, without an admin check.</p>
+          )}
+          <p className="m-0 text-xs text-gray-500">Applies to new sign-ups and rewards from now on. Referrals already waiting in &ldquo;Being checked&rdquo; still need Approve or Reject.</p>
         </div>
 
         <div className={`${PANEL} space-y-4`}>
@@ -651,6 +693,7 @@ function SettingsTab() {
                   </div>
                   <p className="m-0 mt-1 text-sm text-gray-900">Friend: {h.friendOfferLabel}</p>
                   <p className="m-0 text-sm text-gray-700">Inviter: {h.rewardLabel || "no reward"}{h.rewardMaxPerReferrer ? ` · up to ${h.rewardMaxPerReferrer}` : ""} · {h.friendValidDays} days</p>
+                  <p className="m-0 text-xs text-gray-500">{reviewSummary(h.reviewChecks)}</p>
                   {h.changeNote ? <p className="m-0 mt-1 text-xs italic text-gray-500">&ldquo;{h.changeNote}&rdquo;</p> : null}
                 </li>
               ))}
@@ -676,6 +719,7 @@ function SettingsTab() {
           <p className="m-0">Friend: <strong>{preview}</strong></p>
           <p className="m-0">Inviter: <strong>{Number(form.rewardAmount) > 0 ? `${currencyPrefix(sym)}${Number(form.rewardAmount).toFixed(2).replace(/\.00$/, "")} credit` : "no reward"}</strong></p>
           <p className="m-0">Referrals will be <strong>{form.enabled ? "on" : "off"}</strong>.</p>
+          <p className="m-0">Admin check: <strong>{reviewSummary(form.reviewChecks)}</strong>.</p>
           {offerChanges ? (
             <p className="m-0 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-blue-900">The friend&rsquo;s offer changes: new friends get the new one. Friends who already joined keep the offer they joined with.</p>
           ) : null}
