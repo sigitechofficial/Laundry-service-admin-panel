@@ -5,6 +5,8 @@ import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import { MdFormatBold, MdFormatItalic, MdLink, MdImage } from "react-icons/md";
 import { useCallback, useEffect, useRef } from "react";
+import { useSnackbar } from "notistack";
+import { plainTextEditorProps, PLAIN_TEXT_NOTICE } from "../../utilities/plainText";
 
 const MenuButton = ({ onClick, active, children, title }) => (
   <button
@@ -27,6 +29,7 @@ export default function RichTextEditor({
   minHeight = 120,
   emitAsEvent = true, // true: onChange({ target: { value } }), false: onChange(html)
 }) {
+  const { enqueueSnackbar } = useSnackbar();
   const editor = useEditor({
     extensions: [
       StarterKit,
@@ -39,6 +42,7 @@ export default function RichTextEditor({
     ],
     content: value || "",
     editorProps: {
+      ...plainTextEditorProps(() => enqueueSnackbar(PLAIN_TEXT_NOTICE, { variant: "warning", preventDuplicate: true })),
       attributes: {
         class: "prose prose-sm max-w-none focus:outline-none min-h-[80px]",
       },

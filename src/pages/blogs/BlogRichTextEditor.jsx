@@ -4,6 +4,8 @@ import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import { useCallback, useEffect, useRef } from "react";
+import { useSnackbar } from "notistack";
+import { plainTextEditorProps, PLAIN_TEXT_NOTICE } from "../../utilities/plainText";
 import useToaster from "../../components/ui/Toaster";
 import {
   IMAGE_UPLOAD_ACCEPT,
@@ -80,6 +82,7 @@ export default function BlogRichTextEditor({
   minHeight = 120,
   emitAsEvent = true,
 }) {
+  const { enqueueSnackbar } = useSnackbar();
   const editor = useEditor({
     extensions: [
       StarterKit,
@@ -92,6 +95,7 @@ export default function BlogRichTextEditor({
     ],
     content: value || "",
     editorProps: {
+      ...plainTextEditorProps(() => enqueueSnackbar(PLAIN_TEXT_NOTICE, { variant: "warning", preventDuplicate: true })),
       attributes: {
         class: "blog-rte__editor",
       },
