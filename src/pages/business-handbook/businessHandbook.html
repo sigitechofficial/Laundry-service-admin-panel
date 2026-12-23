@@ -272,6 +272,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
         <li><a href="#rules-shop">Shop rules</a></li>
         <li><a href="#rules-customer">Customer rules</a></li>
         <li><a href="#rules-promotions">Promotions and coupon codes</a></li>
+        <li><a href="#rules-text">Text in admin fields</a></li>
         <li><a href="#rules-repeat">Repeat orders and refunds</a></li>
       </ol>
     </li>
@@ -319,6 +320,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
         <li><a href="#admin-visits">Shop visits</a></li>
         <li><a href="#admin-zones">Zones</a></li>
         <li><a href="#admin-people">People and access</a></li>
+        <li><a href="#admin-view-only">View-only staff and zone managers</a></li>
         <li><a href="#admin-policies">Policies</a></li>
         <li><a href="#admin-runtime">Runtime checks</a></li>
         <li><a href="#admin-whatsapp">WhatsApp messages</a></li>
@@ -351,9 +353,13 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
         <li><a href="#routing-review">Bad review or bad experience</a></li>
       </ol>
     </li>
-    <li><a href="#promotions">Promotions, campaigns and credit</a></li>
+    <li><a href="#promotions">Promotions, campaigns and credit</a>
+      <ol><li><a href="#referrals">Refer a friend</a></li></ol>
+    </li>
     <li><a href="#recurring">Repeat orders</a></li>
-    <li><a href="#printing">Tags and receipts</a></li>
+    <li><a href="#printing">Tags and receipts</a>
+      <ol><li><a href="#bag-tag-qr">Bag tag QR and scanner</a></li><li><a href="#receipt-qr">Receipt QR and line notes</a></li></ol>
+    </li>
     <li><a href="#support">Support tickets</a>
       <ol>
         <li><a href="#support-customer">Customer app</a></li>
@@ -374,7 +380,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 
 <main id="top">
 <header class="cover">
-  <div class="eyebrow">Business handbook · 14 December 2026</div>
+  <div class="eyebrow">Business handbook · 23 December 2026</div>
   <h1>How Just Dry Cleaners works</h1>
   <p class="lead">Every rule, flow and screen of the platform in plain language: what the customer does in the app, what the laundry shop does in the shop app, and what the operations team controls in the admin panel. Written for owners, managers, new staff and partners. No technical knowledge needed.</p>
   <ul class="facts" aria-label="At a glance">
@@ -393,6 +399,22 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 
 <section id="changes" data-title="What changed in December 2026">
 <h2>What changed in December 2026</h2>
+<h3 id="changes-23">15 to 23 December 2026</h3>
+<p>Built in this period. Everything here is live on the server and the admin panel unless it says <span class="chip warn">Pending</span>. The parts inside the apps need <strong>customer app 5.0.33 (39)</strong> and <strong>shop app 5.0.34 (59)</strong>, built 23 December 2026 (Android; the iPhone builds still have to be made).</p>
+<ul>
+  <li><strong>Refer a friend (22 Dec):</strong> every customer has their own code; a friend who joins with it gets money off their first order, and the inviter gets credit once that order is completed and paid. Admin sets the amounts and sees every referral. Codes can be added at sign-up, with Google or Apple, from a link or at checkout. See <a href="#referrals">Refer a friend</a>.</li>
+  <li><strong>Bag tag QR (22 Dec):</strong> each bag tag has a QR. The shop scans it (phone camera or the shop app's scanner) and lands on that order: mark it received, or add services. See <a href="#bag-tag-qr">Bag tag QR</a>.</li>
+  <li><strong>Receipt QR and notes per line (22 Dec):</strong> receipts have a QR that opens the order for the customer; the shop can add a note to any service line, and add-on and line notes print on receipts and tags. See <a href="#receipt-qr">Receipt QR</a>.</li>
+  <li><strong>Credit pays first on card orders (18 Dec):</strong> at booking the customer's credit is used before the card, so the card pays only the rest. A cancel or full refund gives credit back as credit and card money back to the card.</li>
+  <li><strong>Admin adds a discount code to an order (21 Dec):</strong> Edit order has a "Discount code" card with "Check code". Only open, unpaid orders; one code per order; a code for a service or item needs it on the order; the shop app and customer app show it on the bill.</li>
+  <li><strong>Edit order keeps the shop's latest status (21 Dec):</strong> saving an order in admin no longer sends back an older status the shop had already moved on from.</li>
+  <li><strong>Shop managers and staff permissions (22 Dec):</strong> a shop manager can no longer add or change other managers, change themself, or set permissions. Admin sets what each driver or manager may do (New and Edit staff), with the role's defaults ticked. Needs shop app 5.0.31 or later. See <a href="#shop-team">Team and permissions</a>.</li>
+  <li><strong>Staff page and "Added by" (21–22 Dec):</strong> each shop employee has a full admin page (overview, active jobs, the shop's orders for managers, completed, attempts, status updates, tickets). Adding staff has a searchable shop picker with zone, area and address, and records who added them ("Added by").</li>
+  <li><strong>Driver Order History (22 Dec):</strong> a driver sees only the pickups and deliveries they did, marked "Pickup completed", "Delivery completed" or "Completed" once their part is done, even while the order is still at the shop. The date filter in Order History now works.</li>
+  <li><strong>Admin view-only mode (23 Dec):</strong> staff whose role can only View see "View only" and no add, edit or delete controls; staff can no longer give themselves or others more rights than they have. See <a href="#admin-view-only">View-only staff</a>.</li>
+  <li><span class="chip warn">Pending</span> <strong>One-zone admin manager:</strong> a role can be set to work in one zone only; built and tested, not live yet. See <a href="#admin-view-only">Zone managers</a>.</li>
+  <li><strong>No emoji or symbols in admin fields (23 Dec):</strong> see <a href="#rules-text">Text in admin fields</a>. This also fixed referral "Save settings", which failed with "Something went wrong".</li>
+</ul>
 <h3 id="changes-14">9 to 14 December 2026</h3>
 <p>All of this is live on the server and the admin panel. The parts inside the apps need <strong>customer app 5.0.18 (24)</strong> and <strong>shop app 5.0.21 (46)</strong>, built 14 December 2026.</p>
 <ul>
@@ -830,7 +852,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <p>Detail: <a href="#money">Money</a>.</p>
 
 <h3 id="rules-earnings">Who earns what</h3>
-<p><span class="chip warn">Pending</span> Itemization, on-hold changes and referral codes are planned, not built. See <a href="#pending-work">Pending work</a>.</p>
+<p><span class="chip warn">Pending</span> Itemization and on-hold changes are planned, not built. See <a href="#pending-work">Pending work</a>. Referral discounts are paid by the platform alone (see <a href="#referrals">Refer a friend</a>).</p>
 <ul>
   <li><strong>Shop:</strong> the zone's share of the laundry (for example 70–80%) plus all tips. On a card order below the minimum, the share is on the laundry only; the platform keeps the top-up.</li>
   <li><strong>Platform:</strong> the rest of the laundry and the whole service fee.</li>
@@ -918,6 +940,15 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li>Bulk price: up to 20 deals per promotion, 2–1000 pieces each, an item in one deal only, each deal priced below the normal price.</li>
 </ul>
 <p>Detail: <a href="#promotions">Promotions, campaigns and credit</a>, <a href="#admin-promotions">Promotions, Campaigns, Banners</a>.</p>
+
+<h3 id="rules-text">Text in admin fields</h3>
+<ul>
+  <li>Admin fields take letters (accented ones too, such as é), numbers and normal punctuation, including £ € % &amp; – “ ” ’. <strong>Emoji, arrows and other symbols are not accepted</strong> (decided 23 Dec 2026).</li>
+  <li>In the admin panel they are removed as they are typed, pasted or picked, with the message "Emoji and special symbols can't be used here, so they were removed." This covers every text box and the blog editor; password, number and date boxes are not touched.</li>
+  <li>The server also refuses them for promotions, campaigns, coupon codes, banners, zone overrides and referral settings: "Name can't contain emoji or special symbols (…). Use letters, numbers and normal punctuation."</li>
+  <li>Anywhere else, text the database cannot store gets a clear message naming the field, not "Something went wrong".</li>
+</ul>
+
 
 <h3 id="rules-repeat">Repeat orders and refunds</h3>
 <ul>
@@ -1075,7 +1106,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>Help &amp; support</td><td>(Called "Support" before app 5.0.10.) Shows an unread badge. Opens "Help &amp; support" with "Report a problem", "My tickets" and "Contact us and FAQs" (phone, email, support hours and help centre set by admin, and the FAQ). See <a href="#support-customer">Support tickets</a>.</td></tr>
     <tr><td>Unpaid fees</td><td>The amount owed from earlier orders (in red), each fee with its reason, and "This will be added to your next order's bill." When cash is blocked: "Cash is not available until these fees are paid. Please book your next order with a card." See <a href="#unpaid-fees">Unpaid fees</a>.</td></tr>
     <tr><td>On-Hold Bookings</td><td>Screen "On-Hold Orders", tabs On-Hold and Resolved. Each order card lists the held items in one line (for example "Dry Clean · Trousers: Colour may run (+2 more)") and "N items need your reply". Resolved shows orders whose hold is over; tapping one shows each item's outcome ("Clean it · you accepted the risk", "Returned uncleaned · off your bill" or "Taken off your order by the shop") with the risk, the shop's note and the customer's note. On the order itself, "On hold · your reply needed" or "On-hold items (resolved)" opens the right tab.</td></tr>
-    <tr><td>Invite Friends</td><td>Referral sharing. A placeholder today; referral codes are <a href="#pending-work">pending work</a>.</td></tr>
+    <tr><td>Invite Friends</td><td>The customer's own code and link, Share and Copy, what the friend gets and what they earn, their invited friends with progress, credit earned, and who invited them. A customer who joined without a code can add a friend's code here while they still can. See <a href="#referrals">Refer a friend</a>.</td></tr>
     <tr><td>Language</td><td>English only for now.</td></tr>
     <tr><td>Logout</td><td>Signs out of this phone.</td></tr>
     <tr><td>Overview card</td><td>Number of orders, member since, and Active / Inactive status.</td></tr>
@@ -1271,6 +1302,8 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Activate / Deactivate</strong> a staff member: a deactivated person cannot be given jobs and is signed out (they see "You are blocked from admin…", although it was their own shop). Unlike "Remove", deactivating does not send their open jobs back to the owner.</li>
   <li><strong>Assigning jobs:</strong> collection and delivery are assigned separately (Assign, Change, Return, Unassign). A delivery driver can only be chosen after "Completed at facility". With no staff, the buttons say "Add a team member first to assign jobs." Drivers see their part only, for example "Pickup is assigned to another staff. You only have delivery."</li>
   <li><strong>Team jobs board:</strong> tabs Shop owner, Assigned and All, with "Assign staff". Staff see their own "My Jobs History".</li>
+  <li><strong>What a manager may do (since 22 Dec 2026):</strong> a manager cannot add a manager, change another manager or themself, or set permissions; only the owner or admin can. Admin can switch each person's permissions on or off (New and Edit staff, with the role's defaults ticked), and turn team management on for a manager.</li>
+  <li><strong>Order History for drivers:</strong> a driver sees only the orders where they did the pickup or the delivery, marked "Pickup completed", "Delivery completed" or "Completed" once their part is done, even while the shop still has the order. Orders someone else handled are not listed.</li>
   <li><strong>Driver pickup &amp; delivery</strong> (owner and manager): completed collections and deliveries per driver, with Today / Week / Month / Custom and job-type filters and a drill-down per driver.</li>
   <li><strong>Handing a job back:</strong> a driver can unassign themselves, with a reason, until the collection is done or the delivery has started. The owner or a manager can take a job back at any point until it is delivered, completed, cancelled or refunded. Removing a staff member sends their jobs back to the owner.</li>
   <li><strong>Auto-assign</strong> (owner only; the menu item appears once the shop has at least one active staff member): new collections and/or deliveries (Pickup only, Delivery only, or Both) are shared out "Round robin" among all active Driver-role staff, online or not; managers are never picked. "Fallback to owner" decides whether the owner gets the job when no driver is set up. After accepting, the app says who auto-assign picked and offers "Take it back (keep with shop owner)" (see <a href="#shop-accept">Accept</a>).</li>
@@ -1578,6 +1611,14 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Signing in:</strong> the login page asks for "Administrator" (Super Admin) or "Staff" (Admin Manager and Zone Manager); they use different sign-ins. A staff account whose role has no View access sees "No screens assigned".</li>
   <li><strong>Role types:</strong> Admin Manager (works across zones), Zone Manager (one zone) and shop staff roles (Driver, Manager). "Who can open which screen" shows the full grid.</li>
   <li><strong>"Add New Permission"</strong> registers a screen and who it belongs to (Admin, Agent, Agent Employee or Both). A screen that is not registered cannot be given to any role.</li>
+</ul>
+
+<h3 id="admin-view-only">View-only staff and zone managers</h3>
+<ul>
+  <li><strong>View only (since 23 Dec 2026):</strong> on a screen where the role has View but not Create, Edit or Delete, the person sees the banner "View only: your account can see this screen but cannot add, edit or delete here." Add, edit, delete, publish and switch controls are hidden, and forms open read-only. Each right is separate: a role with Edit but not Delete can change records but not remove them.</li>
+  <li><strong>Staff cannot raise their own access:</strong> a staff account can never give itself, or anyone, a right or role above what it holds, nor make someone a super admin. Shop staff can only be a Driver or a Shop manager.</li>
+  <li><strong>New rights apply after signing in again:</strong> when a role's permissions change, the person sees the new buttons after they sign out and in.</li>
+  <li><span class="chip warn">Pending</span> <strong>One-zone admin manager</strong> (built 23 Dec, not live yet): a role gets "Works in: All zones / One zone", and each staff member with such a role is given their zone. They then see only that zone's orders, shops, customers and data, and cannot change roles, campaigns, the zone list or other zones' banners. Services, policies, blogs and FAQs are shared by every zone, and the role form warns about it.</li>
 </ul>
 
 <h3 id="admin-policies">Policies</h3>
@@ -2190,6 +2231,32 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 </table></div>
 <h3>When a held offer gives nothing</h3>
 <p>Once the shop prices the invoice, an offer that took nothing off shows <span class="chip">Not applied</span> with its reason (from the table above) in the customer app's order, the shop app's Promotions card ("Not applied: …") and admin's Promotions card on the order. Offers that need certain items say so up front, for example "10% OFF when your order includes Duvet", and minimums read "on laundry over £20.00" (the service fee does not count).</p>
+<h3 id="referrals">Refer a friend</h3>
+<p>Built 22 December 2026; switched on in Admin → Promotions → Refer a friend → Settings. Every customer has their own code, <span class="data">JDC</span> plus 6 letters or numbers (for example <span class="data">JDCK7M2QX</span>; no O, I, 0 or 1). It is made the first time they open Invite Friends and never changes. Small or capital letters, spaces and dashes make no difference when a code is typed.</p>
+<div class="cols">
+  <div class="card"><h4>The friend gets</h4><p>Money off their <strong>first order</strong> (£ or %), on orders above the smallest order set, within the days set after joining. It applies by itself at checkout and shows on the bill as "Referral discount".</p></div>
+  <div class="card"><h4>The inviter gets</h4><p><strong>Credit</strong> once the friend's first order is <strong>Completed and paid</strong>, with the push "Referral reward added". Up to the most rewards per inviter set.</p></div>
+  <div class="card"><h4>Who pays</h4><p>The <strong>platform pays all of it</strong>. The shop's "who pays" share is never taken from a referral discount.</p></div>
+</div>
+<p><strong>Live settings on 23 Dec 2026:</strong> on; the friend gets £20 off a first order of £10 or more, within 30 days of joining; the inviter gets £15 credit, at most 10 times. Because the discount is bigger than the smallest order, a £12 order gets £12 off and the other £8 is not kept.</p>
+<div class="tbl"><table>
+  <thead><tr><th>Where a friend adds the code</th><th>What happens</th></tr></thead>
+  <tbody>
+    <tr><td>Sign-up with email (app or website)</td><td>Optional code box. A wrong code is shown before the account is made; the link is confirmed after the OTP.</td></tr>
+    <tr><td>Google or Apple sign-in</td><td>The app's code box sits above the Google and Apple buttons; the website keeps the code from an invite link and asks for it on the Google details form. The code is optional: a bad code never stops sign-in. The customer is told "Referral code not added" with the reason, or "being checked", and can add a friend's code later.</td></tr>
+    <tr><td>Invite link <span class="data">justdrycleans.com/invite/CODE</span></td><td>App installed: opens the app with the code. Not installed: Android goes to Google Play and the app picks up the code after install; iPhone goes to the App Store and shows the code; a computer signs up on the website.</td></tr>
+    <tr><td>Invite Friends, after joining</td><td>"Add a friend's code", while the customer has no order and is within the days allowed.</td></tr>
+    <tr><td>Checkout code box</td><td>A referral code typed as a coupon links the customer; the offer then applies by itself. Works on older app builds too.</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li><strong>Refused, with a clear message:</strong> referrals switched off ("not running right now"), unknown code or blocked inviter, own code, a second code, a customer who already has an order, joined more than the allowed days ago, or a referral admin rejected.</li>
+  <li><strong>Checked by an admin first</strong> ("review"): the friend has the inviter's phone number, email (Gmail dots and +tags ignored) or the same phone/app install. Nothing is given until an admin approves it in Refer a friend; rejecting needs a reason. The reward also waits for review when the friend's order went to one of the inviter's own addresses.</li>
+  <li><strong>Best offer wins:</strong> if another offer saves more on that order, that one is used instead. The referral discount never combines with other offers.</li>
+  <li><strong>Settings changes:</strong> every save is a new version in the history (who, when, note). A friend keeps the offer they joined with; changing the amounts makes a new offer for new friends only. Switching off stops new links; friends already linked keep their offer.</li>
+  <li><strong>Refunds:</strong> if the friend's first order is refunded in full before the reward, there is no reward; after it, the unspent part of the reward credit is taken back.</li>
+  <li><strong>Admin page tabs:</strong> Overview (totals and the current offer), all referrals (filters, search by code, name, email or phone, CSV), top referrers, each referral's full history, and Settings. Needs the Promotions permission; zone-only staff cannot use it.</li>
+</ul>
 </section>
 
 <section id="recurring" data-title="Repeat (recurring) orders">
@@ -2260,6 +2327,20 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Receipt:</strong> the Just Dry Cleans logo (not the shop name), PAID or BALANCE DUE, invoice number, customer, "Total Items", pickup and delivery slots, every item and add-on, services subtotal, minimum top-up, service fee, tip, total before and after discount, payments received, any "Customer not available fee", "Unpaid fees (earlier orders)" and "Storage fee (N days)", and the balance; it ends "Thank you for choosing Just Dry Cleans". The customer's phone and email are not printed. "Print Receipt" asks where to print: the shop printer or the portable printer.</li>
   <li>The printer is set once per shop (by the owner or a manager, or by admin on the shop's Settings tab) and every device of the shop picks it up.</li>
   <li>Admin can send "Print tags (shop)" from an order page and a test print from the shop page; the shop app prints it and admin sees "Printed on the shop's Star printer" or the reason it failed.</li>
+</ul>
+<h3 id="bag-tag-qr">Bag tag QR and scanner</h3>
+<p>Since 22 December 2026 every bag tag has a QR for the shop. It links to <span class="data">justdrycleans.com/t/ORDER/BAG</span>.</p>
+<ul>
+  <li><strong>Scanning:</strong> with the phone camera (opens the shop app if installed) or the scanner in the shop app. The scanner also reads a typed order number (for example 2277-123456) and the receipt QR.</li>
+  <li><strong>Where it lands:</strong> order on its way to the shop → "Mark received"; at the shop → the add-services screen; not collected yet → it says so; any later status → the order page.</li>
+  <li><strong>Refused:</strong> "This isn't a Just Dry Cleans bag tag" (any other QR), "No order for this tag at your shop" (unknown order or another shop's order), "This order isn't assigned to you" (staff without the jobs board, not their job). A bag number higher than the order's bags is flagged as a reprinted or wrong tag.</li>
+  <li><strong>Without the shop app:</strong> the web page explains the tag is for shop staff and offers "Get the shop app" if the app did not open.</li>
+</ul>
+
+<h3 id="receipt-qr">Receipt QR and line notes</h3>
+<ul>
+  <li><strong>Receipt QR:</strong> links to <span class="data">justdrycleans.com/r/ORDER</span>. The customer app opens that order; without the app the website shows the order (signed in) or the public tracking page.</li>
+  <li><strong>Notes per line:</strong> the shop can write a note on any service line, with or without add-ons (for example "Trousers ×3: press with a crease"), up to 500 characters. Line notes and add-on notes print on the receipt and on that line's garment tags, and show in admin and the customer's order.</li>
 </ul>
 </section>
 
@@ -2384,7 +2465,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td><span class="chip ok">Built</span><br>2. Quantity-based pricing / bulk discount</td><td>A lower price when more of the same item is ordered. Example: 1 shirt = £2.90, 10 shirts = £25 instead of £29.</td><td>Built as the <strong>Bulk Price</strong> promotion type (Admin → Promotions). Catalogue prices stay per item; the deal comes off the invoice like any other promotion. See <a href="#promotions">Promotions</a>.</td></tr>
     <tr><td><span class="chip warn">Pending</span><br>3. Itemization</td><td>Listed as pending; scope to be confirmed.</td><td>The customer chooses services and the number of bags and items; the shop counts and prices each item on the invoice.</td></tr>
     <tr><td><span class="chip warn">Pending</span><br>4. On-hold functionality</td><td>Listed as pending; scope to be confirmed.</td><td>Much of it is built: a risk and note per item, customer email and push, clean-or-return answers with a reason, answering several items at once, automatic and manual reminders, and the admin On-hold items card. See <a href="#shop-hold">When an item has a problem</a>. Since 4 Dec 2026 also one photo and one answer per piece, and each hold names its invoice line (see <a href="#shop-hold-lines">Pieces and invoice lines</a>). Since 8 Dec 2026 the hold is on one exact piece with only its own add-ons, and a card overpayment is refunded by itself (see <a href="#shop-hold-piece">The held piece and its add-ons</a>). Whether this covers the planned scope is still to be confirmed.</td></tr>
-    <tr><td><span class="chip warn">Pending</span><br>5. Referral code</td><td>Customers invite friends with a referral code.</td><td>"Invite Friends" in the customer app is a placeholder (fixed code, dollar wording, share button not finished).</td></tr>
+    <tr><td><span class="chip ok">Built</span><br>5. Referral code</td><td>Customers invite friends with a referral code.</td><td>Built as <strong>Refer a friend</strong> (22 Dec 2026), switched on by admin. See <a href="#referrals">Refer a friend</a>.</td></tr>
   </tbody>
 </table></div>
 
