@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, Fragment, useRef, useCallback } from "react";
 import { TbPlus } from "../../shared/icons/index";
 import { useNavigate } from "react-router-dom";
+import { useAccess } from "../../utilities/useAccess";
 import {
   useGetAllZonesQuery,
   useLazyGetZoneByIdQuery,
@@ -407,6 +408,7 @@ async function enrichPostcodesIoResultForCityCheck(result) {
 
 export default function ZoneManagement() {
   const navigate = useNavigate();
+  const { canCreate, canUpdate, canDelete } = useAccess("zoneRecord");
   const { isLoaded: isMapsLoaded } = useGoogleMaps();
 
   const [filterCity, setFilterCity] = useState("");
@@ -1280,8 +1282,8 @@ export default function ZoneManagement() {
       render: (row) => (
         <DirectoryActions>
           <DirectoryActionView onClick={() => handleRowAction("view", row)} />
-          <DirectoryActionEdit onClick={() => handleEditZone(row)} />
-          <DirectoryActionDelete onClick={() => handleDeleteZone(row)} />
+          {canUpdate ? <DirectoryActionEdit onClick={() => handleEditZone(row)} /> : null}
+          {canDelete ? <DirectoryActionDelete onClick={() => handleDeleteZone(row)} /> : null}
         </DirectoryActions>
       ),
     },
@@ -2122,10 +2124,12 @@ export default function ZoneManagement() {
         title="Zones"
         description="Service areas, postcodes, and zone fees."
         actions={
-          <Button onClick={handleToggle}>
-            <TbPlus size={18} />
-            Add Zone
-          </Button>
+          canCreate ? (
+            <Button onClick={handleToggle}>
+              <TbPlus size={18} />
+              Add Zone
+            </Button>
+          ) : null
         }
       />
 

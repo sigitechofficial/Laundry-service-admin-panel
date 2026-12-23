@@ -11,6 +11,8 @@ import {
   useGetStorageFeePoliciesQuery,
   useSaveStorageFeePolicyMutation,
 } from "../../store/services/api";
+import ReadOnlyFields from "../services-management/ReadOnlyFields";
+import { useAccess } from "../../utilities/useAccess";
 
 const FALLBACK_DEFAULTS = {
   isActive: true,
@@ -109,6 +111,7 @@ function validate(form, limits) {
 export default function StorageFeePolicyPage() {
   const { success, error: showError } = useToaster();
   const { symbol } = useActiveZonesCurrency();
+  const { canUpdate, canDelete } = useAccess("policiesManagement");
   const { data, isLoading, isError, refetch } = useGetStorageFeePoliciesQuery();
   const [savePolicy, { isLoading: saving }] = useSaveStorageFeePolicyMutation();
   const [deletePolicy, { isLoading: deleting }] = useDeleteStorageFeePolicyMutation();
@@ -212,7 +215,7 @@ export default function StorageFeePolicyPage() {
         <Toggle
           checked={Boolean(row.isActive)}
           onChange={() => toggleActive(row)}
-          disabled={saving}
+          disabled={saving || !canUpdate}
           label={row.isActive ? "On" : "Off"}
         />
       ),
@@ -224,11 +227,13 @@ export default function StorageFeePolicyPage() {
       render: (row) => (
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <Button size="sm" variant="secondary" onClick={() => openEdit(row)}>
-            Edit
+            {canUpdate ? "Edit" : "View"}
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => setRemoveRow(row)}>
-            Remove override
-          </Button>
+          {canDelete ? (
+            <Button size="sm" variant="ghost" onClick={() => setRemoveRow(row)}>
+              Remove override
+            </Button>
+          ) : null}
         </div>
       ),
     },
@@ -258,9 +263,11 @@ export default function StorageFeePolicyPage() {
         title="Default (all zones)"
         hint="Used in every zone that has no override below."
         actions={
-          <Button size="sm" onClick={openDefault} disabled={payload.installed === false}>
-            {defaultRow ? "Edit default" : "Set default"}
-          </Button>
+          canUpdate ? (
+            <Button size="sm" onClick={openDefault} disabled={payload.installed === false}>
+              {defaultRow ? "Edit default" : "Set default"}
+            </Button>
+          ) : null
         }
       >
         <div style={{ display: "grid", gap: 6 }}>
@@ -281,15 +288,17 @@ export default function StorageFeePolicyPage() {
         title="Zone overrides"
         hint="A zone with its own rule ignores the default. Turn a zone's rule off to charge no storage fee in that zone."
         actions={
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={openAdd}
-            disabled={!freeZones.length || payload.installed === false}
-            title={!freeZones.length ? "Every zone already has an override" : undefined}
-          >
-            Add override
-          </Button>
+          canUpdate ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={openAdd}
+              disabled={!freeZones.length || payload.installed === false}
+              title={!freeZones.length ? "Every zone already has an override" : undefined}
+            >
+              Add override
+            </Button>
+          ) : null
         }
         flush
       >
@@ -313,11 +322,12 @@ export default function StorageFeePolicyPage() {
         }
         size="md"
         primaryLabel={saving ? "Saving…" : "Save"}
-        onPrimary={submit}
+        onPrimary={canUpdate ? submit : undefined}
         primaryDisabled={saving}
         closeOnBackdrop={false}
       >
         {form ? (
+          <ReadOnlyFields disabled={!canUpdate}>
           <div style={{ display: "grid", gap: 12, gridTemplateColumns: "minmax(0, 1fr)" }}>
             {form.mode === "add" ? (
               <Field label="Zone" htmlFor="sf-zone">
@@ -332,6 +342,7 @@ export default function StorageFeePolicyPage() {
             ) : null}
             <Toggle
               checked={Boolean(form.isActive)}
+              disabled={!canUpdate}
               onChange={(e) => setForm((f) => ({ ...f, isActive: e.target.checked }))}
               label="Charge a storage fee"
             />
@@ -364,6 +375,7 @@ export default function StorageFeePolicyPage() {
             </p>
             <p style={{ margin: 0, fontSize: 12, color: "var(--ink-2)" }}>Applies to new orders only.</p>
           </div>
+          </ReadOnlyFields>
         ) : null}
       </Modal>
 

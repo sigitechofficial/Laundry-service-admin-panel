@@ -65,6 +65,12 @@ export function canEmployeeReadPathname(pathname) {
   return allowed.has(key);
 }
 
+/** feature.key of the sidebar section a path belongs to (null when it has none). */
+export function featureKeyForPathname(pathname) {
+  const parent = findSidebarParentForPathname(String(pathname || ""));
+  return parent ? labelToFeatureKey(parent.label) || null : null;
+}
+
 export function canStaffPerform(featureKey, action = "read") {
   if (!isEmployeePermissionSession()) return true;
   const list = getEmployeePermissions();

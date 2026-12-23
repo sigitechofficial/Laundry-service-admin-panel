@@ -54,6 +54,7 @@ import {
 import { Delay } from "../../components/shared/Loaders";
 import dayjs from "dayjs";
 import { useSelector } from "react-redux";
+import { useAccess } from "../../utilities/useAccess";
 
 const SEARCH_DEBOUNCE_MS = 400;
 
@@ -131,6 +132,7 @@ export default function ReschedulePolicyContent({
   onZoneIdChange,
   showZoneFilter = true,
 }) {
+  const { canUpdate, canDelete } = useAccess("policiesManagement");
   const { success, error: showError } = useToaster();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingPolicy, setEditingPolicy] = useState(null);
@@ -361,8 +363,8 @@ export default function ReschedulePolicyContent({
       render: (row) => (
         <DirectoryActions>
           <DirectoryActionView onClick={() => handleView(row)} />
-          <DirectoryActionEdit onClick={() => handleEdit(row)} />
-          <DirectoryActionDelete onClick={() => handleDelete(row)} />
+          {canUpdate ? <DirectoryActionEdit onClick={() => handleEdit(row)} /> : null}
+          {canDelete ? <DirectoryActionDelete onClick={() => handleDelete(row)} /> : null}
         </DirectoryActions>
       ),
     },
@@ -1212,7 +1214,7 @@ export default function ReschedulePolicyContent({
                     </div>
                     <div>
                       <Toggle checked={isPolicyConsideredActive(policy)} onChange={(e) =>
-                          handleOverlapPolicyToggle(policy, e.target.checked)} disabled={overlapTogglingId !== null} />
+                          handleOverlapPolicyToggle(policy, e.target.checked)} disabled={!canUpdate || overlapTogglingId !== null} />
                       <p style={{ margin: 0, color: "var(--muted)" }}>
                         {isPolicyConsideredActive(policy) ? "Active" : "Inactive"}
                       </p>

@@ -11,6 +11,7 @@ import { useMasterCatalogMoney } from "../../hooks/useCurrency";
 import { getApiErrorMessage } from "../../store/services/apiErrors";
 import { DirectoryDotPill, DirectoryTableWrap } from "../directory-table/directoryTable";
 import { EmptyHint } from "./QueryState";
+import { useAccess } from "../../utilities/useAccess";
 
 /* ------------------------------------------------------------------ */
 /* Actions                                                             */
@@ -78,6 +79,8 @@ export function ZoneSourcePill({ inherited, staged = false }) {
 }
 
 function ToggleVisibilityButton({ isEnabled, disabled, onClick, label }) {
+  const { canCreate } = useAccess("zoneRecord");
+  if (!canCreate) return null;
   return (
     <Button
       size="sm"
@@ -95,6 +98,8 @@ function ToggleVisibilityButton({ isEnabled, disabled, onClick, label }) {
 }
 
 function ResetButton({ disabled, onClick, label = "Reset" }) {
+  const { canCreate } = useAccess("zoneRecord");
+  if (!canCreate) return null;
   return (
     <Button
       size="sm"
@@ -131,6 +136,7 @@ export function ZonePriceEditor({
   onSave,
 }) {
   const catalogMoney = useMasterCatalogMoney();
+  const { canCreate } = useAccess("zoneRecord");
   // Show the stored zone price when one exists (even while overlays are
   // staged/off); otherwise the effective price, which equals master.
   const shown = zonePrice != null && zonePrice !== "" ? zonePrice : price;
@@ -154,7 +160,7 @@ export function ZonePriceEditor({
         type="text"
         inputMode="decimal"
         value={draft}
-        disabled={disabled}
+        disabled={disabled || !canCreate}
         onChange={(e) => {
           const next = e.target.value.replace(",", ".");
           // digits with at most one dot and two decimals
@@ -363,6 +369,7 @@ export function ZoneCategoriesTable({
   onReset,
 }) {
   const [expanded, setExpanded] = useState({});
+  const { canCreate } = useAccess("zoneRecord");
   const q = String(searchTerm || "").trim().toLowerCase();
 
   const rows = useMemo(
@@ -396,8 +403,9 @@ export function ZoneCategoriesTable({
   return (
     <DirectoryTableWrap>
       <p style={{ margin: 0, padding: "12px 16px 0", color: "#5c6673", fontSize: 13 }}>
-        Hide/show categories and items for this zone, or set a zone price. Ordering follows the
-        master catalog.
+        {canCreate
+          ? "Hide/show categories and items for this zone, or set a zone price. Ordering follows the master catalog."
+          : "Categories and items as this zone sees them. Ordering follows the master catalog."}
       </p>
       <div style={{ maxHeight: 560, overflow: "auto" }}>
         <table className="jd-tbl" style={{ minWidth: 560 }}>
@@ -574,9 +582,11 @@ export function ZoneCategoriesTable({
                                             <button
                                               key={link.addOnCategoryId}
                                               type="button"
-                                              disabled={disabled}
+                                              disabled={disabled || !canCreate}
                                               title={
-                                                link.isEnabled
+                                                !canCreate
+                                                  ? undefined
+                                                  : link.isEnabled
                                                   ? "Click to hide this add-on group on this item in the zone"
                                                   : "Click to show this add-on group on this item in the zone"
                                               }
@@ -604,7 +614,7 @@ export function ZoneCategoriesTable({
                                                   : "var(--canvas)",
                                                 color: link.isEnabled ? "var(--ink)" : "var(--muted)",
                                                 textDecoration: link.isEnabled ? "none" : "line-through",
-                                                cursor: disabled ? "not-allowed" : "pointer",
+                                                cursor: !canCreate ? "default" : disabled ? "not-allowed" : "pointer",
                                                 font: "inherit",
                                                 fontSize: 12,
                                               }}
@@ -938,6 +948,7 @@ export function ZoneRepairSection({ repair, disabled, onSave, onReset }) {
 
 export function ZoneCopyOverlays({ zoneId, zones }) {
   const { success, error: toastError } = useToaster();
+  const { canCreate } = useAccess("zoneRecord");
   const [fromZoneId, setFromZoneId] = useState("");
   const [copyFrom, { isLoading: copying }] = useCopyZoneCatalogOverridesMutation();
 
@@ -960,7 +971,7 @@ export function ZoneCopyOverlays({ zoneId, zones }) {
     }
   };
 
-  if (!options.length) return null;
+  if (!options.length || !canCreate) return null;
 
   return (
     <div style={{ padding: 12, borderTop: "1px solid var(--line)" }}>

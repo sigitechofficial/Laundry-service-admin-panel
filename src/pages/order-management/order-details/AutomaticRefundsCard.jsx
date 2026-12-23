@@ -5,6 +5,7 @@ import {
   useRetryAutomaticRefundMutation,
 } from "../../../store/services/api";
 import useToaster from "../../../components/ui/Toaster";
+import { useAccess } from "../../../utilities/useAccess";
 import { formatDate } from "../../../utilities/formatters";
 import { OdCard } from "./OrderDetailsChrome";
 
@@ -22,6 +23,7 @@ const STATUS = {
  */
 export default function AutomaticRefundsCard({ bookingId, onChanged }) {
   const { success, error: toastError } = useToaster();
+  const { canCreate } = useAccess("orderManagement");
   const { data } = useListBookingRefundsQuery(bookingId, { skip: !bookingId });
   const [retry, { isLoading: retrying }] = useRetryAutomaticRefundMutation();
   const [cancel, { isLoading: stopping }] = useCancelAutomaticRefundMutation();
@@ -79,7 +81,7 @@ export default function AutomaticRefundsCard({ bookingId, onChanged }) {
               <div style={{ fontSize: 12, color: "#6B7280" }}>
                 The amount is worked out again from Stripe on every try, so a refund is never sent twice.
               </div>
-              {row.status !== "cancelled" && row.status !== "running" ? (
+              {canCreate && row.status !== "cancelled" && row.status !== "running" ? (
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <Button size="sm" onClick={() => run(retry, row, "Refund sent")} disabled={retrying || stopping}>
                     {retrying ? "Retrying…" : "Retry now"}

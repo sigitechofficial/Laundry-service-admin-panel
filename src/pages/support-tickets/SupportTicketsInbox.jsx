@@ -21,6 +21,7 @@ import { ManualReviewPill, PriorityPill, SafetyPill, StatusPill } from "./suppor
 import { QUEUES, categoryOptions, payloadOf, staffRaiserText, timeAgo, when } from "./supportTicketUtils";
 import { RAISED_BY_OPTIONS, raisedByQuery } from "./staffTicketFilters";
 import NewTicketModal from "./NewTicketModal";
+import { useAccess } from "../../utilities/useAccess";
 import styles from "./SupportTickets.module.css";
 
 const PAGE_SIZE = 25;
@@ -38,6 +39,7 @@ export default function SupportTicketsInbox() {
   const q = params.get("q") || "";
   const [search, setSearch] = useState(q);
   const [newOpen, setNewOpen] = useState(false);
+  const { canCreate } = useAccess("supportTickets");
   const queuesRef = useRef(null);
 
   // On a phone the queue row scrolls sideways: keep the chosen queue in view.
@@ -190,7 +192,7 @@ export default function SupportTicketsInbox() {
       <PageHeader
         title="Support tickets"
         description="Problems reported by customers and shops, and tickets logged from phone or email"
-        actions={<Button onClick={() => setNewOpen(true)}>New ticket</Button>}
+        actions={canCreate ? <Button onClick={() => setNewOpen(true)}>New ticket</Button> : null}
       />
 
       <div ref={queuesRef} className={styles.queues} role="tablist" aria-label="Queues">

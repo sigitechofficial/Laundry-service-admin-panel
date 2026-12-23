@@ -12,6 +12,7 @@ import {
   useGetShopAssignmentPolicyQuery,
   useUpdateShopAssignmentPolicyMutation,
 } from "../../store/services/api";
+import { useAccess } from "../../utilities/useAccess";
 
 const CARD = {
   padding: 16,
@@ -159,6 +160,7 @@ export default function ShopRoutingPolicyCard({ shopUserId }) {
   });
   const [updatePolicy, { isLoading: saving }] =
     useUpdateShopAssignmentPolicyMutation();
+  const { canUpdate } = useAccess("shopManagement");
 
   const policy = data?.data ?? data;
   const acceptCapacity = policy?.acceptCapacity ?? null;
@@ -240,11 +242,14 @@ export default function ShopRoutingPolicyCard({ shopUserId }) {
         <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 16 }}>
           <SlotCapacityUsage capacity={acceptCapacity} />
 
+          <fieldset disabled={!canUpdate} style={{ display: "contents" }}>
+
           <div>
             <Toggle
               checked={preferredEligible}
               onChange={(e) => setPreferredEligible(e.target.checked)}
               label="Eligible for preferred routing"
+              disabled={!canUpdate}
             />
             <p style={HINT}>
               When off, returning customers who last used this shop are offered
@@ -257,6 +262,7 @@ export default function ShopRoutingPolicyCard({ shopUserId }) {
               checked={!marketplaceHold}
               onChange={(e) => setMarketplaceHold(!e.target.checked)}
               label="Receive new marketplace offers"
+              disabled={!canUpdate}
             />
             <p style={HINT}>
               When off, this shop gets no new orders at all. Orders already
@@ -274,6 +280,7 @@ export default function ShopRoutingPolicyCard({ shopUserId }) {
               checked={acceptCapOverride}
               onChange={(e) => setAcceptCapOverride(e.target.checked)}
               label="Custom slot capacity for this shop"
+              disabled={!canUpdate}
             />
             <p style={HINT}>
               Override the all-shops setting (Policies → Runtime checks) for
@@ -347,11 +354,15 @@ export default function ShopRoutingPolicyCard({ shopUserId }) {
             </>
           )}
 
-          <div>
-            <Button onClick={handleSave} disabled={saving}>
-              {saving ? "Saving…" : "Save routing settings"}
-            </Button>
-          </div>
+          </fieldset>
+
+          {canUpdate ? (
+            <div>
+              <Button onClick={handleSave} disabled={saving}>
+                {saving ? "Saving…" : "Save routing settings"}
+              </Button>
+            </div>
+          ) : null}
         </div>
       )}
     </div>

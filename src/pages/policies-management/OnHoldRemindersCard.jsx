@@ -4,6 +4,8 @@ import { Notice, Toggle } from "../misc-kit";
 import { DirectoryFormCard } from "../directory-table/directoryTable";
 import useToaster from "../../components/ui/Toaster";
 import { useUpdateRuntimeSettingsMutation } from "../../store/services/api";
+import { useAccess } from "../../utilities/useAccess";
+import ReadOnlyFields from "../services-management/ReadOnlyFields";
 
 const muted = { fontSize: 13, color: "var(--muted, #6b7280)", margin: 0 };
 
@@ -20,6 +22,7 @@ function intIn(value, min, max) {
  */
 export default function OnHoldRemindersCard({ settings }) {
   const { success, error: showError } = useToaster();
+  const { canUpdate } = useAccess("policiesManagement");
   const [updateSettings, { isLoading: saving }] = useUpdateRuntimeSettingsMutation();
   const [enabled, setEnabled] = useState(true);
   const [hours, setHours] = useState("6");
@@ -58,6 +61,7 @@ export default function OnHoldRemindersCard({ settings }) {
       <div style={{ display: "grid", gap: 14 }}>
         <Toggle
           checked={enabled}
+          disabled={!canUpdate}
           onChange={(e) => setEnabled(e.target.checked)}
           label="Send reminders automatically"
         />
@@ -67,14 +71,14 @@ export default function OnHoldRemindersCard({ settings }) {
             hint="After the hold, then after each reminder (1–168)"
             error={hoursOk ? undefined : "Whole hours from 1 to 168"}
           >
-            <Input value={hours} onChange={(e) => setHours(e.target.value)} inputMode="numeric" disabled={!enabled} />
+            <Input value={hours} onChange={(e) => setHours(e.target.value)} inputMode="numeric" disabled={!enabled || !canUpdate} />
           </Field>
           <Field
             label="Most reminders per hold"
             hint="Automatic reminders stop after this many (1–10)"
             error={maxOk ? undefined : "A whole number from 1 to 10"}
           >
-            <Input value={maxCount} onChange={(e) => setMaxCount(e.target.value)} inputMode="numeric" disabled={!enabled} />
+            <Input value={maxCount} onChange={(e) => setMaxCount(e.target.value)} inputMode="numeric" disabled={!enabled || !canUpdate} />
           </Field>
         </div>
         <Notice tone={enabled ? "info" : "warning"}>
@@ -83,11 +87,13 @@ export default function OnHoldRemindersCard({ settings }) {
             : "Off for every shop: the shop app and the order page show \"Remind customer\" so the shop or an admin can remind by hand."}
         </Notice>
         <p style={muted}>A reminder by hand can be sent once every 30 minutes for an order.</p>
-        <div>
-          <Button onClick={save} disabled={saving || !hoursOk || !maxOk}>
-            {saving ? "Saving…" : "Save on-hold reminders"}
-          </Button>
-        </div>
+        {canUpdate ? (
+          <div>
+            <Button onClick={save} disabled={saving || !hoursOk || !maxOk}>
+              {saving ? "Saving…" : "Save on-hold reminders"}
+            </Button>
+          </div>
+        ) : null}
       </div>
     </DirectoryFormCard>
   );

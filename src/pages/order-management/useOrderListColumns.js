@@ -1,5 +1,6 @@
 import { createElement as h, useMemo } from "react";
 import OrderAssignActionButton from "./order-modals/OrderAssignActionButton";
+import { useAccess } from "../../utilities/useAccess";
 import {
   DirectoryActionDelete,
   DirectoryActionView,
@@ -30,6 +31,7 @@ export function useOrderListColumns({
   hideCustomer = false,
   extraColumns = [],
 }) {
+  const { canDelete } = useAccess("orderManagement");
   return useMemo(
     () => [
       {
@@ -202,14 +204,16 @@ export function useOrderListColumns({
               "aria-label": `View order ${row.orderId}`,
               onClick: () => navigate(`/orders/details/${row.id}`),
             }),
-            h(DirectoryActionDelete, {
-              title: "Delete order",
-              "aria-label": `Delete order ${row.orderId}`,
-              onClick: () => setDeleteModal({ open: true, orderId: row.id }),
-            })
+            canDelete
+              ? h(DirectoryActionDelete, {
+                  title: "Delete order",
+                  "aria-label": `Delete order ${row.orderId}`,
+                  onClick: () => setDeleteModal({ open: true, orderId: row.id }),
+                })
+              : null
           ),
       },
     ],
-    [extraColumns, hideCustomer, navigate, setAssignModal, setDeleteModal, showAssign]
+    [canDelete, extraColumns, hideCustomer, navigate, setAssignModal, setDeleteModal, showAssign]
   );
 }

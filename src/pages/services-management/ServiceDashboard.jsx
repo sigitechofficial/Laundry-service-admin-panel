@@ -40,6 +40,8 @@ import {
 import { getApiErrorMessage } from "../../store/services/apiErrors";
 import CategoryAddOnsModal from "./CategoryAddOnsModal";
 import { EmptyHint, QueryState } from "./QueryState";
+import ReadOnlyFields from "./ReadOnlyFields";
+import { useAccess } from "../../utilities/useAccess";
 import {
   DirectoryDotPill,
   DirectoryMetrics,
@@ -169,6 +171,7 @@ function ServiceCategoriesExpandableTable({
   onReorderCategories,
   onReorderSubCategories,
   reorderDisabled = false,
+  canReorder = true,
 }) {
   const catalogMoney = useMasterCatalogMoney();
   const { error: toastReorderError } = useToaster();
@@ -289,7 +292,9 @@ function ServiceCategoriesExpandableTable({
   return (
     <DirectoryTableWrap>
       <p style={{ margin: 0, padding: "12px 16px 0", color: "#5c6673", fontSize: 13 }}>
-        Drag the grip handle to reorder categories and sub-categories.
+        {canReorder
+          ? "Drag the grip handle to reorder categories and sub-categories."
+          : "Categories and sub-categories in customer order."}
       </p>
       <div style={{ maxHeight: 520, overflow: "auto" }}>
         <table className="jd-tbl" style={{ minWidth: 940 }}>
@@ -333,6 +338,7 @@ function ServiceCategoriesExpandableTable({
                     style={{ cursor: "pointer", background: rowBg }}
                   >
                     <td onClick={(e) => e.stopPropagation()}>
+                      {canReorder ? (
                       <span
                         draggable={!reorderDisabled && !searchTerm?.trim()}
                         onDragStart={(e) => {
@@ -349,6 +355,7 @@ function ServiceCategoriesExpandableTable({
                       >
                         <TbGripVertical size={18} />
                       </span>
+                      ) : null}
                     </td>
                     <td>
                       <Button
@@ -428,6 +435,7 @@ function ServiceCategoriesExpandableTable({
                                     }}
                                   >
                                     <td>
+                                      {canReorder ? (
                                       <span
                                         draggable={!reorderDisabled}
                                         onDragStart={(e) => {
@@ -453,6 +461,7 @@ function ServiceCategoriesExpandableTable({
                                       >
                                         <TbGripVertical size={16} />
                                       </span>
+                                      ) : null}
                                     </td>
                                     <td style={{ fontWeight: 500 }}>
                                       {sub.name ?? "—"}
@@ -487,6 +496,10 @@ function ServiceCategoriesExpandableTable({
 
 export default function ServiceDashboard() {
   const navigate = useNavigate();
+  const { canCreate, canUpdate, canDelete } = useAccess("serviceManagement");
+  // Zone overlays (hide/show, zone price, reset, copy) are zone records.
+  const { canCreate: canEditZone } = useAccess("zoneRecord");
+  const canConfigure = canCreate || canDelete;
   const { isZoneMode, zoneId, zoneName, zones } = useCatalogScope();
   const [selectedServiceId, setSelectedServiceId] = useState(null);
   const [globalSearch, setGlobalSearch] = useState("");
@@ -992,6 +1005,7 @@ export default function ServiceDashboard() {
   };
 
   const saving = addServiceLoading || editServiceLoading;
+  const readOnly = serviceModal.type === "update" ? !canUpdate : !canCreate;
 
   const openAddService = () =>
     setServiceModal({
@@ -1132,10 +1146,12 @@ export default function ServiceDashboard() {
           )}
           {isZoneMode ? null : (
             <>
-              <Button variant="secondary" onClick={() => setConfigureOpen(true)}>
-                Configure
-              </Button>
-              <Button onClick={openAddService}>Add Service</Button>
+              {canConfigure ? (
+                <Button variant="secondary" onClick={() => setConfigureOpen(true)}>
+                  Configure
+                </Button>
+              ) : null}
+              {canCreate ? <Button onClick={openAddService}>Add Service</Button> : null}
             </>
           )}
         </>
@@ -1198,8 +1214,12 @@ export default function ServiceDashboard() {
             <div style={{ fontWeight: 700, color: "#0e131c" }}>Services</div>
             <p style={{ margin: "4px 0 0", fontSize: 13, color: "#5c6673" }}>
               {isZoneMode
-                ? "Select a service. Use ⋯ to hide or show it in this zone."
-                : "Drag the grip to set customer tab order."}
+                ? canEditZone
+                  ? "Select a service. Use ⋯ to hide or show it in this zone."
+                  : "Select a service."
+                : canUpdate
+                  ? "Drag the grip to set customer tab order."
+                  : "Select a service."}
             </p>
           </div>
           <div style={{ padding: 8 }}>
@@ -1267,7 +1287,7 @@ export default function ServiceDashboard() {
                     opacity: zoneHidden && !isActive ? 0.6 : 1,
                   }}
                 >
-                  {isZoneMode ? null : (
+                  {isZoneMode || !canUpdate ? null : (
                     <span
                       draggable={!serviceReorderLoading}
                       onDragStart={(e) => {
@@ -1312,6 +1332,7 @@ export default function ServiceDashboard() {
                         : ""}
                     </div>
                   </div>
+                  {isZoneMode && !canEditZone ? null : (
                   <Button
                     size="sm"
                     variant={isActive ? "secondary" : "ghost"}
@@ -1325,6 +1346,7 @@ export default function ServiceDashboard() {
                   >
                     ⋯
                   </Button>
+                  )}
                   {menuServiceId === service.id && isZoneMode ? (
                     <div
                       role="menu"
@@ -1407,8 +1429,8 @@ export default function ServiceDashboard() {
                         Configure
                       </Button>
                       <Button variant="ghost" size="sm" onClick={handleEditFromMenu}>
-                        <TbPencil size={16} />
-                        Edit
+                        {canUpdate ? <TbPencil size={16} /> : <IoEye size={16} />}
+                        {canUpdate ? "Edit" : "View"}
                       </Button>
                     </div>
                   ) : null}
@@ -1457,6 +1479,7 @@ export default function ServiceDashboard() {
                     · in {zoneName}
                   </p>
                 </div>
+                {canEditZone ? (
                 <div style={{ display: "flex", gap: 8 }}>
                   {selectedZoneService.inherited === false ? (
                     <Button
@@ -1496,6 +1519,7 @@ export default function ServiceDashboard() {
                       : "Show service in this zone"}
                   </Button>
                 </div>
+                ) : null}
               </div>
 
               <ZoneServicePreferences
@@ -1562,16 +1586,20 @@ export default function ServiceDashboard() {
                 </p>
               </div>
               <div style={{ display: "flex", gap: 8 }}>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setCategoryModalOpen(true)}
-                >
-                  Add Category
-                </Button>
-                <Button size="sm" onClick={() => setConfigureOpen(true)}>
-                  Link prefs &amp; categories
-                </Button>
+                {canCreate ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setCategoryModalOpen(true)}
+                  >
+                    Add Category
+                  </Button>
+                ) : null}
+                {canConfigure ? (
+                  <Button size="sm" onClick={() => setConfigureOpen(true)}>
+                    Link prefs &amp; categories
+                  </Button>
+                ) : null}
               </div>
             </div>
           ) : null}
@@ -1629,10 +1657,11 @@ export default function ServiceDashboard() {
               onViewAddOns={({ categoryName, subCategories }) =>
                 setAddOnsModal({ open: true, categoryName, subCategories })
               }
+              canReorder={canUpdate}
               onReorderCategories={handleReorderCategories}
               onReorderSubCategories={handleReorderSubCategories}
               reorderDisabled={
-                categoryReorderLoading || subReorderLoading || Boolean(globalSearch?.trim())
+                !canUpdate || categoryReorderLoading || subReorderLoading || Boolean(globalSearch?.trim())
               }
             />
           )}
@@ -1673,7 +1702,13 @@ export default function ServiceDashboard() {
 
       <Modal
         open={serviceModal.open}
-        title={serviceModal.type === "update" ? "Update Service" : "Add Service"}
+        title={
+          readOnly
+            ? "View Service"
+            : serviceModal.type === "update"
+              ? "Update Service"
+              : "Add Service"
+        }
         onClose={closeServiceModal}
         secondaryLabel="Cancel"
         primaryLabel={
@@ -1685,12 +1720,17 @@ export default function ServiceDashboard() {
               ? "Update Service"
               : "Add Service"
         }
-        onPrimary={() => {
-          if (saving) return;
-          if (serviceModal.type === "update") handleEditService();
-          else handleAddService();
-        }}
+        onPrimary={
+          readOnly
+            ? undefined
+            : () => {
+                if (saving) return;
+                if (serviceModal.type === "update") handleEditService();
+                else handleAddService();
+              }
+        }
       >
+        <ReadOnlyFields disabled={readOnly}>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <ImageField
             label="Service Image"
@@ -1717,6 +1757,7 @@ export default function ServiceDashboard() {
             />
           </Field>
         </div>
+        </ReadOnlyFields>
       </Modal>
     </CatalogChrome>
   );

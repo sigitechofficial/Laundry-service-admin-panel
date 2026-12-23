@@ -27,6 +27,8 @@ import { customerShopStat } from "../order-management/returningCustomerStat";
 import AssignCustomerShopModal from "../customer-management/AssignCustomerShopModal";
 import UnlinkCustomerShopModal from "../customer-management/UnlinkCustomerShopModal";
 import CustomerRoutingEventsPanel from "../customer-management/CustomerRoutingEventsPanel";
+import { useAccess } from "../../utilities/useAccess";
+import { isEmployeePermissionSession } from "../../utilities/authStorage";
 
 const CARD = {
   padding: 16,
@@ -74,6 +76,9 @@ export default function ShopCustomersTab({ shopId, currencySymbol = "" }) {
   );
   const [excludeCustomer] = useExcludeCustomerFromShopMutation();
   const [includeCustomer] = useIncludeCustomerForShopMutation();
+  const { canCreate, canDelete } = useAccess("customerManagement");
+  // /customerShopExclusions is not open to staff accounts on the server.
+  const isStaff = isEmployeePermissionSession();
 
   const payload = data?.data ?? data ?? {};
   // The page's shopId is the business-info id; exclude / include / assign need
@@ -244,20 +249,22 @@ export default function ShopCustomersTab({ shopId, currencySymbol = "" }) {
               navigate(`/customer-management/details/${row.customerId}`)
             }
           />
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() =>
-              setAssignTarget({
-                customerId: row.customerId,
-                name: row.name,
-              })
-            }
-            title="Assign preferred shop for new orders"
-          >
-            Assign
-          </Button>
-          {row.hasActiveAssignment ? (
+          {canCreate ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                setAssignTarget({
+                  customerId: row.customerId,
+                  name: row.name,
+                })
+              }
+              title="Assign preferred shop for new orders"
+            >
+              Assign
+            </Button>
+          ) : null}
+          {canDelete && row.hasActiveAssignment ? (
             <Button
               variant="secondary"
               size="sm"
@@ -273,23 +280,25 @@ export default function ShopCustomersTab({ shopId, currencySymbol = "" }) {
               Unlink
             </Button>
           ) : null}
-          <Button
-            variant={row.isExcluded ? "secondary" : "danger"}
-            size="sm"
-            disabled={busyId === row.customerId}
-            onClick={() => toggleExclusion(row)}
-            title={
-              row.isExcluded
-                ? "Allow this customer’s orders to reach this shop again"
-                : "Stop routing this customer’s new orders to this shop (bad experience)"
-            }
-          >
-            {busyId === row.customerId
-              ? "…"
-              : row.isExcluded
-                ? "Include"
-                : "Exclude"}
-          </Button>
+          {isStaff ? null : (
+            <Button
+              variant={row.isExcluded ? "secondary" : "danger"}
+              size="sm"
+              disabled={busyId === row.customerId}
+              onClick={() => toggleExclusion(row)}
+              title={
+                row.isExcluded
+                  ? "Allow this customer’s orders to reach this shop again"
+                  : "Stop routing this customer’s new orders to this shop (bad experience)"
+              }
+            >
+              {busyId === row.customerId
+                ? "…"
+                : row.isExcluded
+                  ? "Include"
+                  : "Exclude"}
+            </Button>
+          )}
         </DirectoryActions>
       ),
     },

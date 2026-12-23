@@ -29,6 +29,7 @@ import {
   useGetPendingAgentsQuery,
   useGetRejectedAgentsQuery,
 } from "../../store/services/api";
+import { useAccess } from "../../utilities/useAccess";
 
 const TAB_ROW = {
   display: "flex",
@@ -101,6 +102,7 @@ export default function PendingAgents() {
 
   const { approve, reject, reopen, busy: isUpdating } = useAgentApprovalActions();
   const [reopenRow, setReopenRow] = useState(null);
+  const { canUpdate } = useAccess("shopManagement");
 
   const [rejectModal, setRejectModal] = useState(EMPTY_REJECT);
 
@@ -234,7 +236,7 @@ export default function PendingAgents() {
         render: (row) => (
           <DirectoryActions>
             <DirectoryActionView onClick={() => navigate(visitPaths.registration(row.id))} />
-            {isRejectedTab ? (
+            {!canUpdate ? null : isRejectedTab ? (
               <Button
                 size="sm"
                 disabled={isUpdating}
@@ -265,7 +267,7 @@ export default function PendingAgents() {
         ),
       },
     ];
-  }, [handleApprove, isRejectedTab, isUpdating, navigate, openRejectModal]);
+  }, [canUpdate, handleApprove, isRejectedTab, isUpdating, navigate, openRejectModal]);
 
   const listError = isRejectedTab ? rejectedError : pendingError;
   const refetchList = isRejectedTab ? refetchRejected : refetchPending;

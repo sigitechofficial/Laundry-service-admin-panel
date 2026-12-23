@@ -26,9 +26,14 @@ import {
   useReorderReviewReasonCodesMutation,
 } from "../../store/services/api";
 import useToaster from "../../components/ui/Toaster";
+import { useAccess } from "../../utilities/useAccess";
+import { isEmployeePermissionSession } from "../../utilities/authStorage";
 
 export default function ReviewReasonCodes() {
   const { success, error: showError } = useToaster();
+  const { canCreate, canUpdate, canDelete } = useAccess("reviewReasonCodes");
+  // The reorder route has no staff permission, so the server refuses it for every staff account.
+  const canReorder = !isEmployeePermissionSession();
   const [tab, setTab] = useState("all");
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [reasonToEdit, setReasonToEdit] = useState(null);
@@ -168,14 +173,16 @@ export default function ReviewReasonCodes() {
         title="Review reason codes"
         description="Positive and negative reasons customers select when rating shops"
         actions={
-          <Button
-            onClick={() => {
-              setReasonToEdit(null);
-              setAddModalOpen(true);
-            }}
-          >
-            Add reason
-          </Button>
+          canCreate ? (
+            <Button
+              onClick={() => {
+                setReasonToEdit(null);
+                setAddModalOpen(true);
+              }}
+            >
+              Add reason
+            </Button>
+          ) : null
         }
       />
 
@@ -198,11 +205,13 @@ export default function ReviewReasonCodes() {
         </div>
       ) : null}
 
+      {canReorder ? (
       <p className="jd-field__hint" style={{ margin: "0 0 10px", display: "flex", alignItems: "center", gap: 6 }}>
         <span aria-hidden="true" style={{ fontSize: 15, color: "#94a3b8" }}>⠿</span>
         Drag the handle to reorder how reasons appear to customers. The order is saved automatically.
         {isReordering ? <span style={{ color: "var(--muted)" }}>· Saving…</span> : null}
       </p>
+      ) : null}
 
       <DirectoryTableWrap
         toolbar={
@@ -248,12 +257,13 @@ export default function ReviewReasonCodes() {
                 orderedRows.map((row, index) => (
                   <tr
                     key={row.id}
-                    draggable
+                    draggable={canReorder}
                     onDragStart={(e) => {
                       dragIndexRef.current = index;
                       e.dataTransfer.effectAllowed = "move";
                     }}
                     onDragOver={(e) => {
+                      if (!canReorder) return;
                       e.preventDefault();
                       e.dataTransfer.dropEffect = "move";
                       if (dragOverIndex !== index) setDragOverIndex(index);
@@ -263,6 +273,7 @@ export default function ReviewReasonCodes() {
                       setDragOverIndex(null);
                     }}
                     onDrop={(e) => {
+                      if (!canReorder) return;
                       e.preventDefault();
                       handleRowDrop(index);
                     }}
@@ -277,10 +288,12 @@ export default function ReviewReasonCodes() {
                   >
                     <td
                       className="jd-tbl--center jd-tbl--text"
-                      title="Drag to reorder"
-                      style={{ cursor: "grab", color: "#94a3b8" }}
+                      title={canReorder ? "Drag to reorder" : undefined}
+                      style={{ cursor: canReorder ? "grab" : "default", color: "#94a3b8" }}
                     >
-                      <span style={{ fontSize: 18, lineHeight: 1, userSelect: "none" }}>⠿</span>
+                      {canReorder ? (
+                        <span style={{ fontSize: 18, lineHeight: 1, userSelect: "none" }}>⠿</span>
+                      ) : null}
                     </td>
                     <td className="jd-tbl--left jd-tbl--text">
                       <DirectoryIdentity
@@ -299,19 +312,23 @@ export default function ReviewReasonCodes() {
                     <td className="jd-tbl--right jd-tbl--actions">
                       <DirectoryActions>
                         <DirectoryActionView onClick={() => setViewRow(row)} />
-                        <DirectoryActionEdit
-                          onClick={() => {
-                            const full = reasons.find((r) => r.id === row.id);
-                            setReasonToEdit(full || row);
-                            setAddModalOpen(true);
-                          }}
-                        />
-                        <DirectoryActionDelete
-                          onClick={() => {
-                            setReasonToDelete(row);
-                            setDeleteConfirmOpen(true);
-                          }}
-                        />
+                        {canUpdate ? (
+                          <DirectoryActionEdit
+                            onClick={() => {
+                              const full = reasons.find((r) => r.id === row.id);
+                              setReasonToEdit(full || row);
+                              setAddModalOpen(true);
+                            }}
+                          />
+                        ) : null}
+                        {canDelete ? (
+                          <DirectoryActionDelete
+                            onClick={() => {
+                              setReasonToDelete(row);
+                              setDeleteConfirmOpen(true);
+                            }}
+                          />
+                        ) : null}
                       </DirectoryActions>
                     </td>
                   </tr>
@@ -338,7 +355,7 @@ export default function ReviewReasonCodes() {
               { label: "Status", value: viewRow?.status ? "Active" : "Inactive" },
             ]}
           />
-          {viewRow ? (
+          {viewRow && canUpdate ? (
             <div>
               <p className="jd-field__hint" style={{ margin: "0 0 8px" }}>Active</p>
               <StatusToggle

@@ -23,6 +23,7 @@ import {
   Table,
 } from "../../design-system";
 import { PaginationBar, Toggle } from "../misc-kit";
+import { useAccess } from "../../utilities/useAccess";
 import useToaster from "../../components/ui/Toaster";
 import {
   IMAGE_UPLOAD_ACCEPT,
@@ -772,6 +773,7 @@ export default function BannersPage() {
   const [createBanner, { isLoading: creating }] = useCreateBannerMutation();
   const [updateBanner, { isLoading: updating }] = useUpdateBannerMutation();
   const [deleteBanner, { isLoading: deleting }] = useDeleteBannerMutation();
+  const { canCreate, canUpdate, canDelete } = useAccess("promotion");
 
   const services = useMemo(() => extractList(servicesResponse, "services", "data"), [servicesResponse]);
   const categories = useMemo(() => extractList(categoriesResponse, "categories", "data"), [categoriesResponse]);
@@ -1002,8 +1004,8 @@ export default function BannersPage() {
       render: (row) => (
         <DirectoryActions>
           <DirectoryActionView onClick={() => setViewRow(row)} />
-          <DirectoryActionEdit onClick={() => openEdit(row)} />
-          <DirectoryActionDelete onClick={() => setDeleteTarget(row)} />
+          {canUpdate ? <DirectoryActionEdit onClick={() => openEdit(row)} /> : null}
+          {canDelete ? <DirectoryActionDelete onClick={() => setDeleteTarget(row)} /> : null}
         </DirectoryActions>
       ),
     },
@@ -1016,7 +1018,7 @@ export default function BannersPage() {
       <PageHeader
         title="Banners & Offers"
         description="Promotional banners shown in the customer app and on the website."
-        actions={<Button onClick={openCreate}>Create Banner</Button>}
+        actions={canCreate ? <Button onClick={openCreate}>Create Banner</Button> : null}
       />
 
       <DirectoryMetrics
@@ -1069,6 +1071,18 @@ export default function BannersPage() {
           { label: "Start", value: viewRow?.startDate },
           { label: "End", value: viewRow?.endDate },
           { label: "Status", value: viewRow?.isActive ? "Active" : "Inactive" },
+          // Without the edit screen, this is the only place to see the pictures.
+          ...(canUpdate
+            ? []
+            : [
+                ["Mobile app image", viewRow?._raw?.bannerImage],
+                ["Website image", viewRow?._raw?.webImage],
+              ]
+                .filter(([, path]) => path)
+                .map(([label, path]) => ({
+                  label,
+                  value: <img src={resolveBannerImageUrl(path)} alt={label} style={{ maxWidth: "100%", maxHeight: 160 }} />,
+                }))),
         ]}
       />
 

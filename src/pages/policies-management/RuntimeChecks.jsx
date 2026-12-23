@@ -19,6 +19,8 @@ import {
   useUpdateRevenueRampPolicyMutation,
   useUpdateRuntimeSettingsMutation,
 } from "../../store/services/api";
+import ReadOnlyFields from "../services-management/ReadOnlyFields";
+import { useAccess } from "../../utilities/useAccess";
 
 /**
  * Shops that set their own slot capacity (Shop → Order routing). Shown whether the
@@ -115,6 +117,7 @@ function RevenueRampCard() {
   const { data, isLoading, isError } = useGetRevenueRampPolicyQuery();
   const { data: zonesRes } = useGetAllZonesQuery();
   const [savePolicy, { isLoading: saving }] = useUpdateRevenueRampPolicyMutation();
+  const { canUpdate } = useAccess("policiesManagement");
   const policy = data?.data;
   const [enabled, setEnabled] = useState(false);
   const [allZones, setAllZones] = useState(true);
@@ -167,7 +170,7 @@ function RevenueRampCard() {
       ) : isError ? (
         <DirectoryError>Could not load the revenue ramp.</DirectoryError>
       ) : (
-        <>
+        <ReadOnlyFields disabled={!canUpdate}>
           <Notice tone={enabled ? "warning" : "info"}>
             {enabled
               ? "On. A new shop’s 1st order is 100% admin, the 2nd is 50/50, the 3rd is 100% shop, and the 4th onward uses the zone commission."
@@ -175,6 +178,7 @@ function RevenueRampCard() {
           </Notice>
           <div style={{ marginTop: 12 }}>
             <Toggle
+              disabled={!canUpdate}
               checked={enabled}
               onChange={(e) => setEnabled(e.target.checked)}
               label="Use the new-shop revenue ramp"
@@ -182,6 +186,7 @@ function RevenueRampCard() {
           </div>
           <div style={{ marginTop: 12 }}>
             <Toggle
+              disabled={!canUpdate}
               checked={allZones}
               onChange={(e) => setAllZones(e.target.checked)}
               label="Apply in all zones"
@@ -213,6 +218,7 @@ function RevenueRampCard() {
                       >
                         <input
                           type="checkbox"
+                          disabled={!canUpdate}
                           checked={zoneIds.includes(id)}
                           onChange={() => toggleZone(id)}
                         />
@@ -224,16 +230,18 @@ function RevenueRampCard() {
               </div>
             </div>
           )}
-          <div style={{ marginTop: 16 }}>
-            <Button onClick={handleSave} disabled={saving}>
-              {saving ? "Saving…" : "Save new-shop ramp"}
-            </Button>
-          </div>
+          {canUpdate ? (
+            <div style={{ marginTop: 16 }}>
+              <Button onClick={handleSave} disabled={saving}>
+                {saving ? "Saving…" : "Save new-shop ramp"}
+              </Button>
+            </div>
+          ) : null}
           <p style={{ fontSize: 13, color: "var(--muted, #6b7280)", margin: "12px 0 0" }}>
             Which shops are on the ramp and which orders used their steps:{" "}
             <Link to="/shop-management/shops">All Shops → Show “New-shop ramp”</Link>.
           </p>
-        </>
+        </ReadOnlyFields>
       )}
     </DirectoryFormCard>
   );
@@ -241,6 +249,7 @@ function RevenueRampCard() {
 
 export default function RuntimeChecks() {
   const { success, error: showError } = useToaster();
+  const { canUpdate } = useAccess("policiesManagement");
   const { data, isLoading, isError, refetch } = useGetRuntimeSettingsQuery();
   const [updateSettings, { isLoading: saving }] = useUpdateRuntimeSettingsMutation();
 
@@ -547,6 +556,7 @@ export default function RuntimeChecks() {
         <DirectoryError>Could not load runtime settings.</DirectoryError>
       ) : (
         <>
+          <ReadOnlyFields disabled={!canUpdate}>
           <DirectoryFormCard title="Driver geofence">
             <Notice tone={geofenceBypass ? "warning" : "info"}>
               {geofenceBypass
@@ -555,6 +565,7 @@ export default function RuntimeChecks() {
             </Notice>
             <div style={{ marginTop: 12 }}>
               <Toggle
+                disabled={!canUpdate}
                 checked={geofenceBypass}
                 onChange={(e) => setGeofenceBypass(e.target.checked)}
                 label="Bypass geofence distance check"
@@ -570,6 +581,7 @@ export default function RuntimeChecks() {
             hint="After the shop finalizes an invoice, the worker charges the remaining card balance. Changing delay does not rewrite bookings already scheduled."
           >
             <Toggle
+              disabled={!canUpdate}
               checked={autoChargeEnabled}
               onChange={(e) => setAutoChargeEnabled(e.target.checked)}
               label="Enable invoice auto-charge"
@@ -635,6 +647,7 @@ export default function RuntimeChecks() {
             hint="A customer becomes a shop's returning customer once that shop has completed the number of their orders set below. Their next order goes to that shop first for a private head-start window; if it doesn't accept in time, the order opens to all shops in the zone."
           >
             <Toggle
+              disabled={!canUpdate}
               checked={preferredShopEnabled}
               onChange={(e) => setPreferredShopEnabled(e.target.checked)}
               label="Send new bookings to preferred shop first"
@@ -682,6 +695,7 @@ export default function RuntimeChecks() {
             hint="How many pickups + deliveries one shop can have in one booking slot (e.g. 11:00–12:00). A new order needs room in its pickup slot and its delivery slot; other slots, days and future dates have their own room. Shops with a full slot are skipped so the order goes to others; if every shop is full, admins are alerted and the order is offered again when a slot frees. When off, there is no limit: a shop can take as many orders in a slot as it likes, including shops with their own capacity (Shop → Order routing); their numbers are kept for when this is on again. Admin assign always works."
           >
             <Toggle
+              disabled={!canUpdate}
               checked={shopAcceptCapEnabled}
               onChange={(e) => setShopAcceptCapEnabled(e.target.checked)}
               label="Use slot capacity for all shops"
@@ -726,6 +740,7 @@ export default function RuntimeChecks() {
             </Notice>
             <div style={{ marginTop: 12 }}>
               <Toggle
+                disabled={!canUpdate}
                 checked={zoneCatalogOverlaysEnabled}
                 onChange={(e) => setZoneCatalogOverlaysEnabled(e.target.checked)}
                 label="Zone catalog overlays"
@@ -744,6 +759,7 @@ export default function RuntimeChecks() {
             hint="Recurring bookings (Weekly / Every two weeks / Every four weeks) auto-generate the next order one interval AFTER the order date — not immediately after delivery. A background scheduler creates the next order when its time arrives."
           >
             <Toggle
+              disabled={!canUpdate}
               checked={recurringAutoCreate}
               onChange={(e) => setRecurringAutoCreate(e.target.checked)}
               label="Enable recurring auto-create"
@@ -781,6 +797,7 @@ export default function RuntimeChecks() {
               </Notice>
               <div style={{ marginTop: 12 }}>
                 <Toggle
+                  disabled={!canUpdate}
                   checked={recurringTestMode}
                   onChange={(e) => setRecurringTestMode(e.target.checked)}
                   label="Enable recurring test mode (compress interval to minutes)"
@@ -882,6 +899,7 @@ export default function RuntimeChecks() {
             hint="Cancellation, no-show, reschedule and storage fees. A fee the customer did not pay at the time (cash order, no card or card declined) is kept as an unpaid fee for the shop of that order and added to the customer's next bill."
           >
             <Toggle
+              disabled={!canUpdate}
               checked={outstandingFeesEnabled}
               onChange={(e) => setOutstandingFeesEnabled(e.target.checked)}
               label="Add unpaid fees to the customer's next bill"
@@ -924,7 +942,11 @@ export default function RuntimeChecks() {
             </div>
           </DirectoryFormCard>
 
-          <PromotionFundingCard value={promotionShopSharePercent} onChange={setPromotionShopSharePercent} />
+          <PromotionFundingCard
+            value={promotionShopSharePercent}
+            onChange={setPromotionShopSharePercent}
+            disabled={!canUpdate}
+          />
 
           <DirectoryFormCard
             title="Automatic card refunds"
@@ -933,6 +955,7 @@ export default function RuntimeChecks() {
             <StripeAccountPanel />
             <div style={{ marginTop: 16 }}>
               <Toggle
+                disabled={!canUpdate}
                 checked={autoRefundRetryEnabled}
                 onChange={(e) => setAutoRefundRetryEnabled(e.target.checked)}
                 label="Retry failed refunds automatically"
@@ -1022,13 +1045,17 @@ export default function RuntimeChecks() {
             </p>
           </DirectoryFormCard>
 
-          <Button onClick={handleSave} disabled={saving}>
-            {saving ? "Saving…" : "Save runtime checks"}
-          </Button>
+          {canUpdate ? (
+            <Button onClick={handleSave} disabled={saving}>
+              {saving ? "Saving…" : "Save runtime checks"}
+            </Button>
+          ) : null}
 
           <div style={{ marginTop: 24 }}>
             <OnHoldRemindersCard settings={settings} />
           </div>
+
+          </ReadOnlyFields>
 
           <div style={{ marginTop: 24 }}>
             <WhatsAppMessagesCard settings={settings} />

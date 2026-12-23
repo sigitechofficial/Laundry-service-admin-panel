@@ -1,4 +1,4 @@
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate, Link, Navigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import {
   useUpdateAdminEmployeeMutation,
@@ -10,6 +10,7 @@ import {
   useGetAllZonesQuery,
 } from "../../../store/services/api";
 import useToaster from "../../../components/ui/Toaster";
+import { useAccess } from "../../../utilities/useAccess";
 import { Button, Field, Input, PageHeader, Select } from "../../../design-system";
 import { Delay } from "../../../components/shared/Loaders";
 import { extractAdminEmployees } from "../extractAdminEmployees";
@@ -81,6 +82,7 @@ const defaultValues = {
 export default function EditEmployee() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { canUpdate } = useAccess("employeeManagement");
   const [enablePassword, setEnablePassword] = useState(false);
 
   const { data, currentData, isLoading: isListLoading, isFetching, isUninitialized, isError, refetch } =
@@ -226,6 +228,9 @@ export default function EditEmployee() {
       setEnablePassword(false);
     }
   }, [employee, reset]);
+
+  // Opened by URL without the edit right: show the read-only details instead.
+  if (!canUpdate) return <Navigate to={`/employee-management/details/${id}`} replace />;
 
   if (showInitialLoader) {
     return (

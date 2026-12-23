@@ -9,6 +9,7 @@ import { Rows, StatusPill, TicketCard, TicketPhoto } from "./supportTicketUi";
 import { capital, day, money, when } from "./supportTicketUtils";
 import { KIND_LABEL, RECIPIENT_LABEL, couponDetails, givenText, payerText, totalsText } from "./compensationForm";
 import { PhotoViewer } from "./TicketConversation";
+import { useAccess } from "../../utilities/useAccess";
 import GiveCompensationModal from "./GiveCompensationModal";
 import styles from "./TicketPage.module.css";
 
@@ -92,6 +93,7 @@ function CompensationSection({ ticket, onGive }) {
   const items = ticket?.compensation?.items || [];
   const totals = ticket?.compensation?.totals;
   const closed = ticket?.status === "closed";
+  const { canCreate } = useAccess("supportTickets");
   return (
     <TicketCard icon={LuGift} title="Compensation" collapsible>
       {items.length ? (
@@ -130,12 +132,14 @@ function CompensationSection({ ticket, onGive }) {
         <span className={styles.muted}>Nothing given on this ticket yet.</span>
       )}
       {items.length ? <strong style={{ fontSize: 13.5 }}>{totalsText(totals, money)}</strong> : null}
-      <div>
-        <Button size="sm" variant="secondary" onClick={onGive} disabled={closed}>
-          Give compensation
-        </Button>
-        {closed ? <span className={styles.muted}> Reopen the ticket first.</span> : null}
-      </div>
+      {canCreate ? (
+        <div>
+          <Button size="sm" variant="secondary" onClick={onGive} disabled={closed}>
+            Give compensation
+          </Button>
+          {closed ? <span className={styles.muted}> Reopen the ticket first.</span> : null}
+        </div>
+      ) : null}
     </TicketCard>
   );
 }

@@ -8,6 +8,7 @@ import {
   Textarea,
 } from "../../design-system";
 import useToaster from "../../components/ui/Toaster";
+import { useAccess } from "../../utilities/useAccess";
 import { BASE_URL } from "../../utilities/URL";
 import { LS_ACCESS_TOKEN } from "../../utilities/authStorage";
 import { fetchWithTimeout } from "../../store/services/fetchWithTimeout";
@@ -68,6 +69,7 @@ function chipTone(color) {
 }
 
 export default function FcmDebugPage() {
+  const { canCreate } = useAccess("fcmPushDebug");
   const { success, error: showError } = useToaster();
   const [token, setToken] = useState(DEFAULT_TOKEN);
   const [userId, setUserId] = useState("");
@@ -308,9 +310,11 @@ export default function FcmDebugPage() {
           <Button variant="secondary" disabled={busy} onClick={onCheckStatus}>
             Check Firebase Status
           </Button>
-          <Button disabled={busy} onClick={onSend}>
-            Send Test Notification
-          </Button>
+          {canCreate ? (
+            <Button disabled={busy} onClick={onSend}>
+              Send Test Notification
+            </Button>
+          ) : null}
           <Button variant="ghost" disabled={!logs || busy} onClick={onCopyLogs}>
             Copy all logs
           </Button>

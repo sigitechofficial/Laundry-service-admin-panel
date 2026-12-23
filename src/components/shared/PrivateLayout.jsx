@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from "react-router-dom";
 import { useSnackbar } from "notistack";
 import Layout from "./Layout";
 import { Delay } from "./Loaders";
+import ViewOnlyNotice from "./ViewOnlyNotice";
 import {
   startAdminForegroundNotifications,
   ensureAdminFcmRegistered,
@@ -62,6 +63,7 @@ export default function PrivateLayout() {
             </div>
           }
         >
+          <ViewOnlyNotice />
           <Outlet />
         </Suspense>
       }

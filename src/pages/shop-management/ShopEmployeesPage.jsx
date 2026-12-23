@@ -33,6 +33,7 @@ import {
   useGetAllEmployeesWithShopInfoQuery,
 } from "../../store/services/api";
 import { Delay } from "../../components/shared/Loaders";
+import { useAccess } from "../../utilities/useAccess";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -79,6 +80,7 @@ export default function ShopEmployeesPage() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [employeeIdToDelete, setEmployeeIdToDelete] = useState(null);
   const navigate = useNavigate();
+  const { canCreate, canUpdate, canDelete } = useAccess("shopManagement");
   const openEmployee = (row) => navigate(`/shop-management/employees/${row.id}`);
 
   const {
@@ -213,19 +215,23 @@ export default function ShopEmployeesPage() {
       render: (row) => (
         <DirectoryActions>
           <DirectoryActionView onClick={() => openEmployee(row)} />
-          <DirectoryActionEdit
-            onClick={() => {
-              const fullEmployee = employees.find((e) => e.id === row?.id);
-              setEmployeeToEdit(fullEmployee ?? null);
-              setAddEmployeeModalOpen(true);
-            }}
-          />
-          <DirectoryActionDelete
-            onClick={() => {
-              setEmployeeIdToDelete(row?.id ?? null);
-              setDeleteModalOpen(true);
-            }}
-          />
+          {canUpdate ? (
+            <DirectoryActionEdit
+              onClick={() => {
+                const fullEmployee = employees.find((e) => e.id === row?.id);
+                setEmployeeToEdit(fullEmployee ?? null);
+                setAddEmployeeModalOpen(true);
+              }}
+            />
+          ) : null}
+          {canDelete ? (
+            <DirectoryActionDelete
+              onClick={() => {
+                setEmployeeIdToDelete(row?.id ?? null);
+                setDeleteModalOpen(true);
+              }}
+            />
+          ) : null}
         </DirectoryActions>
       ),
     },
@@ -258,14 +264,16 @@ export default function ShopEmployeesPage() {
         title="Shop Employees"
         description="Filter employees by shop and manage shop staff records"
         actions={
-          <Button
-            onClick={() => {
-              setEmployeeToEdit(null);
-              setAddEmployeeModalOpen(true);
-            }}
-          >
-            Add Employee
-          </Button>
+          canCreate ? (
+            <Button
+              onClick={() => {
+                setEmployeeToEdit(null);
+                setAddEmployeeModalOpen(true);
+              }}
+            >
+              Add Employee
+            </Button>
+          ) : null
         }
       />
 

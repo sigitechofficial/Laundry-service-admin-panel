@@ -7,6 +7,7 @@ import {
 } from "../../store/services/api";
 import { DirectoryFormCard, DirectoryStack } from "../directory-table/directoryTable";
 import { DATE_TIME_FORMAT, formatDate } from "../../utilities/formatters";
+import { useAccess } from "../../utilities/useAccess";
 
 const INITIAL = { supportEmail: "", supportPhone: "", supportHours: "" };
 
@@ -64,6 +65,7 @@ export default function CustomerSupport() {
   const [form, setForm] = useState(INITIAL);
   const [errors, setErrors] = useState({});
   const toast = useToaster();
+  const { canUpdate } = useAccess("customerSupport");
 
   const { data: contactData, isLoading: isFetching } = useGetSupportContactQuery();
   const contact = contactData?.data;
@@ -109,6 +111,7 @@ export default function CustomerSupport() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (!canUpdate) return;
     const errs = validate();
     if (Object.keys(errs).length) {
       setErrors(errs);
@@ -144,7 +147,10 @@ export default function CustomerSupport() {
         }}
       >
         <form onSubmit={handleSubmit} noValidate style={{ flex: "1 1 0", maxWidth: 520 }}>
-          <DirectoryFormCard title="Update Support Contact" hint="All fields are required.">
+          <DirectoryFormCard
+            title={canUpdate ? "Update Support Contact" : "Support Contact"}
+            hint={canUpdate ? "All fields are required." : undefined}
+          >
           <DirectoryStack>
             <Field
               label="Support Email"
@@ -153,6 +159,7 @@ export default function CustomerSupport() {
             >
               <Input
                 id="support-email"
+                disabled={!canUpdate}
                 name="supportEmail"
                 type="email"
                 placeholder="support@yourcompany.com"
@@ -168,6 +175,7 @@ export default function CustomerSupport() {
             >
               <Input
                 id="support-phone"
+                disabled={!canUpdate}
                 name="supportPhone"
                 type="tel"
                 placeholder="+44 20 1234 5678"
@@ -184,6 +192,7 @@ export default function CustomerSupport() {
             >
               <Input
                 id="support-hours"
+                disabled={!canUpdate}
                 name="supportHours"
                 type="text"
                 placeholder="Mon–Fri 09:00–18:00"
@@ -201,9 +210,11 @@ export default function CustomerSupport() {
                 error={Boolean(errors.supportHours)}
               />
             </Field>
-            <Button type="submit" disabled={isSaving}>
-              {isSaving ? "Saving…" : "Save Changes"}
-            </Button>
+            {canUpdate ? (
+              <Button type="submit" disabled={isSaving}>
+                {isSaving ? "Saving…" : "Save Changes"}
+              </Button>
+            ) : null}
           </DirectoryStack>
           </DirectoryFormCard>
         </form>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "../../../design-system";
+import { useAccess } from "../../../utilities/useAccess";
 import { DATE_TIME_FORMAT, formatDate } from "../../../utilities/formatters";
 import {
   CollectedWhere,
@@ -23,6 +24,8 @@ const MUTED = { color: "var(--muted)", fontSize: 13 };
 
 function FeeRow({ fee, children, onHistory, onWaive }) {
   const money = useFeeMoney();
+  // Waive is a POST under customerManagement, not orderManagement.
+  const { canCreate: canWaive } = useAccess("customerManagement");
   return (
     <li style={{ borderTop: "1px solid #eef0f4", padding: "10px 0", display: "grid", gap: 4 }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
@@ -34,7 +37,7 @@ function FeeRow({ fee, children, onHistory, onWaive }) {
         </div>
         <div style={{ display: "inline-flex", gap: 6 }}>
           <Button size="sm" variant="secondary" onClick={() => onHistory(fee)}>History</Button>
-          {fee.status === "open" ? (
+          {canWaive && fee.status === "open" ? (
             <Button size="sm" variant="ghost" onClick={() => onWaive(fee)}>Waive</Button>
           ) : null}
         </div>

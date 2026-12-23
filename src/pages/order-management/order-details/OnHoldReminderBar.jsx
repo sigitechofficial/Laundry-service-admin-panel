@@ -1,5 +1,6 @@
 import { Badge, Button } from "../../../design-system";
 import useToaster from "../../../components/ui/Toaster";
+import { useAccess } from "../../../utilities/useAccess";
 import {
   useGetOrderOnHoldReminderQuery,
   useSendOrderOnHoldReminderMutation,
@@ -19,6 +20,7 @@ function when(v) {
  */
 export default function OnHoldReminderBar({ orderId }) {
   const { success, error: showError } = useToaster();
+  const { canCreate } = useAccess("orderManagement");
   const { data, isLoading } = useGetOrderOnHoldReminderQuery(orderId, { skip: !orderId });
   const [remind, { isLoading: sending }] = useSendOrderOnHoldReminderMutation();
   const s = data?.data;
@@ -66,7 +68,7 @@ export default function OnHoldReminderBar({ orderId }) {
             : ""}
         </span>
       </div>
-      {!s.automatic ? (
+      {canCreate && !s.automatic ? (
         <Button size="sm" onClick={onRemind} disabled={sending || !s.canRemind}>
           {sending
             ? "Sending…"

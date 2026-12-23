@@ -27,6 +27,7 @@ import {
   DirectoryToolbarEnd,
 } from "../directory-table/directoryTable";
 import useToaster from "../../components/ui/Toaster";
+import { useAccess } from "../../utilities/useAccess";
 import { Delay } from "../../components/shared/Loaders";
 import {
   useAddFeatureMutation,
@@ -517,6 +518,7 @@ function SectionHeading({ title, description }) {
 
 export default function RolePermission() {
   const { success, error } = useToaster();
+  const { canCreate, canUpdate } = useAccess("roleAndPermission");
   const { data: rolesRes, isLoading: isRolesLoading, isError, refetch: refetchRoles } =
     useGetAllRolesQuery();
   const { data: featuresRes, refetch: refetchFeatures } = useGetFeaturesQuery();
@@ -767,14 +769,16 @@ export default function RolePermission() {
         render: (role) => (
           <DirectoryActions>
             <DirectoryActionView title="View permissions" onClick={() => openRoleModal(role, true)} />
-            <DirectoryActionEdit title="Edit permissions" onClick={() => openRoleModal(role, false)} />
+            {canUpdate ? (
+              <DirectoryActionEdit title="Edit permissions" onClick={() => openRoleModal(role, false)} />
+            ) : null}
           </DirectoryActions>
         ),
       },
     ],
     // openRoleModal is stable enough for this list; roles drive the data.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [adminFeatures, agentFeatures]
+    [adminFeatures, agentFeatures, canUpdate]
   );
 
   if (isRolesLoading) return <Delay />;
@@ -789,7 +793,9 @@ export default function RolePermission() {
       : "Create Admin Manager role";
 
   const roleModalDescription = isViewMode
-    ? "Screens this role can use. Choose Edit permissions to change access."
+    ? canUpdate
+      ? "Screens this role can use. Choose Edit permissions to change access."
+      : "Screens this role can use."
     : editingIsAgentShop
       ? "Tick the screens this Agent employee role can open. Accept / assign / team / wallet rights are fixed by the role and don't change here."
       : isEditRoleMode
@@ -802,14 +808,20 @@ export default function RolePermission() {
     <div style={{ display: "grid", gap: 20 }}>
       <PageHeader
         title="Role and Permission"
-        description="All roles in one place. View or edit any role to see and change exactly which screens it can use."
+        description={
+          canUpdate
+            ? "All roles in one place. View or edit any role to see and change exactly which screens it can use."
+            : "All roles in one place. View any role to see exactly which screens it can use."
+        }
         actions={
-          <>
-            <Button variant="secondary" onClick={() => setPermissionModal(true)}>
-              Add Permission
-            </Button>
-            <Button onClick={openAddRoleModal}>Add Admin Manager role</Button>
-          </>
+          canCreate ? (
+            <>
+              <Button variant="secondary" onClick={() => setPermissionModal(true)}>
+                Add Permission
+              </Button>
+              <Button onClick={openAddRoleModal}>Add Admin Manager role</Button>
+            </>
+          ) : null
         }
       />
 
@@ -825,7 +837,11 @@ export default function RolePermission() {
       <div style={{ display: "grid", gap: 12 }}>
         <SectionHeading
           title="Roles"
-          description="Every role in one list. Use View to inspect its screens or Edit to change access."
+          description={
+            canUpdate
+              ? "Every role in one list. Use View to inspect its screens or Edit to change access."
+              : "Every role in one list. Use View to inspect its screens."
+          }
         />
         <DirectoryTableWrap>
           <Table
@@ -852,7 +868,9 @@ export default function RolePermission() {
         title={roleModalTitle}
         description={roleModalDescription}
         primaryLabel={isViewMode ? "Edit permissions" : isEditRoleMode ? "Save changes" : "Create role"}
-        onPrimary={isViewMode ? () => setIsViewMode(false) : submitRole}
+        onPrimary={
+          isViewMode ? (canUpdate ? () => setIsViewMode(false) : undefined) : submitRole
+        }
         primaryDisabled={
           !isViewMode &&
           (isAddingRole ||

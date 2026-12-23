@@ -15,6 +15,7 @@ import CategoryModal from "./categories-modal/CategoryModal";
 import SubCategoryModal from "./categories-modal/SubCategoryModal";
 import CategoryLinkAddOnsModal from "./CategoryLinkAddOnsModal";
 import ConfirmDeleteModal from "./ConfirmDeleteModal";
+import { useAccess } from "../../utilities/useAccess";
 import useToaster from "../../components/ui/Toaster";
 import { useMasterCatalogMoney } from "../../hooks/useCurrency";
 import { getApiErrorMessage } from "../../store/services/apiErrors";
@@ -22,6 +23,7 @@ import { EmptyHint, QueryState } from "./QueryState";
 import {
   DirectoryActionDelete,
   DirectoryActionEdit,
+  DirectoryActionView,
   DirectoryActions,
   DirectoryIdentity,
   DirectoryListRow,
@@ -35,6 +37,7 @@ import {
 
 export default function ItemCategoriesCard({ triggerAdd }) {
   const catalogMoney = useMasterCatalogMoney();
+  const { canCreate, canUpdate, canDelete } = useAccess("serviceManagement");
   const categoryData = useSelector((state) => state?.apiData);
   const { success, error } = useToaster();
   const { isLoading, isError, error: categoriesQueryError, refetch } = useGetCategoriesQuery();
@@ -327,6 +330,7 @@ export default function ItemCategoriesCard({ triggerAdd }) {
                 <DirectoryActions
                   onClick={(e) => e.stopPropagation()}
                 >
+                  {canUpdate ? (
                   <Button
                     size="sm"
                     variant={category?.status ? "warning" : "secondary"}
@@ -334,6 +338,8 @@ export default function ItemCategoriesCard({ triggerAdd }) {
                   >
                     {category?.status ? "Disable" : "Enable"}
                   </Button>
+                  ) : null}
+                  {canCreate ? (
                   <Button
                     size="sm"
                     variant="secondary"
@@ -351,6 +357,7 @@ export default function ItemCategoriesCard({ triggerAdd }) {
                   >
                     Add Sub Category
                   </Button>
+                  ) : null}
                   <Button
                     size="sm"
                     variant="secondary"
@@ -361,9 +368,12 @@ export default function ItemCategoriesCard({ triggerAdd }) {
                       })
                     }
                   >
-                    Link Add-ons
+                    {canUpdate ? "Link Add-ons" : "View Add-ons"}
                   </Button>
-                  <DirectoryActionEdit
+                  {(() => {
+                    const EditAction = canUpdate ? DirectoryActionEdit : DirectoryActionView;
+                    return (
+                  <EditAction
                     onClick={() => {
                       setIsModalOpen({
                         ...isModalOpen,
@@ -373,6 +383,9 @@ export default function ItemCategoriesCard({ triggerAdd }) {
                       });
                     }}
                   />
+                    );
+                  })()}
+                  {canDelete ? (
                   <DirectoryActionDelete
                     disabled={deleteLoading}
                     onClick={() =>
@@ -382,6 +395,7 @@ export default function ItemCategoriesCard({ triggerAdd }) {
                       })
                     }
                   />
+                  ) : null}
                   <Button
                     size="sm"
                     variant="ghost"
@@ -423,6 +437,7 @@ export default function ItemCategoriesCard({ triggerAdd }) {
                             <DirectoryMoney>{catalogMoney(item?.price)}</DirectoryMoney>
                           </div>
                           <DirectoryActions>
+                            {canUpdate ? (
                             <Button
                               size="sm"
                               variant={item?.status ? "warning" : "secondary"}
@@ -430,7 +445,11 @@ export default function ItemCategoriesCard({ triggerAdd }) {
                             >
                               {item?.status ? "Disable" : "Enable"}
                             </Button>
-                            <DirectoryActionEdit
+                            ) : null}
+                            {(() => {
+                              const EditAction = canUpdate ? DirectoryActionEdit : DirectoryActionView;
+                              return (
+                            <EditAction
                               onClick={() => {
                                 setIsModalOpen({
                                   ...isModalOpen,
@@ -446,9 +465,13 @@ export default function ItemCategoriesCard({ triggerAdd }) {
                                 });
                               }}
                             />
+                              );
+                            })()}
+                            {canDelete ? (
                             <DirectoryActionDelete
                               onClick={() => setSubToDelete(item?.id)}
                             />
+                            ) : null}
                           </DirectoryActions>
                         </DirectoryListRow>
                       );

@@ -4,6 +4,7 @@ import { Toggle } from "../misc-kit";
 import { DirectoryFormCard } from "../directory-table/directoryTable";
 import useToaster from "../../components/ui/Toaster";
 import { useUpdateRuntimeSettingsMutation } from "../../store/services/api";
+import { useAccess } from "../../utilities/useAccess";
 
 /** "Support: shop reply time (hours)" → "Shop reply time (hours)". */
 function shortLabel(label = "") {
@@ -18,6 +19,7 @@ function shortLabel(label = "") {
  */
 export function SettingsGroupCard({ settings, group, title, hint, name }) {
   const { success, error: showError } = useToaster();
+  const { canUpdate } = useAccess("policiesManagement");
   const [updateSettings, { isLoading: saving }] = useUpdateRuntimeSettingsMutation();
   const defs = useMemo(
     () => Object.values(settings || {}).filter((s) => s?.group === group),
@@ -69,6 +71,7 @@ export function SettingsGroupCard({ settings, group, title, hint, name }) {
           <div key={d.key}>
             <Toggle
               checked={Boolean(values[d.key])}
+              disabled={!canUpdate}
               onChange={(e) => setValues((v) => ({ ...v, [d.key]: e.target.checked }))}
               label={shortLabel(d.label)}
             />
@@ -100,17 +103,20 @@ export function SettingsGroupCard({ settings, group, title, hint, name }) {
                 step={1}
                 inputMode="numeric"
                 value={values[d.key] ?? ""}
+                disabled={!canUpdate}
                 onChange={(e) => setValues((v) => ({ ...v, [d.key]: e.target.value }))}
                 style={{ maxWidth: 160 }}
               />
             </Field>
           ))}
         </div>
-        <div>
-          <Button onClick={save} disabled={saving}>
-            {saving ? "Saving…" : `Save ${name}`}
-          </Button>
-        </div>
+        {canUpdate ? (
+          <div>
+            <Button onClick={save} disabled={saving}>
+              {saving ? "Saving…" : `Save ${name}`}
+            </Button>
+          </div>
+        ) : null}
       </div>
     </DirectoryFormCard>
   );

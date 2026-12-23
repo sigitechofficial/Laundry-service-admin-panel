@@ -9,6 +9,7 @@ import {
 } from "../directory-table/directoryTable";
 import { ReportTabs } from "../reports/ReportToolbar";
 import useToaster from "../../components/ui/Toaster";
+import { useAccess } from "../../utilities/useAccess";
 import { getApiErrorMessage } from "../../store/services/apiErrors";
 import { currencyPrefix, formatDate, labelWithCurrency } from "../../utilities/formatters";
 import { csvFilename, downloadCsv } from "../../utilities/csvExport";
@@ -87,6 +88,7 @@ function OverviewTab({ onOpen, onGoTo, sym }) {
   const { data, isFetching, isError, refetch } = useGetReferralSummaryQuery({ from, to });
   const { data: waiting } = useGetReferralsQuery({ progress: "review", limit: 10 });
   const t = data?.data?.totals;
+  const { canCreate } = useAccess("promotion");
   const settings = data?.data?.settings;
   const waitingRows = waiting?.data?.rows || [];
 
@@ -159,7 +161,7 @@ function OverviewTab({ onOpen, onGoTo, sym }) {
                   <span className="text-gray-500"> invited by {r.referrer.name || `Customer ${r.referrer.id}`}</span>
                   <p className="m-0 text-xs text-amber-700">{r.riskFlags.map((f) => f.label).join(" · ") || r.reward.note}</p>
                 </div>
-                <Button size="sm" onClick={() => onOpen(r.id)}>Review</Button>
+                <Button size="sm" onClick={() => onOpen(r.id)}>{canCreate ? "Review" : "View"}</Button>
               </li>
             ))}
           </ul>
@@ -204,6 +206,7 @@ const REFERRAL_CSV = (sym) => [
 ];
 
 function ReferralsTab({ initial, onOpen, sym }) {
+  const { canCreate } = useAccess("promotion");
   const toast = useToaster();
   const [search, setSearch] = useState(initial.search || "");
   const [status, setStatus] = useState(initial.status || "");
@@ -275,7 +278,7 @@ function ReferralsTab({ initial, onOpen, sym }) {
       header: "Actions",
       render: (r) => (
         <DirectoryActions>
-          {r.canReview ? <Button size="sm" onClick={() => onOpen(r.id)}>Review</Button> : <DirectoryActionView onClick={() => onOpen(r.id)} />}
+          {r.canReview && canCreate ? <Button size="sm" onClick={() => onOpen(r.id)}>Review</Button> : <DirectoryActionView onClick={() => onOpen(r.id)} />}
         </DirectoryActions>
       ),
     },
@@ -468,6 +471,7 @@ function SettingsTab() {
   const { symbolOf } = useCurrencyUnits();
   const { data, isLoading, isError, refetch } = useGetReferralSettingsQuery();
   const [save, { isLoading: saving }] = useSaveReferralSettingsMutation();
+  const { canUpdate } = useAccess("promotion");
   const current = data?.data?.settings;
   const history = data?.data?.history || [];
   const [form, setForm] = useState(null);
@@ -553,6 +557,7 @@ function SettingsTab() {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="min-w-0 space-y-4">
+        <fieldset disabled={!canUpdate} className="m-0 min-w-0 space-y-4 border-0 p-0">
         <div className={`${PANEL} space-y-4`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -618,11 +623,14 @@ function SettingsTab() {
               {warnings.map((w) => <li key={w}>{w}</li>)}
             </ul>
           ) : null}
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => { setForm(toForm(current || data?.data?.defaults)); setWarnings([]); }} disabled={saving}>Reset</Button>
-            <Button onClick={askSave} disabled={saving}>{saving ? "Saving…" : "Save settings"}</Button>
-          </div>
+          {canUpdate ? (
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => { setForm(toForm(current || data?.data?.defaults)); setWarnings([]); }} disabled={saving}>Reset</Button>
+              <Button onClick={askSave} disabled={saving}>{saving ? "Saving…" : "Save settings"}</Button>
+            </div>
+          ) : null}
         </div>
+        </fieldset>
       </div>
 
       <div className="min-w-0">
@@ -683,6 +691,7 @@ function ReferralModal({ id, onClose, sym }) {
   const toast = useToaster();
   const { data, isFetching } = useGetReferralByIdQuery(id, { skip: !id });
   const [review, { isLoading: saving }] = useReviewReferralMutation();
+  const { canCreate } = useAccess("promotion");
   const [note, setNote] = useState("");
   const r = data?.data;
   useEffect(() => { setNote(""); }, [id]);
@@ -756,7 +765,7 @@ function ReferralModal({ id, onClose, sym }) {
             </div>
           </div>
 
-          {reviewWhat ? (
+          {reviewWhat && canCreate ? (
             <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3">
               <p className="m-0 text-sm font-semibold text-blue-900">
                 {reviewWhat === "referral"

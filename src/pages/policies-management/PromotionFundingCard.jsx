@@ -5,7 +5,7 @@ import { FUNDING_CHOICES, fundingChoiceOf, fundingExample, fundingProblem, perce
 const gbp = (n) => `£${Number(n).toFixed(2)}`;
 
 /** Runtime checks → who pays a promotion's discount: admin, shop, or both by %. */
-export default function PromotionFundingCard({ value, onChange }) {
+export default function PromotionFundingCard({ value, onChange, disabled = false }) {
   const choice = fundingChoiceOf(value);
   const problem = fundingProblem(value);
   const pct = problem ? 0 : Number(value || 0);
@@ -24,6 +24,7 @@ export default function PromotionFundingCard({ value, onChange }) {
               type="button"
               role="radio"
               aria-checked={on}
+              disabled={disabled}
               onClick={() => onChange(percentForChoice(c.value, value))}
               style={{
                 textAlign: "left",
@@ -31,7 +32,7 @@ export default function PromotionFundingCard({ value, onChange }) {
                 borderRadius: 10,
                 border: `1px solid ${on ? "#2F4FD8" : "#E2E8F0"}`,
                 background: on ? "#EEF2FF" : "#fff",
-                cursor: "pointer",
+                cursor: disabled ? "default" : "pointer",
               }}
             >
               <span style={{ display: "block", fontWeight: 600, color: on ? "#1E3A8A" : "#0F172A" }}>{c.label}</span>
@@ -55,6 +56,7 @@ export default function PromotionFundingCard({ value, onChange }) {
               max={99}
               step={1}
               value={value}
+              disabled={disabled}
               onChange={(e) => onChange(e.target.value)}
               style={{ maxWidth: 120 }}
             />

@@ -40,6 +40,7 @@ import {
   parseSettlementAmount,
   settlementErrorMessage,
 } from "./settlementMoney";
+import { useAccess } from "../../utilities/useAccess";
 
 const CARD = {
   padding: 20,
@@ -484,6 +485,7 @@ export default function AgentSettlementDetail() {
   const [ledgerRail, setLedgerRail] = useState("");
   const [action, setAction] = useState(EMPTY_ACTION);
   const submittingRef = useRef(false);
+  const { canCreate } = useAccess("shopManagement");
 
   const { data, isLoading, isError, error: loadError, refetch } = useGetAgentSettlementDetailQuery(
     {
@@ -1036,37 +1038,41 @@ export default function AgentSettlementDetail() {
                 Shop profile
               </Button>
             ) : null}
-            <Button
-              variant="secondary"
-              disabled={cashDue <= 0 || acting}
-              onClick={() =>
-                setAction({
-                  ...EMPTY_ACTION,
-                  open: true,
-                  type: "cash",
-                  // Only what the shop has not already submitted in Pending remittances.
-                  amount: cashToRecord > 0 ? cashToRecord.toFixed(2) : "",
-                })
-              }
-            >
-              Record cash received
-            </Button>
-            <DisabledReason reason={stripeReady ? null : NO_STRIPE_REASON}>
-              <Button
-                disabled={payable <= 0 || !stripeReady || acting}
-                aria-label={stripeReady ? undefined : `Pay to Stripe Connect — ${NO_STRIPE_REASON}`}
-                onClick={() =>
-                  setAction({
-                    ...EMPTY_ACTION,
-                    open: true,
-                    type: "payout",
-                    amount: payable > 0 ? payable.toFixed(2) : "",
-                  })
-                }
-              >
-                Pay to Stripe Connect
-              </Button>
-            </DisabledReason>
+            {canCreate ? (
+              <>
+                <Button
+                  variant="secondary"
+                  disabled={cashDue <= 0 || acting}
+                  onClick={() =>
+                    setAction({
+                      ...EMPTY_ACTION,
+                      open: true,
+                      type: "cash",
+                      // Only what the shop has not already submitted in Pending remittances.
+                      amount: cashToRecord > 0 ? cashToRecord.toFixed(2) : "",
+                    })
+                  }
+                >
+                  Record cash received
+                </Button>
+                <DisabledReason reason={stripeReady ? null : NO_STRIPE_REASON}>
+                  <Button
+                    disabled={payable <= 0 || !stripeReady || acting}
+                    aria-label={stripeReady ? undefined : `Pay to Stripe Connect — ${NO_STRIPE_REASON}`}
+                    onClick={() =>
+                      setAction({
+                        ...EMPTY_ACTION,
+                        open: true,
+                        type: "payout",
+                        amount: payable > 0 ? payable.toFixed(2) : "",
+                      })
+                    }
+                  >
+                    Pay to Stripe Connect
+                  </Button>
+                </DisabledReason>
+              </>
+            ) : null}
           </>
         }
       />

@@ -66,6 +66,7 @@ import {
   parseSettlementAmount,
   settlementErrorMessage,
 } from "./settlementMoney";
+import { useAccess } from "../../utilities/useAccess";
 
 const isSuccess = (res) => res?.status === "1" || res?.status === 1;
 
@@ -323,6 +324,7 @@ export default function AgentSettlement() {
     useRecordAgentPayoutMutation();
   const [syncAgentWallets, { isLoading: syncingWallets }] =
     useSyncAgentWalletsMutation();
+  const { canCreate, canUpdate } = useAccess("shopManagement");
 
   const isActing =
     confirming ||
@@ -863,29 +865,33 @@ export default function AgentSettlement() {
                 if (path) navigate(path);
               }}
             />
-            <Button
-              size="sm"
-              disabled={!row.shopId || row.cashDue <= 0 || isActing}
-              onClick={() => openActionModal("cash-settlement", row)}
-            >
-              Record
-            </Button>
-            <DisabledReason reason={row.connectReady ? null : NO_STRIPE_REASON}>
+            {canCreate ? (
               <Button
                 size="sm"
-                variant="secondary"
-                disabled={!row.shopId || row.platformOwes <= 0 || isActing || !row.connectReady}
-                aria-label={row.connectReady ? undefined : `Pay to Connect — ${NO_STRIPE_REASON}`}
-                onClick={() => openActionModal("payout", row)}
+                disabled={!row.shopId || row.cashDue <= 0 || isActing}
+                onClick={() => openActionModal("cash-settlement", row)}
               >
-                Pay to Connect
+                Record
               </Button>
-            </DisabledReason>
+            ) : null}
+            {canCreate ? (
+              <DisabledReason reason={row.connectReady ? null : NO_STRIPE_REASON}>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={!row.shopId || row.platformOwes <= 0 || isActing || !row.connectReady}
+                  aria-label={row.connectReady ? undefined : `Pay to Connect — ${NO_STRIPE_REASON}`}
+                  onClick={() => openActionModal("payout", row)}
+                >
+                  Pay to Connect
+                </Button>
+              </DisabledReason>
+            ) : null}
           </DirectoryActions>
         ),
       },
     ],
-    [isActing, navigate, openActionModal]
+    [canCreate, isActing, navigate, openActionModal]
   );
 
   const remittanceColumns = useMemo(
@@ -934,26 +940,30 @@ export default function AgentSettlement() {
         render: (row) => (
           <DirectoryActions>
             <DirectoryActionView onClick={() => setViewRow({ kind: "remit", ...row })} />
-            <Button
-              size="sm"
-              disabled={isActing}
-              onClick={() => openActionModal("confirm-remittance", row)}
-            >
-              Confirm
-            </Button>
-            <Button
-              size="sm"
-              variant="danger"
-              disabled={isActing}
-              onClick={() => openActionModal("reject-remittance", row)}
-            >
-              Reject
-            </Button>
+            {canUpdate ? (
+              <>
+                <Button
+                  size="sm"
+                  disabled={isActing}
+                  onClick={() => openActionModal("confirm-remittance", row)}
+                >
+                  Confirm
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  disabled={isActing}
+                  onClick={() => openActionModal("reject-remittance", row)}
+                >
+                  Reject
+                </Button>
+              </>
+            ) : null}
           </DirectoryActions>
         ),
       },
     ],
-    [isActing, openActionModal]
+    [canUpdate, isActing, openActionModal]
   );
 
   const withdrawalColumns = useMemo(
@@ -1011,31 +1021,35 @@ export default function AgentSettlement() {
                 Details
               </Button>
             ) : null}
-            <Button
-              size="sm"
-              disabled={isActing || !row.connectReady}
-              title={
-                row.connectReady
-                  ? "Approve and transfer to Stripe Connect"
-                  : "Complete Stripe Connect onboarding on the shop settlement page first"
-              }
-              onClick={() => openActionModal("approve-withdrawal", row)}
-            >
-              Approve
-            </Button>
-            <Button
-              size="sm"
-              variant="danger"
-              disabled={isActing}
-              onClick={() => openActionModal("reject-withdrawal", row)}
-            >
-              Reject
-            </Button>
+            {canUpdate ? (
+              <>
+                <Button
+                  size="sm"
+                  disabled={isActing || !row.connectReady}
+                  title={
+                    row.connectReady
+                      ? "Approve and transfer to Stripe Connect"
+                      : "Complete Stripe Connect onboarding on the shop settlement page first"
+                  }
+                  onClick={() => openActionModal("approve-withdrawal", row)}
+                >
+                  Approve
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  disabled={isActing}
+                  onClick={() => openActionModal("reject-withdrawal", row)}
+                >
+                  Reject
+                </Button>
+              </>
+            ) : null}
           </DirectoryActions>
         ),
       },
     ],
-    [isActing, navigate, openActionModal]
+    [canUpdate, isActing, navigate, openActionModal]
   );
 
   const modalTitle = useMemo(() => {
@@ -1301,7 +1315,7 @@ export default function AgentSettlement() {
               : ""}
           </Button>
         </div>
-        {tab === "cash-due" ? (
+        {canCreate && tab === "cash-due" ? (
           <Button
             variant="secondary"
             size="sm"

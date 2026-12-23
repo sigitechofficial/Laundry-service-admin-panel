@@ -61,6 +61,8 @@ import { buildShopOrderFinanceColumns } from "./shopOrderFinanceColumns";
 import { shopSettlementPath } from "../reports/reportUi";
 import { buildShopReportModel, shopReportHtml } from "./shopReportDocument";
 import { printHtmlDocument } from "../order-management/invoice/invoiceView";
+import { useAccess } from "../../utilities/useAccess";
+import { isEmployeePermissionSession } from "../../utilities/authStorage";
 
 const CARD = {
   padding: 16,
@@ -369,6 +371,10 @@ export default function ShopDetails() {
   );
   const { data: employeesResponse } = useGetAllEmployeesWithShopInfoQuery();
   const [editShop, { isLoading: isSavingSettings }] = useEditShopMutation();
+  const shopAccess = useAccess("shopManagement");
+  const customerAccess = useAccess("customerManagement");
+  // /updateLaundryShop and block/unblock are not open to staff accounts on the server.
+  const isStaff = isEmployeePermissionSession();
 
   const shopPayload = shopResponse?.data;
   const shop =
@@ -944,19 +950,25 @@ export default function ShopDetails() {
                 Cash settlement
               </Button>
             ) : null}
-            <Button onClick={() => setActiveTab("settings")}>Edit shop</Button>
-            <BlockUserButton
-              userId={biz?.id}
-              userType="agent"
-              isBlocked={isBlocked}
-              onSuccess={(blocked) => {
-                setIsBlocked(blocked);
-                refetch();
-              }}
-            />
-            <Button variant="danger" onClick={() => setAnonymizeModal(true)}>
-              Delete &amp; Anonymize
+            <Button onClick={() => setActiveTab("settings")}>
+              {isStaff && !shopAccess.canUpdate ? "View settings" : "Edit shop"}
             </Button>
+            {isStaff ? null : (
+              <BlockUserButton
+                userId={biz?.id}
+                userType="agent"
+                isBlocked={isBlocked}
+                onSuccess={(blocked) => {
+                  setIsBlocked(blocked);
+                  refetch();
+                }}
+              />
+            )}
+            {customerAccess.canDelete ? (
+              <Button variant="danger" onClick={() => setAnonymizeModal(true)}>
+                Delete &amp; Anonymize
+              </Button>
+            ) : null}
           </>
         }
       />
@@ -1806,6 +1818,7 @@ export default function ShopDetails() {
       {activeTab === "settings" && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <fieldset disabled={isStaff} style={{ display: "contents" }}>
             <div style={CARD}>
               <strong>Profile</strong>
               <div style={{ ...FORM_GRID, marginTop: 16 }}>
@@ -2001,9 +2014,11 @@ export default function ShopDetails() {
               </div>
             </div>
 
+            </fieldset>
             <ShopRoutingPolicyCard shopUserId={biz?.id} />
             <ShopPrinterSettingsCard shopUserId={biz?.id} />
             <ShopOnHoldReminderCard businessId={businessInfoId} />
+            {shopAccess.canDelete ? (
             <div style={{ ...CARD, borderColor: "var(--danger)" }}>
               <strong style={{ color: "var(--danger)" }}>Danger zone</strong>
               <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 12 }}>
@@ -2024,9 +2039,11 @@ export default function ShopDetails() {
                 </div>
               </div>
             </div>
+            ) : null}
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <fieldset disabled={isStaff} style={{ display: "contents" }}>
             <div style={CARD}>
               <strong>Settings</strong>
               <div style={{ marginTop: 12 }}>
@@ -2121,6 +2138,8 @@ export default function ShopDetails() {
               </p>
             </div>
 
+            </fieldset>
+            {isStaff ? null : (
             <div ref={savePanelSlotRef}>
               {isSavePanelFixed && savePanelMetrics.height > 0 ? (
                 <div style={{ height: `${savePanelMetrics.height}px` }} />
@@ -2149,6 +2168,7 @@ export default function ShopDetails() {
                 </div>
               </div>
             </div>
+            )}
           </div>
         </div>
       )}

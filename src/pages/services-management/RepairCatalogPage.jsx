@@ -21,6 +21,7 @@ import {
 } from "../directory-table/directoryTable";
 import CatalogChrome, { useCatalogScope } from "./catalogChrome";
 import ZoneModeGuard from "./ZoneModeGuard";
+import { useAccess } from "../../utilities/useAccess";
 import { useMasterCatalogMoney } from "../../hooks/useCurrency";
 import {
   useCreateRepairGarmentMutation,
@@ -45,6 +46,7 @@ function unwrapList(res) {
 
 export default function RepairCatalogPage() {
   const { isZoneMode } = useCatalogScope();
+  const { canCreate, canUpdate, canDelete } = useAccess("serviceManagement");
   // Repair prices are master-catalogue prices (no zone row).
   const money = useMasterCatalogMoney();
   const { success, error } = useToaster();
@@ -235,6 +237,8 @@ export default function RepairCatalogPage() {
     }
   };
 
+  const hasRowActions = canUpdate || canDelete;
+
   const optionColumns = [
     {
       key: "name",
@@ -251,16 +255,20 @@ export default function RepairCatalogPage() {
       header: "Actions",
       render: (row) => (
         <DirectoryActions>
-          <DirectoryActionEdit onClick={() => openEditOption(row)} />
-          <DirectoryActionDelete
-            onClick={() =>
-              setConfirmDelete({ type: "option", id: row.id, label: row.name })
-            }
-          />
+          {canUpdate ? (
+            <DirectoryActionEdit onClick={() => openEditOption(row)} />
+          ) : null}
+          {canDelete ? (
+            <DirectoryActionDelete
+              onClick={() =>
+                setConfirmDelete({ type: "option", id: row.id, label: row.name })
+              }
+            />
+          ) : null}
         </DirectoryActions>
       ),
     },
-  ];
+  ].filter((col) => col.key !== "actions" || hasRowActions);
 
   const optionRows = options
     .map((opt) => ({
@@ -310,16 +318,20 @@ export default function RepairCatalogPage() {
       header: "Actions",
       render: (row) => (
         <DirectoryActions>
-          <DirectoryActionEdit onClick={() => openEditGarment(row)} />
-          <DirectoryActionDelete
-            onClick={() =>
-              setConfirmDelete({ type: "garment", id: row.id, label: row.name })
-            }
-          />
+          {canUpdate ? (
+            <DirectoryActionEdit onClick={() => openEditGarment(row)} />
+          ) : null}
+          {canDelete ? (
+            <DirectoryActionDelete
+              onClick={() =>
+                setConfirmDelete({ type: "garment", id: row.id, label: row.name })
+              }
+            />
+          ) : null}
         </DirectoryActions>
       ),
     },
-  ];
+  ].filter((col) => col.key !== "actions" || hasRowActions);
 
   return (
     <CatalogChrome
@@ -328,7 +340,7 @@ export default function RepairCatalogPage() {
       description="Priced repair work, then garments that link which repairs customers can choose. Related to Alteration services in the main catalog."
       breadcrumb={["Catalog", "Repairs"]}
       actions={
-        isZoneMode ? null : (
+        isZoneMode || !canCreate ? null : (
         <Button variant="secondary" onClick={onSeed} disabled={seeding}>
           {seeding ? "Loading..." : "Load defaults"}
         </Button>
@@ -372,9 +384,11 @@ export default function RepairCatalogPage() {
                 Priced repair options customers can select
               </p>
             </div>
-            <Button size="sm" onClick={openAddOption}>
-              Add repair
-            </Button>
+            {canCreate ? (
+              <Button size="sm" onClick={openAddOption}>
+                Add repair
+              </Button>
+            ) : null}
           </div>
           {optionsLoading || optionsError ? (
             <QueryState
@@ -429,9 +443,11 @@ export default function RepairCatalogPage() {
                 Clothing types · edit to link repairs
               </p>
             </div>
-            <Button size="sm" onClick={openAddGarment} disabled={!options.length}>
-              Add garment
-            </Button>
+            {canCreate ? (
+              <Button size="sm" onClick={openAddGarment} disabled={!options.length}>
+                Add garment
+              </Button>
+            ) : null}
           </div>
           {!options.length ? (
             <div style={{ padding: 32, textAlign: "center" }}>

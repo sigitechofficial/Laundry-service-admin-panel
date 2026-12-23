@@ -14,6 +14,7 @@ import {
 import { useSelector } from "react-redux";
 import { Button, Field, Input, Select, Modal } from "../../design-system";
 import useToaster from "../../components/ui/Toaster";
+import { useAccess } from "../../utilities/useAccess";
 import ConfirmDeleteModal from "./ConfirmDeleteModal";
 import { EmptyHint, QueryState } from "./QueryState";
 import {
@@ -68,6 +69,7 @@ function isWashTypePreferenceName(name) {
 }
 
 export default function PreferencesCard({ triggerAdd }) {
+  const { canCreate, canUpdate, canDelete } = useAccess("serviceManagement");
   const { success, error } = useToaster();
   const preferences = useSelector((state) => state?.apiData?.preferences);
 
@@ -493,6 +495,7 @@ export default function PreferencesCard({ triggerAdd }) {
                 style={{ display: "flex", alignItems: "center", gap: 8 }}
                 onClick={(e) => e.stopPropagation()}
               >
+                {canCreate ? (
                 <Button
                   size="sm"
                   variant="secondary"
@@ -513,6 +516,8 @@ export default function PreferencesCard({ triggerAdd }) {
                 >
                   Add Sub Preference
                 </Button>
+                ) : null}
+                {canUpdate ? (
                 <DirectoryActionEdit
                   onClick={() => {
                     setPreferenceData({
@@ -528,6 +533,8 @@ export default function PreferencesCard({ triggerAdd }) {
                     });
                   }}
                 />
+                ) : null}
+                {canDelete ? (
                 <DirectoryActionDelete
                   disabled={preferenceDeleteLoading}
                   onClick={() =>
@@ -538,6 +545,7 @@ export default function PreferencesCard({ triggerAdd }) {
                     })
                   }
                 />
+                ) : null}
                 <Button
                   size="sm"
                   variant="ghost"
@@ -562,10 +570,11 @@ export default function PreferencesCard({ triggerAdd }) {
                 {preference?.preferenceValues?.map((option) => (
                   <DirectoryListRow key={option.value}>
                     <label style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                      <input type="checkbox" defaultChecked readOnly />
+                      <input type="checkbox" defaultChecked readOnly disabled={!canUpdate} />
                       <span>{option?.value}</span>
                     </label>
                     <div style={{ display: "flex", gap: 6 }}>
+                      {canUpdate ? (
                       <DirectoryActionEdit
                         onClick={() => {
                           setPreferenceData((prev) => ({
@@ -581,6 +590,8 @@ export default function PreferencesCard({ triggerAdd }) {
                           }));
                         }}
                       />
+                      ) : null}
+                      {canDelete ? (
                       <DirectoryActionDelete
                         disabled={deletePrefValueLoading}
                         onClick={() =>
@@ -591,6 +602,7 @@ export default function PreferencesCard({ triggerAdd }) {
                           })
                         }
                       />
+                      ) : null}
                     </div>
                   </DirectoryListRow>
                 ))}

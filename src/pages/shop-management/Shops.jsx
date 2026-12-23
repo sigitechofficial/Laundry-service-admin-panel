@@ -30,6 +30,8 @@ import { useCsvExport } from "../../hooks/useCsvExport";
 import { csvFormat } from "../../utilities/csvExport";
 import { formatMoney, resolveCurrencySymbol } from "../../utilities/formatters";
 import styles from "./ShopDirectory.module.css";
+import { useAccess } from "../../utilities/useAccess";
+import { isEmployeePermissionSession } from "../../utilities/authStorage";
 
 const FORM_GRID = {
   display: "grid",
@@ -85,6 +87,9 @@ export default function Shops() {
   }, [listQuery.currentData, listQuery.data]);
 
   const [editShop, { isLoading: isEditing }] = useEditShopMutation();
+  const { canDelete } = useAccess("shopManagement");
+  // /updateLaundryShop is not open to staff accounts on the server.
+  const isStaff = isEmployeePermissionSession();
 
   // ── CSV export: whole filtered set, not the visible page ──────────────────
   const [fetchShops] = useLazyGetShopsDataQuery();
@@ -226,10 +231,10 @@ export default function Shops() {
       buildShopListColumns({
         navigate,
         onView: handleViewClick,
-        onEdit: handleEditClick,
-        onDelete: handleDeleteClick,
+        onEdit: isStaff ? undefined : handleEditClick,
+        onDelete: canDelete ? handleDeleteClick : undefined,
       }),
-    [navigate, handleViewClick, handleEditClick, handleDeleteClick]
+    [navigate, handleViewClick, handleEditClick, handleDeleteClick, isStaff, canDelete]
   );
 
   const emptyMessage = useMemo(() => {

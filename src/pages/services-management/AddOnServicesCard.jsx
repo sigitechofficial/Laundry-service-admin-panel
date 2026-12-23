@@ -18,6 +18,7 @@ import { Button, Field, Input, Select, Modal } from "../../design-system";
 import useToaster from "../../components/ui/Toaster";
 import { useMasterCatalogMoney } from "../../hooks/useCurrency";
 import ConfirmDeleteModal from "./ConfirmDeleteModal";
+import { useAccess } from "../../utilities/useAccess";
 import { EmptyHint, QueryState } from "./QueryState";
 import {
   DirectoryActionDelete,
@@ -70,6 +71,7 @@ function sortBySortOrder(list) {
 
 export default function AddOnServicesCard({ triggerAdd }) {
   const catalogMoney = useMasterCatalogMoney();
+  const { canCreate, canUpdate, canDelete } = useAccess("serviceManagement");
   const { success, error } = useToaster();
   const { data, isLoading, isError, error: addOnsQueryError, refetch } = useGetAllAddOnServicesQuery();
   const {
@@ -529,6 +531,7 @@ export default function AddOnServicesCard({ triggerAdd }) {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+          {canUpdate ? (
           <span
             draggable={!reorderBusy}
             onDragStart={(e) => {
@@ -551,6 +554,7 @@ export default function AddOnServicesCard({ triggerAdd }) {
           >
             <TbGripVertical size={16} />
           </span>
+          ) : null}
           <span style={{ minWidth: 0 }}>
             <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block" }}>
               {item.name}
@@ -583,6 +587,7 @@ export default function AddOnServicesCard({ triggerAdd }) {
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <DirectoryMoney>{catalogMoney(item.price)}</DirectoryMoney>
+          {canUpdate ? (
           <Button
             size="sm"
             variant={item?.status === false ? "secondary" : "warning"}
@@ -591,10 +596,14 @@ export default function AddOnServicesCard({ triggerAdd }) {
           >
             {item?.status === false ? "Enable" : "Disable"}
           </Button>
+          ) : null}
+          {canUpdate ? (
           <DirectoryActionEdit
             disabled={updating || reorderBusy}
             onClick={() => openEditService(item)}
           />
+          ) : null}
+          {canDelete ? (
           <DirectoryActionDelete
             disabled={deleting || reorderBusy}
             onClick={() =>
@@ -605,6 +614,7 @@ export default function AddOnServicesCard({ triggerAdd }) {
               })
             }
           />
+          ) : null}
         </div>
       </DirectoryListRow>
     );
@@ -670,7 +680,7 @@ export default function AddOnServicesCard({ triggerAdd }) {
                   style={{ cursor: "pointer" }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-                    {!isUncategorized ? (
+                    {!isUncategorized && canUpdate ? (
                       <span
                         draggable={!reorderBusy}
                         onDragStart={(e) => {
@@ -711,7 +721,7 @@ export default function AddOnServicesCard({ triggerAdd }) {
                     style={{ display: "flex", alignItems: "center", gap: 8 }}
                     onClick={(e) => e.stopPropagation()}
                   >
-                    {!isUncategorized ? (
+                    {!isUncategorized && canCreate ? (
                       <Button
                         size="sm"
                         variant="secondary"
@@ -720,7 +730,7 @@ export default function AddOnServicesCard({ triggerAdd }) {
                         Add Service
                       </Button>
                     ) : null}
-                    {!isUncategorized ? (
+                    {!isUncategorized && canUpdate ? (
                       <Button
                         size="sm"
                         variant={group?.status === false ? "secondary" : "warning"}
@@ -730,7 +740,7 @@ export default function AddOnServicesCard({ triggerAdd }) {
                         {group?.status === false ? "Enable" : "Disable"}
                       </Button>
                     ) : null}
-                    {!isUncategorized ? (
+                    {!isUncategorized && canUpdate ? (
                       <DirectoryActionEdit
                         disabled={categoryUpdating || reorderBusy}
                         onClick={() =>
@@ -743,7 +753,7 @@ export default function AddOnServicesCard({ triggerAdd }) {
                         }
                       />
                     ) : null}
-                    {!isUncategorized ? (
+                    {!isUncategorized && canDelete ? (
                       <DirectoryActionDelete
                         disabled={categoryDeleting || reorderBusy}
                         onClick={() =>

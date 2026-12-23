@@ -19,6 +19,7 @@ import {
 } from "../../store/services/api";
 import { Delay } from "../../components/shared/Loaders";
 import FailAttemptReasonsSection from "./FailAttemptReasonsSection";
+import { useAccess } from "../../utilities/useAccess";
 
 function unwrapSets(res) {
   const d = res?.data !== undefined ? res.data : res;
@@ -39,6 +40,7 @@ const SCOPE_TABS = [
 
 export default function FailAttemptInstructionsPage() {
   const { success, error: showError } = useToaster();
+  const { canCreate, canUpdate } = useAccess("policiesManagement");
   const [pageTab, setPageTab] = useState("checklist");
   const [scope, setScope] = useState("pickup");
   const [addOpen, setAddOpen] = useState(false);
@@ -187,13 +189,14 @@ export default function FailAttemptInstructionsPage() {
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "flex-end" }}>
                         <Toggle
                           checked={Boolean(item.isEnabled)}
+                          disabled={!canUpdate}
                           onChange={(e) => toggleEnabled(item, e.target.checked)}
                           label="Enabled"
                         />
                         <CheckRow
                           checked={Boolean(item.isRequired)}
                           onChange={(e) => toggleRequired(item, e.target.checked)}
-                          disabled={!item.isEnabled}
+                          disabled={!item.isEnabled || !canUpdate}
                           label="Required"
                         />
                       </div>
@@ -205,30 +208,34 @@ export default function FailAttemptInstructionsPage() {
                 empty="No instructions yet for this scope."
               />
             </DirectoryTableWrap>
-            <div style={{ display: "flex", justifyContent: "flex-end" }}>
-              <Button onClick={() => setAddOpen(true)}>Add instruction</Button>
-            </div>
+            {canCreate ? (
+              <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                <Button onClick={() => setAddOpen(true)}>Add instruction</Button>
+              </div>
+            ) : null}
 
             <DirectoryFormCard
               title="Zone overrides"
               hint="Create a zone-specific checklist (starts as a clone of the global set). Agents in that zone see the zone set when active."
             >
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-end", marginBottom: 12 }}>
-                <Field label="Zone">
-                  <div style={{ minWidth: 220 }}>
-                    <Select
-                      aria-label="Zone"
-                      value={zoneId}
-                      onChange={setZoneId}
-                      options={zones}
-                      placeholder="Select zone"
-                    />
-                  </div>
-                </Field>
-                <Button variant="secondary" disabled={!zoneId || creatingZone} onClick={onCreateZoneSet}>
-                  {creatingZone ? "Creating…" : "Create / activate zone set"}
-                </Button>
-              </div>
+              {canCreate ? (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-end", marginBottom: 12 }}>
+                  <Field label="Zone">
+                    <div style={{ minWidth: 220 }}>
+                      <Select
+                        aria-label="Zone"
+                        value={zoneId}
+                        onChange={setZoneId}
+                        options={zones}
+                        placeholder="Select zone"
+                      />
+                    </div>
+                  </Field>
+                  <Button variant="secondary" disabled={!zoneId || creatingZone} onClick={onCreateZoneSet}>
+                    {creatingZone ? "Creating…" : "Create / activate zone set"}
+                  </Button>
+                </div>
+              ) : null}
               <DirectoryTableWrap>
                 <Table
                   columns={[
@@ -249,6 +256,7 @@ export default function FailAttemptInstructionsPage() {
                       render: (zs) => (
                         <Toggle
                           checked={Boolean(zs.isActive)}
+                          disabled={!canUpdate}
                           onChange={async (e) => {
                             try {
                               await setActive({

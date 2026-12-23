@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Modal, PageHeader, Select, Table } from "../../../design-system";
 import useToaster from "../../../components/ui/Toaster";
+import { useAccess } from "../../../utilities/useAccess";
 import { getApiErrorMessage } from "../../../store/services/apiErrors";
 import {
   useGetAllZonesQuery,
@@ -109,6 +110,7 @@ function ConfirmBody({ row }) {
 
 export default function MissedPickupRefunds() {
   const { success, error: showError } = useToaster();
+  const { canCreate } = useAccess("orderManagement");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [zoneId, setZoneId] = useState("");
@@ -237,16 +239,20 @@ export default function MissedPickupRefunds() {
       header: "Action",
       render: (r) => (
         <div style={{ display: "grid", gap: 4, justifyItems: "start" }}>
-          <Button
-            size="sm"
-            onClick={() => {
-              setResult(null);
-              setConfirmRow(r);
-            }}
-            disabled={settling || r.lastAttempt?.status === "processing"}
-          >
-            {r.lastAttempt?.status === "processing" ? "In progress…" : buttonLabel(r)}
-          </Button>
+          {canCreate ? (
+            <Button
+              size="sm"
+              onClick={() => {
+                setResult(null);
+                setConfirmRow(r);
+              }}
+              disabled={settling || r.lastAttempt?.status === "processing"}
+            >
+              {r.lastAttempt?.status === "processing" ? "In progress…" : buttonLabel(r)}
+            </Button>
+          ) : (
+            <span style={SUBTLE}>{r.lastAttempt?.status === "processing" ? "In progress…" : "View only"}</span>
+          )}
           {r.lastAttempt?.status === "failed" ? (
             <span style={{ fontSize: 12, color: "var(--danger-700)", maxWidth: 220, whiteSpace: "normal" }} title={r.lastAttempt.error || ""}>
               Last try failed{r.lastAttempt.error ? `: ${r.lastAttempt.error}` : ""}

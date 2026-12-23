@@ -372,7 +372,11 @@ export const sidebarList = [
 ];
 
 /** Map sidebar labels to API feature keys (camelCase), same rules as RolePermission.toFeatureKey */
+/** Sections whose API feature.key is not the camelCase of the label. */
+const FEATURE_KEY_BY_LABEL = { FAQ: "faq", "App Updates": "sendNotifications" };
+
 export function labelToFeatureKey(value = "") {
+  if (FEATURE_KEY_BY_LABEL[value]) return FEATURE_KEY_BY_LABEL[value];
   const cleaned = String(value).replace(/[^a-zA-Z0-9\s]/g, " ").trim();
   if (!cleaned) return "";
   const parts = cleaned.split(/\s+/).filter(Boolean);

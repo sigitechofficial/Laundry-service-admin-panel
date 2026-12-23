@@ -1,10 +1,12 @@
 import { Modal } from "../../../design-system";
 import { useDeleteOrderMutation } from "../../../store/services/api";
 import useToaster from "../../../components/ui/Toaster";
+import { useAccess } from "../../../utilities/useAccess";
 
 export default function DeleteOrderModal({ open, orderId, onClose, onSuccess }) {
   const [deleteOrder, { isLoading }] = useDeleteOrderMutation();
   const { success, error } = useToaster();
+  const { canDelete } = useAccess("orderManagement");
 
   const handleClose = () => {
     onClose();
@@ -25,7 +27,7 @@ export default function DeleteOrderModal({ open, orderId, onClose, onSuccess }) 
 
   return (
     <Modal
-      open={open}
+      open={open && canDelete}
       title="Delete Order"
       onClose={handleClose}
       secondaryLabel="Cancel"

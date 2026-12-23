@@ -15,6 +15,7 @@ import {
   useUpdateFailAttemptReasonMutation,
 } from "../../store/services/api";
 import { Delay } from "../../components/shared/Loaders";
+import { useAccess } from "../../utilities/useAccess";
 
 function unwrapReasons(res) {
   const d = res?.data !== undefined ? res.data : res;
@@ -31,6 +32,7 @@ const SCOPE_OPTIONS = [
 
 export default function FailAttemptReasonsSection() {
   const { success, error: showError } = useToaster();
+  const { canCreate, canUpdate } = useAccess("policiesManagement");
   const { data, isLoading, isError, refetch } = useGetFailAttemptReasonsQuery();
   const [createReason, { isLoading: creating }] = useCreateFailAttemptReasonMutation();
   const [updateReason] = useUpdateFailAttemptReasonMutation();
@@ -97,7 +99,7 @@ export default function FailAttemptReasonsSection() {
       <PageHeader
         title="Fail reasons"
         description="Agents pick a reason only — they never see fee vs no-fee. Fee outcome stays on the order. Checklist appears in the app only when “Checklist” is on."
-        actions={<Button onClick={() => setAddOpen(true)}>Add reason</Button>}
+        actions={canCreate ? <Button onClick={() => setAddOpen(true)}>Add reason</Button> : null}
       />
 
       <DirectoryMetrics
@@ -145,6 +147,7 @@ export default function FailAttemptReasonsSection() {
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "flex-end" }}>
                   <Toggle
                     checked={Boolean(row.status)}
+                    disabled={!canUpdate}
                     onChange={(e) =>
                       toggleField(
                         row,
@@ -156,6 +159,7 @@ export default function FailAttemptReasonsSection() {
                   />
                   <CheckRow
                     checked={Boolean(row.chargesFee)}
+                    disabled={!canUpdate}
                     onChange={(e) =>
                       toggleField(
                         row,
@@ -169,6 +173,7 @@ export default function FailAttemptReasonsSection() {
                   />
                   <CheckRow
                     checked={Boolean(row.requiresCompliance)}
+                    disabled={!canUpdate}
                     onChange={(e) =>
                       toggleField(
                         row,
@@ -182,6 +187,7 @@ export default function FailAttemptReasonsSection() {
                   />
                   <CheckRow
                     checked={Boolean(row.requiresNote)}
+                    disabled={!canUpdate}
                     onChange={(e) =>
                       toggleField(row, { requiresNote: e.target.checked }, "Note requirement updated")
                     }

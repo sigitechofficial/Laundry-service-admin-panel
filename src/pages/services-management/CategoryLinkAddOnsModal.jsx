@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Badge, Field, Modal } from "../../design-system";
 import useToaster from "../../components/ui/Toaster";
 import { getApiErrorMessage } from "../../store/services/apiErrors";
+import ReadOnlyFields from "./ReadOnlyFields";
+import { useAccess } from "../../utilities/useAccess";
 import {
   useEditCategoryMutation,
   useGetAllAddOnCategoriesQuery,
@@ -20,6 +22,7 @@ export default function CategoryLinkAddOnsModal({
   category,
 }) {
   const { success, error } = useToaster();
+  const { canUpdate } = useAccess("serviceManagement");
   const [selectedIds, setSelectedIds] = useState([]);
   const [editCategory, { isLoading: saving }] = useEditCategoryMutation();
   const { data: addOnCategoriesData, isLoading: loadingOptions } =
@@ -94,17 +97,22 @@ export default function CategoryLinkAddOnsModal({
   return (
     <Modal
       open={open}
-      title={`Link Add-ons — ${category?.name || "Category"}`}
+      title={`${canUpdate ? "Link" : "View"} Add-ons — ${category?.name || "Category"}`}
       description={`Choose add-on categories for this catalog category.${itemCountHint} Per-item links still work on each sub-category.`}
       onClose={handleClose}
       secondaryLabel="Cancel"
       primaryLabel={saving ? "Saving…" : "Save links"}
       maxHeight="80vh"
-      onPrimary={() => {
-        if (saving) return;
-        void handleSave();
-      }}
+      onPrimary={
+        canUpdate
+          ? () => {
+              if (saving) return;
+              void handleSave();
+            }
+          : undefined
+      }
     >
+      <ReadOnlyFields disabled={!canUpdate}>
       <Field label="Add-on / Repair Categories">
         {loadingOptions ? (
           <p style={{ color: "var(--muted)", margin: 0 }}>Loading…</p>
@@ -154,6 +162,7 @@ export default function CategoryLinkAddOnsModal({
           </div>
         )}
       </Field>
+      </ReadOnlyFields>
     </Modal>
   );
 }
