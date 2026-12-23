@@ -21,6 +21,7 @@ import {
   PageLoading,
 } from "../directory-table/directoryTable";
 import useToaster from "../../components/ui/Toaster";
+import { useAccess } from "../../utilities/useAccess";
 import styles from "./FAQ.module.css";
 
 function extractFaqs(payload) {
@@ -92,6 +93,7 @@ export default function FAQ() {
   const [shownIn, setShownIn] = useState("");
   const [expandedId, setExpandedId] = useState(null);
   const { success, error: showError } = useToaster();
+  const { canCreate, canUpdate, canDelete } = useAccess("faq");
   const { data, isLoading, isError, refetch } = useGetAllFAQsQuery();
   const [createFAQ, { isLoading: isCreating }] = useCreateFAQMutation();
   const [updateFAQ, { isLoading: isUpdating }] = useUpdateFAQMutation();
@@ -190,10 +192,12 @@ export default function FAQ() {
         title="FAQ"
         description="Questions and answers for the customer app and website, and for shops and drivers in the shop app."
         actions={
-          <Button onClick={handleAdd}>
-            <TbPlus size={18} />
-            Add
-          </Button>
+          canCreate ? (
+            <Button onClick={handleAdd}>
+              <TbPlus size={18} />
+              Add
+            </Button>
+          ) : null
         }
       />
 
@@ -232,7 +236,9 @@ export default function FAQ() {
             <p className={styles.empty}>
               {searchTerm.trim() || shownIn
                 ? "No FAQs match your search."
-                : "No FAQs yet. Click Add to create your first FAQ."}
+                : canCreate
+                  ? "No FAQs yet. Click Add to create your first FAQ."
+                  : "No FAQs yet."}
             </p>
           ) : (
             filteredFaqs.map((faq) => {
@@ -277,14 +283,16 @@ export default function FAQ() {
                       </div>
                     </div>
 
-                    <DirectoryActions
-                      className={styles.actions}
-                      onClick={(e) => e.stopPropagation()}
-                      onKeyDown={(e) => e.stopPropagation()}
-                    >
-                      <DirectoryActionEdit onClick={() => handleEdit(faq)} />
-                      <DirectoryActionDelete onClick={() => handleDelete(faq)} />
-                    </DirectoryActions>
+                    {canUpdate || canDelete ? (
+                      <DirectoryActions
+                        className={styles.actions}
+                        onClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => e.stopPropagation()}
+                      >
+                        {canUpdate ? <DirectoryActionEdit onClick={() => handleEdit(faq)} /> : null}
+                        {canDelete ? <DirectoryActionDelete onClick={() => handleDelete(faq)} /> : null}
+                      </DirectoryActions>
+                    ) : null}
                   </DirectoryListRow>
 
                   {isOpen ? (

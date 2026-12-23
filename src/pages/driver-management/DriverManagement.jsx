@@ -33,6 +33,7 @@ import {
 } from "../../store/services/api";
 import { Delay } from "../../components/shared/Loaders";
 import useToaster from "../../components/ui/Toaster";
+import { useAccess } from "../../utilities/useAccess";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -101,6 +102,7 @@ export default function DriverManagement() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [driverToDelete, setDriverToDelete] = useState(null);
   const [viewRow, setViewRow] = useState(null);
+  const { canCreate, canUpdate, canDelete } = useAccess("driverManagement");
 
   const { data: driversResponse, isLoading, refetch: refetchDrivers } = useGetAllDriverMiniDetailsQuery({ includeInactive: 1 });
   const [deleteDriver, { isLoading: isDeleting }] = useDeleteDriverMutation();
@@ -264,18 +266,22 @@ export default function DriverManagement() {
       render: (row) => (
         <DirectoryActions>
           <DirectoryActionView onClick={() => setViewRow(row)} />
-          <DirectoryActionEdit
-            onClick={() => {
-              setSelectedDriver(row);
-              setIsEditDriverModalOpen(true);
-            }}
-          />
-          <DirectoryActionDelete
-            onClick={() => {
-              setDriverToDelete(row);
-              setIsDeleteModalOpen(true);
-            }}
-          />
+          {canUpdate ? (
+            <DirectoryActionEdit
+              onClick={() => {
+                setSelectedDriver(row);
+                setIsEditDriverModalOpen(true);
+              }}
+            />
+          ) : null}
+          {canDelete ? (
+            <DirectoryActionDelete
+              onClick={() => {
+                setDriverToDelete(row);
+                setIsDeleteModalOpen(true);
+              }}
+            />
+          ) : null}
         </DirectoryActions>
       ),
     },
@@ -293,9 +299,11 @@ export default function DriverManagement() {
         title="Driver Management"
         description="View, add, and manage drivers"
         actions={
-          <Button onClick={() => setIsNewDriverModalOpen(true)}>
-            New Driver
-          </Button>
+          canCreate ? (
+            <Button onClick={() => setIsNewDriverModalOpen(true)}>
+              New Driver
+            </Button>
+          ) : null
         }
       />
 

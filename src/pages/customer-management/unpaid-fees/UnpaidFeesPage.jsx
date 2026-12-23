@@ -43,6 +43,7 @@ import {
   shopSettlementPath,
   useFeeMoney,
 } from "./unpaidFees";
+import { useAccess } from "../../../utilities/useAccess";
 
 const SEARCH_DEBOUNCE_MS = 400;
 const DEFAULT_PAGE_SIZE = 25;
@@ -88,6 +89,7 @@ const CLAMP_2 = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "
 const countHint = (n) => `${n} ${n === 1 ? "fee" : "fees"}`;
 
 export default function UnpaidFeesPage() {
+  const { canCreate } = useAccess("customerManagement");
   const money = useFeeMoney();
   const { success, error: showError } = useToaster();
   const [status, setStatus] = useState("");
@@ -266,7 +268,7 @@ export default function UnpaidFeesPage() {
           <Button size="sm" variant="secondary" onClick={() => setHistoryFee(f)}>
             History
           </Button>
-          {f.status === "open" ? (
+          {canCreate && f.status === "open" ? (
             <Button size="sm" variant="ghost" onClick={() => setWaiveFee(f)}>
               Waive
             </Button>
@@ -313,9 +315,11 @@ export default function UnpaidFeesPage() {
         title="Customer Fees"
         description="Cancellation, no-show, reschedule and storage fees. Fees charged to the card when they happened are listed as collected. Fees the customer did not pay at the time (cash order, no card or card declined) stay unpaid until they are added to the customer's next bill. Each fee belongs to the shop of the original order, less any platform share."
         actions={
-          <Button variant="secondary" size="sm" onClick={() => setBackfillOpen(true)}>
-            Record older unpaid fees
-          </Button>
+          canCreate ? (
+            <Button variant="secondary" size="sm" onClick={() => setBackfillOpen(true)}>
+              Record older unpaid fees
+            </Button>
+          ) : null
         }
       />
 

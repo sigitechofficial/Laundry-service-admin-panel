@@ -19,6 +19,8 @@ import {
   categoryUpdateValidationSchema,
   defaultCategoryValues,
 } from "./constants";
+import ReadOnlyFields from "../ReadOnlyFields";
+import { useAccess } from "../../../utilities/useAccess";
 
 const normalizeEditorContent = (value = "") => {
   if (typeof value !== "string") return "";
@@ -144,6 +146,8 @@ export default function CategoryModal({ open, onClose, type, categoryData }) {
   );
 
   const isUpdate = type === "update";
+  const { canCreate, canUpdate } = useAccess("serviceManagement");
+  const readOnly = isUpdate ? !canUpdate : !canCreate;
   const validationSchema = isUpdate
     ? categoryUpdateValidationSchema
     : categoryValidationSchema;
@@ -230,7 +234,7 @@ export default function CategoryModal({ open, onClose, type, categoryData }) {
   return (
     <Modal
       open={open}
-      title={isUpdate ? "Update Category" : "Add Category"}
+      title={readOnly ? "View Category" : isUpdate ? "Update Category" : "Add Category"}
       onClose={handleClose}
       secondaryLabel="Cancel"
       primaryLabel={
@@ -240,11 +244,16 @@ export default function CategoryModal({ open, onClose, type, categoryData }) {
             ? "Update Category"
             : "Add Category"
       }
-      onPrimary={() => {
-        if (saving) return;
-        handleSubmit(onSubmit, onInvalid)();
-      }}
+      onPrimary={
+        readOnly
+          ? undefined
+          : () => {
+              if (saving) return;
+              handleSubmit(onSubmit, onInvalid)();
+            }
+      }
     >
+      <ReadOnlyFields disabled={readOnly}>
       <div
         style={{
           display: "flex",
@@ -335,6 +344,7 @@ export default function CategoryModal({ open, onClose, type, categoryData }) {
           )}
         />
       </div>
+      </ReadOnlyFields>
     </Modal>
   );
 }

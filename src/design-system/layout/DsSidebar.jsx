@@ -16,6 +16,7 @@ import {
 import {
   getAllowedFeatureKeysFromPermissions,
   resolveEmployeeFeatureIdForPathname,
+  canStaffPerform,
 } from "../../utilities/employeeFeatureAccess";
 import { labelToFeatureKey } from "../../components/shared/constants";
 import { DS_NAV, DOT_COLOR, childMatchesPath, isGroupOpenPath, itemMatchesPath } from "../nav";
@@ -75,9 +76,16 @@ export default function DsSidebar({ collapsed, onToggle, mobileOpen, searchRef }
 
   const nav = useMemo(() => {
     const q = query.trim().toLowerCase();
+    // "Add" links are only for accounts that may create.
+    const canAddShop = canStaffPerform("shopManagement", "create");
     return DS_NAV.map((sec) => {
       const items = sec.items
         .filter((item) => !allowed || item.everyone || allowed.has(labelToFeatureKey(item.label)))
+        .map((entry) =>
+          entry.children && !canAddShop
+            ? { ...entry, children: entry.children.filter((c) => c.path !== "/shop-management/add-shop") }
+            : entry
+        )
         .map((item) => {
           if (!q) return item;
           const self = item.label.toLowerCase().includes(q);

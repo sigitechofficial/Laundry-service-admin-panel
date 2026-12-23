@@ -18,6 +18,8 @@ import {
 import { directoryStatusTone, joinMeta } from "../../directory-table/directoryTableUtils";
 import { BlockUserButton, AnonymizeDeleteModal } from "../../user-management/UserBlockActions";
 import { isAccountBlocked } from "../../../utilities/accountBlocked";
+import { useAccess } from "../../../utilities/useAccess";
+import { isEmployeePermissionSession } from "../../../utilities/authStorage";
 
 const PANEL = {
   padding: 24,
@@ -39,6 +41,9 @@ export default function DriverDetails() {
   const [searchTerm, setSearchTerm] = useState("");
   const [anonymizeModal, setAnonymizeModal] = useState(false);
   const [isBlocked, setIsBlocked] = useState(false);
+  const { canDelete } = useAccess("driverManagement");
+  // Block/unblock is not open to staff accounts on the server.
+  const isStaff = isEmployeePermissionSession();
 
   const { data, isLoading, isError, refetch } = useGetSpecificDriverDetailQuery(id, { skip: !id });
 
@@ -196,13 +201,17 @@ export default function DriverDetails() {
             <Button variant="secondary" onClick={() => navigate("/driver-management")}>
               Back
             </Button>
-            <BlockUserButton
-              userId={driverDetails?.id || id}
-              userType="driver"
-              isBlocked={isBlocked}
-              onSuccess={(blocked) => { setIsBlocked(blocked); refetch(); }}
-            />
-            <Button variant="danger" onClick={() => setAnonymizeModal(true)}>Delete & anonymize</Button>
+            {isStaff ? null : (
+              <BlockUserButton
+                userId={driverDetails?.id || id}
+                userType="driver"
+                isBlocked={isBlocked}
+                onSuccess={(blocked) => { setIsBlocked(blocked); refetch(); }}
+              />
+            )}
+            {canDelete ? (
+              <Button variant="danger" onClick={() => setAnonymizeModal(true)}>Delete & anonymize</Button>
+            ) : null}
           </>
         }
       />

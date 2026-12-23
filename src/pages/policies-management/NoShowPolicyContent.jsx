@@ -54,6 +54,7 @@ import {
 import { Delay } from "../../components/shared/Loaders";
 import dayjs from "dayjs";
 import { useSelector } from "react-redux";
+import { useAccess } from "../../utilities/useAccess";
 
 /**
  * Settings the backend does not use yet are hidden (not deleted) so admins aren't misled into
@@ -116,6 +117,7 @@ export default function NoShowPolicyContent({
   onZoneIdChange,
   showZoneFilter = true,
 }) {
+  const { canUpdate, canDelete } = useAccess("policiesManagement");
   const { success, error: showError } = useToaster();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingPolicy, setEditingPolicy] = useState(null);
@@ -357,8 +359,8 @@ export default function NoShowPolicyContent({
       render: (row) => (
         <DirectoryActions>
           <DirectoryActionView onClick={() => handleView(row)} />
-          <DirectoryActionEdit onClick={() => handleEdit(row._rawPolicy || row)} />
-          <DirectoryActionDelete onClick={() => handleDelete(row._rawPolicy || row)} />
+          {canUpdate ? <DirectoryActionEdit onClick={() => handleEdit(row._rawPolicy || row)} /> : null}
+          {canDelete ? <DirectoryActionDelete onClick={() => handleDelete(row._rawPolicy || row)} /> : null}
         </DirectoryActions>
       ),
     },
@@ -1387,7 +1389,7 @@ export default function NoShowPolicyContent({
                     </div>
                     <div>
                       <Toggle checked={isPolicyConsideredActive(policy)} onChange={(e) =>
-                          handleOverlapPolicyToggle(policy, e.target.checked)} disabled={overlapTogglingId !== null} />
+                          handleOverlapPolicyToggle(policy, e.target.checked)} disabled={!canUpdate || overlapTogglingId !== null} />
                       <p style={{ margin: 0, color: "var(--muted)" }}>
                         {isPolicyConsideredActive(policy) ? "Active" : "Inactive"}
                       </p>

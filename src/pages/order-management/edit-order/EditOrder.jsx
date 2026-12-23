@@ -15,10 +15,11 @@ import {
 } from "../../../store/services/api";
 import OrderPromotionsCard from "../order-details/OrderPromotionsCard";
 import useToaster from "../../../components/ui/Toaster";
+import { useAccess } from "../../../utilities/useAccess";
 import { Delay } from "../../../components/shared/Loaders";
 import dayjs from "dayjs";
 import { TbTrash } from "../../../shared/icons/index";
-import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useParams, useNavigate, useSearchParams } from "react-router-dom";
 import AddItemModal from "./AddItemModal";
 import { TbPlus } from "../../../shared/icons/index";
 import {
@@ -247,7 +248,7 @@ function buildEditBillingData(orderData, formData, servicesSubtotal) {
   });
 }
 
-export default function EditOrder() {
+function EditOrder() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { data: orderResponse, isLoading } = useGetOrderForEditQuery(id, {
@@ -269,6 +270,8 @@ export default function EditOrder() {
   const [codeCheck, setCodeCheck] = useState(null); // { code, itemsKey, ok, message, amount }
   const { success, error: showError } = useToaster();
   const [cashCollected, setCashCollected] = useState(false);
+  // Check code is a POST (create); saving the order is a PATCH (update).
+  const { canCreate } = useAccess("orderManagement");
 
   const orderData = orderResponse?.data;
   const shopName =
@@ -755,7 +758,7 @@ export default function EditOrder() {
   }, [openAtCode, isLoading, orderData, orderPromos, goToCode]);
 
   const handleCheckCode = async () => {
-    if (!typedCode) return;
+    if (!typedCode || !canCreate) return;
     const sentKey = itemsKey;
     try {
       const res = await checkOrderCode({
@@ -1845,13 +1848,15 @@ export default function EditOrder() {
                             onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                           />
                         </Field>
-                        <Button
-                          type="submit"
-                          variant="secondary"
-                          disabled={!typedCode || isCheckingCode}
-                        >
-                          {isCheckingCode ? "Checking…" : "Check code"}
-                        </Button>
+                        {canCreate ? (
+                          <Button
+                            type="submit"
+                            variant="secondary"
+                            disabled={!typedCode || isCheckingCode}
+                          >
+                            {isCheckingCode ? "Checking…" : "Check code"}
+                          </Button>
+                        ) : null}
                         {typedCode ? (
                           <Button
                             type="button"
@@ -1886,7 +1891,9 @@ export default function EditOrder() {
                       </p>
                     ) : typedCode ? (
                       <p className={styles.codeHelp}>
-                        Press Check code to see what it gives on these items. Save also checks it.
+                        {canCreate
+                          ? "Press Check code to see what it gives on these items. Save also checks it."
+                          : "Save checks the code."}
                       </p>
                     ) : canTypeCode ? (
                       <p className={styles.codeHelp}>
@@ -2350,3 +2357,10 @@ export default function EditOrder() {
   );
 }
 
+/** Saving is a PATCH: without update access the order page is the view. */
+export default function EditOrderRoute() {
+  const { id } = useParams();
+  const { canUpdate } = useAccess("orderManagement");
+  if (!canUpdate) return <Navigate to={`/orders/details/${id}`} replace />;
+  return <EditOrder />;
+}

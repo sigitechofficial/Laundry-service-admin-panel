@@ -10,6 +10,7 @@ import {
   Textarea,
 } from "../../design-system";
 import useToaster from "../../components/ui/Toaster";
+import { useAccess } from "../../utilities/useAccess";
 import {
   useGetAppReleasesQuery,
   useNotifyAppReleaseMutation,
@@ -83,6 +84,7 @@ function validate(form) {
 
 function ReleaseCard({ release, onAskNotify }) {
   const { success, error: showError } = useToaster();
+  const { canCreate, canUpdate } = useAccess("sendNotifications");
   const [form, setForm] = useState(() => formFrom(release));
   const [saveRelease, { isLoading: saving }] = useUpdateAppReleaseMutation();
 
@@ -160,6 +162,7 @@ function ReleaseCard({ release, onAskNotify }) {
             placeholder="e.g. 1.3.2"
             inputMode="decimal"
             aria-label="Latest version"
+            disabled={!canUpdate}
           />
         </Field>
         <Field
@@ -173,6 +176,7 @@ function ReleaseCard({ release, onAskNotify }) {
             placeholder="e.g. 1.2.0"
             inputMode="decimal"
             aria-label="Minimum version"
+            disabled={!canUpdate}
           />
         </Field>
       </div>
@@ -189,11 +193,12 @@ function ReleaseCard({ release, onAskNotify }) {
           maxLength={MAX_MESSAGE}
           placeholder="New look, faster checkout and bug fixes."
           aria-label="Update message"
+          disabled={!canUpdate}
         />
       </Field>
 
       <Field label="Store link" error={errors.storeUrl}>
-        <Input value={form.storeUrl} onChange={set("storeUrl")} aria-label="Store link" />
+        <Input value={form.storeUrl} onChange={set("storeUrl")} aria-label="Store link" disabled={!canUpdate} />
       </Field>
 
       <footer className={styles.cardFoot}>
@@ -203,20 +208,24 @@ function ReleaseCard({ release, onAskNotify }) {
             : "No update notice sent yet"}
         </span>
         <div className={styles.actions}>
-          <Button
-            variant="secondary"
-            disabled={!dirty || hasErrors || saving}
-            onClick={onSave}
-          >
-            {saving ? "Saving…" : "Save"}
-          </Button>
-          <Button
-            disabled={dirty || !release.latestVersion}
-            title={dirty ? "Save your changes first" : undefined}
-            onClick={() => onAskNotify(release)}
-          >
-            {alreadyNotified ? "Notify again" : "Publish & notify"}
-          </Button>
+          {canUpdate ? (
+            <Button
+              variant="secondary"
+              disabled={!dirty || hasErrors || saving}
+              onClick={onSave}
+            >
+              {saving ? "Saving…" : "Save"}
+            </Button>
+          ) : null}
+          {canCreate ? (
+            <Button
+              disabled={dirty || !release.latestVersion}
+              title={dirty ? "Save your changes first" : undefined}
+              onClick={() => onAskNotify(release)}
+            >
+              {alreadyNotified ? "Notify again" : "Publish & notify"}
+            </Button>
+          ) : null}
         </div>
       </footer>
     </section>

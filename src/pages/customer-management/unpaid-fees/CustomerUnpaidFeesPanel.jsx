@@ -18,6 +18,7 @@ import {
   shopSettlementPath,
   useFeeMoney,
 } from "./unpaidFees";
+import { useAccess } from "../../../utilities/useAccess";
 
 const PANEL = {
   padding: 16,
@@ -32,6 +33,7 @@ const PAGE_SIZE = 10;
 
 /** Customer detail tab: what this customer still owes from earlier orders, and the full fee list. */
 export default function CustomerUnpaidFeesPanel({ customerId }) {
+  const { canCreate } = useAccess("customerManagement");
   const money = useFeeMoney();
   const [page, setPage] = useState(1);
   const [historyFee, setHistoryFee] = useState(null);
@@ -134,7 +136,7 @@ export default function CustomerUnpaidFeesPanel({ customerId }) {
                     <td style={{ ...CELL, whiteSpace: "nowrap", textAlign: "right" }}>
                       <div style={{ display: "inline-flex", gap: 6 }}>
                         <Button size="sm" variant="secondary" onClick={() => setHistoryFee(f)}>History</Button>
-                        {f.status === "open" ? (
+                        {canCreate && f.status === "open" ? (
                           <Button size="sm" variant="ghost" onClick={() => setWaiveFee(f)}>Waive</Button>
                         ) : null}
                       </div>

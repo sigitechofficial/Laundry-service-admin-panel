@@ -14,6 +14,8 @@ import {
   categorySubValidationSchema,
   defaultSubCategoryValues,
 } from "./constants";
+import ReadOnlyFields from "../ReadOnlyFields";
+import { useAccess } from "../../../utilities/useAccess";
 
 const normalizeEditorContent = (value = "") => {
   if (typeof value !== "string") return "";
@@ -111,6 +113,8 @@ export default function SubCategoryModal({
 
   const isUpdate = open && type === "update";
   const saving = isAddSubCategoryLoading || isEditSubCategoryLoading;
+  const { canCreate, canUpdate } = useAccess("serviceManagement");
+  const readOnly = type === "update" ? !canUpdate : !canCreate;
 
   const buildPayload = (data) => {
     const parentIds = new Set(
@@ -220,17 +224,28 @@ export default function SubCategoryModal({
   return (
     <Modal
       open={open}
-      title={type === "update" ? "Update Sub Category" : "Add Sub Category"}
+      title={
+        readOnly
+          ? "View Sub Category"
+          : type === "update"
+            ? "Update Sub Category"
+            : "Add Sub Category"
+      }
       onClose={handleClose}
       secondaryLabel="Cancel"
       primaryLabel={
         saving ? "Saving…" : type === "update" ? "Update" : "Add Sub Category"
       }
-      onPrimary={() => {
-        if (saving) return;
-        handleSubmit(isUpdate ? UpdateSubCategory : onSubmit)();
-      }}
+      onPrimary={
+        readOnly
+          ? undefined
+          : () => {
+              if (saving) return;
+              handleSubmit(isUpdate ? UpdateSubCategory : onSubmit)();
+            }
+      }
     >
+      <ReadOnlyFields disabled={readOnly}>
       <div
         style={{
           display: "flex",
@@ -467,6 +482,7 @@ export default function SubCategoryModal({
           )}
         />
       </div>
+      </ReadOnlyFields>
     </Modal>
   );
 }

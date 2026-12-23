@@ -9,6 +9,7 @@ import RejectAgentDialog from "./RejectAgentDialog";
 import ReopenAgentDialog from "./ReopenAgentDialog";
 import useAgentApprovalActions from "./useAgentApprovalActions";
 import useScrollTop from "./useScrollTop";
+import { useAccess } from "../../../utilities/useAccess";
 
 /** Full review of a shop's registration (from Agent Approvals): details, visits, approve / reject. */
 export default function AgentRegistrationPage() {
@@ -18,6 +19,7 @@ export default function AgentRegistrationPage() {
   const { approve, reject, reopen, busy } = useAgentApprovalActions();
   const [rejecting, setRejecting] = useState(false);
   const [reopening, setReopening] = useState(false);
+  const { canUpdate } = useAccess("shopManagement");
   const r = data?.data;
   const status = r?.account?.approvalStatus;
   const title = r?.shop?.name || r?.account?.name || "Shop registration";
@@ -27,17 +29,17 @@ export default function AgentRegistrationPage() {
       <Link to="/shop-management/pending-agents">
         <Button variant="secondary">Back to Agent Approvals</Button>
       </Link>
-      {status === "pending" ? (
+      {canUpdate && status === "pending" ? (
         <Button variant="danger" disabled={busy} onClick={() => setRejecting(true)}>
           Reject
         </Button>
       ) : null}
-      {status === "rejected" ? (
+      {canUpdate && status === "rejected" ? (
         <Button variant="secondary" disabled={busy} onClick={() => setReopening(true)}>
           Move back to review
         </Button>
       ) : null}
-      {status !== "approved" ? (
+      {canUpdate && status !== "approved" ? (
         <Button disabled={busy} onClick={() => approve(agentId, status === "rejected")}>
           Approve
         </Button>

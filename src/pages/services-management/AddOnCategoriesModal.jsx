@@ -8,6 +8,7 @@ import {
 import { Button, Field, Input, Modal } from "../../design-system";
 import useToaster from "../../components/ui/Toaster";
 import { QueryState } from "./QueryState";
+import { useAccess } from "../../utilities/useAccess";
 import {
   DirectoryActionDelete,
   DirectoryActionEdit,
@@ -18,6 +19,7 @@ const isExplicitFailure = (res) =>
 
 export default function AddOnCategoriesModal({ open, onClose }) {
   const { success, error } = useToaster();
+  const { canCreate, canUpdate, canDelete } = useAccess("serviceManagement");
   const { data, isLoading, isError, error: categoriesQueryError, refetch } = useGetAllAddOnCategoriesQuery(
     { includeServices: false },
     { skip: !open }
@@ -107,6 +109,7 @@ export default function AddOnCategoriesModal({ open, onClose }) {
   };
 
   const saving = creating || updating;
+  const showForm = editingId ? canUpdate : canCreate;
 
   return (
     <Modal
@@ -117,12 +120,18 @@ export default function AddOnCategoriesModal({ open, onClose }) {
       primaryLabel={
         saving ? "Saving…" : editingId ? "Update Category" : "Add Category"
       }
-      onPrimary={() => {
-        if (saving) return;
-        handleSave();
-      }}
+      onPrimary={
+        showForm
+          ? () => {
+              if (saving) return;
+              handleSave();
+            }
+          : undefined
+      }
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        {showForm ? (
+        <>
         <Field label="Category Name" htmlFor="addon-cat-name">
           <Input
             id="addon-cat-name"
@@ -142,8 +151,10 @@ export default function AddOnCategoriesModal({ open, onClose }) {
             Enabled in customer/agent apps
           </label>
         </Field>
+        </>
+        ) : null}
 
-        {editingId ? (
+        {editingId && canCreate ? (
           <Button variant="ghost" size="sm" onClick={resetForm}>
             + Add new category instead
           </Button>
@@ -185,14 +196,18 @@ export default function AddOnCategoriesModal({ open, onClose }) {
                   {item.name} {item?.status === false ? "(Disabled)" : ""}
                 </span>
                 <div style={{ display: "flex", gap: 6 }}>
-                  <DirectoryActionEdit
-                    disabled={updating}
-                    onClick={() => handleEdit(item)}
-                  />
-                  <DirectoryActionDelete
-                    disabled={deleting}
-                    onClick={() => handleDelete(item.id)}
-                  />
+                  {canUpdate ? (
+                    <DirectoryActionEdit
+                      disabled={updating}
+                      onClick={() => handleEdit(item)}
+                    />
+                  ) : null}
+                  {canDelete ? (
+                    <DirectoryActionDelete
+                      disabled={deleting}
+                      onClick={() => handleDelete(item.id)}
+                    />
+                  ) : null}
                 </div>
               </div>
             ))

@@ -146,8 +146,8 @@ export function buildShopListColumns({ navigate, onView, onEdit, onDelete }) {
       render: (row) => (
         <DirectoryActions>
           <DirectoryActionView onClick={() => onView?.(row)} />
-          <DirectoryActionEdit onClick={() => onEdit?.(row)} />
-          <DirectoryActionDelete onClick={() => onDelete?.(row)} />
+          {onEdit ? <DirectoryActionEdit onClick={() => onEdit(row)} /> : null}
+          {onDelete ? <DirectoryActionDelete onClick={() => onDelete(row)} /> : null}
         </DirectoryActions>
       ),
     },

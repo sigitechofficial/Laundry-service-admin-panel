@@ -31,6 +31,7 @@ import {
   useGetAllCountriesQuery,
 } from "../../store/services/api";
 import useToaster from "../../components/ui/Toaster";
+import { useAccess } from "../../utilities/useAccess";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -50,6 +51,7 @@ const CITY_CSV_COLUMNS = [
 
 export default function CitiesPage() {
   const { success, error: showError } = useToaster();
+  const { canCreate, canUpdate, canDelete } = useAccess("countriesAndCities");
   const [cityModal, setCityModal] = useState({ open: false, data: null, isEdit: false });
   const [deleteModal, setDeleteModal] = useState({ open: false, data: null });
   const [selectedCountryCode, setSelectedCountryCode] = useState(null);
@@ -252,10 +254,12 @@ export default function CitiesPage() {
       render: (row) => (
         <DirectoryActions>
           <DirectoryActionView onClick={() => setViewRow(row)} />
-          <DirectoryActionEdit onClick={() => handleEditCity(row)} />
-          <DirectoryActionDelete
-            onClick={() => setDeleteModal({ open: true, data: row })}
-          />
+          {canUpdate ? <DirectoryActionEdit onClick={() => handleEditCity(row)} /> : null}
+          {canDelete ? (
+            <DirectoryActionDelete
+              onClick={() => setDeleteModal({ open: true, data: row })}
+            />
+          ) : null}
         </DirectoryActions>
       ),
     },
@@ -278,7 +282,7 @@ export default function CitiesPage() {
       <PageHeader
         title="Cities"
         description="Cities available for shop and zone mapping."
-        actions={<Button onClick={handleAddCity}>Add City</Button>}
+        actions={canCreate ? <Button onClick={handleAddCity}>Add City</Button> : null}
       />
       <DirectoryMetrics
         items={[{ label: "Total cities", value: citiesData.length, tone: "brand" }]}

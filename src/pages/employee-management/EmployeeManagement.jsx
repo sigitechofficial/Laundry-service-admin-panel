@@ -34,6 +34,7 @@ import {
 } from "../../store/services/api";
 import { Delay } from "../../components/shared/Loaders";
 import useToaster from "../../components/ui/Toaster";
+import { useAccess } from "../../utilities/useAccess";
 import AddEmployeeModal from "./employee-modals/AddEmployeeModal";
 import { extractAdminEmployees } from "./extractAdminEmployees";
 import { AccessGrantChips } from "./RoleAccessPanel";
@@ -108,6 +109,7 @@ function extractFeatures(featuresResponse) {
 export default function EmployeeManagement() {
   const navigate = useNavigate();
   const { success, error: showError } = useToaster();
+  const { canCreate, canUpdate, canDelete } = useAccess("employeeManagement");
   const [dateRange, setDateRange] = useState({ startDate: "", endDate: "" });
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
@@ -349,15 +351,17 @@ export default function EmployeeManagement() {
     },
     {
       key: "changeStatus",
-      header: "Change status",
+      header: canUpdate ? "Change status" : "Status",
       render: (row) => (
         <div style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
           <DirectoryStatusPill active={row.status} />
-          <StatusToggle
-            checked={Boolean(row.status)}
-            label={row.status ? `Deactivate ${row.name}` : `Activate ${row.name}`}
-            onChange={() => handleToggleStatus(row)}
-          />
+          {canUpdate ? (
+            <StatusToggle
+              checked={Boolean(row.status)}
+              label={row.status ? `Deactivate ${row.name}` : `Activate ${row.name}`}
+              onChange={() => handleToggleStatus(row)}
+            />
+          ) : null}
           {statusBusyId === row.id ? (
             <span style={{ fontSize: 11, color: "var(--muted)" }}>…</span>
           ) : null}
@@ -370,8 +374,8 @@ export default function EmployeeManagement() {
       render: (row) => (
         <DirectoryActions>
           <DirectoryActionView onClick={() => setViewRow(row)} />
-          <DirectoryActionEdit onClick={() => openEdit(row)} />
-          <DirectoryActionDelete onClick={() => openDelete(row)} />
+          {canUpdate ? <DirectoryActionEdit onClick={() => openEdit(row)} /> : null}
+          {canDelete ? <DirectoryActionDelete onClick={() => openDelete(row)} /> : null}
         </DirectoryActions>
       ),
     },
@@ -386,14 +390,16 @@ export default function EmployeeManagement() {
         title="All Employees"
         description="Admin staff accounts, roles, and screen access"
         actions={
-          <Button
-            onClick={() => {
-              setEditEmployee(null);
-              setAddModalOpen(true);
-            }}
-          >
-            New Employee
-          </Button>
+          canCreate ? (
+            <Button
+              onClick={() => {
+                setEditEmployee(null);
+                setAddModalOpen(true);
+              }}
+            >
+              New Employee
+            </Button>
+          ) : null
         }
       />
 

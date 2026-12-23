@@ -14,6 +14,7 @@ import {
   useSetSupportTicketStatusMutation,
 } from "../../store/services/api";
 import useToaster from "../../components/ui/Toaster";
+import { useAccess } from "../../utilities/useAccess";
 import { getAccessTokenUserId } from "../../utilities/authStorage";
 import { ManualReviewPill, PriorityPill, SafetyPill, StatusPill, TicketCard } from "./supportTicketUi";
 import { PRIORITY_LABEL, STATUS_LABEL, categoryOptions, errorText, money, payloadOf, staffRaiserText, timeAgo, when } from "./supportTicketUtils";
@@ -78,6 +79,7 @@ function ResolveCompensationSummary({ compensation }) {
 
 function TicketHeader({ ticket, meta, myId, onRefresh, refreshing, onOpenOrder }) {
   const { success, error: showError } = useToaster();
+  const { canUpdate } = useAccess("supportTickets");
   const [assign, { isLoading: assigning }] = useAssignSupportTicketMutation();
   const [setStatus, { isLoading: statusSaving }] = useSetSupportTicketStatusMutation();
   const [setPriority, { isLoading: prioritySaving }] = useSetSupportTicketPriorityMutation();
@@ -105,7 +107,7 @@ function TicketHeader({ ticket, meta, myId, onRefresh, refreshing, onOpenOrder }
   if (ticket.status === "new") statusOptions.unshift({ value: "new", label: "New" });
   const audience = ticket.raisedBy === "shop" ? "shop" : "customer";
   const catOptions = categoryOptions(meta.categories?.[audience] || []);
-  const canAssignMe = myId && admins.some((a) => a.id === myId) && ticket.assignee?.id !== myId;
+  const canAssignMe = canUpdate && myId && admins.some((a) => a.id === myId) && ticket.assignee?.id !== myId;
   const resolvedNoteHint =
     ticket.raisedBy === "shop"
       ? ticket.raisedByStaff?.isPrivate
@@ -207,7 +209,7 @@ function TicketHeader({ ticket, meta, myId, onRefresh, refreshing, onOpenOrder }
             <LuRefreshCw size={16} aria-hidden="true" />
             {refreshing ? "Refreshing…" : "Refresh"}
           </Button>
-          {done ? null : (
+          {done || !canUpdate ? null : (
             <Button onClick={() => changeStatus("resolved")} disabled={statusSaving}>
               <LuCheck size={17} aria-hidden="true" />
               Resolve ticket
@@ -238,7 +240,7 @@ function TicketHeader({ ticket, meta, myId, onRefresh, refreshing, onOpenOrder }
             value={ticket.assignee ? String(ticket.assignee.id) : ""}
             onChange={changeAssignee}
             options={adminOptions}
-            disabled={assigning}
+            disabled={assigning || !canUpdate}
           />
         </div>
         <div className={styles.control}>
@@ -248,7 +250,7 @@ function TicketHeader({ ticket, meta, myId, onRefresh, refreshing, onOpenOrder }
             value={ticket.status}
             onChange={changeStatus}
             options={statusOptions}
-            disabled={statusSaving}
+            disabled={statusSaving || !canUpdate}
           />
         </div>
         <div className={styles.control}>
@@ -261,7 +263,7 @@ function TicketHeader({ ticket, meta, myId, onRefresh, refreshing, onOpenOrder }
               run(() => setPriority({ id, priority: value }).unwrap(), "Priority changed", "Could not change the priority")
             }
             options={meta.priorities || []}
-            disabled={prioritySaving}
+            disabled={prioritySaving || !canUpdate}
           />
         </div>
         <div className={styles.control}>
@@ -278,7 +280,7 @@ function TicketHeader({ ticket, meta, myId, onRefresh, refreshing, onOpenOrder }
               )
             }
             options={catOptions}
-            disabled={categorySaving}
+            disabled={categorySaving || !canUpdate}
           />
         </div>
       </div>
@@ -409,6 +411,7 @@ export default function SupportTicketPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { success, error: showError } = useToaster();
+  const { canUpdate } = useAccess("supportTickets");
   const ticketId = String(id);
   // Refetch now and then: new replies, fresh photo links (they expire after 15 minutes)
   // and who else is viewing.
@@ -480,9 +483,11 @@ export default function SupportTicketPage() {
                 <span>
                   <strong>Manual review:</strong> {ticket.manualReviewReason || "A supervisor should check this ticket."}
                 </span>
-                <Button size="sm" variant="secondary" onClick={() => setReviewOpen(true)}>
-                  Clear manual review
-                </Button>
+                {canUpdate ? (
+                  <Button size="sm" variant="secondary" onClick={() => setReviewOpen(true)}>
+                    Clear manual review
+                  </Button>
+                ) : null}
               </div>
             </Notice>
           ) : null}

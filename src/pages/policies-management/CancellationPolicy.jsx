@@ -58,6 +58,7 @@ import {
 import { Delay } from "../../components/shared/Loaders";
 import dayjs from "dayjs";
 import { useSelector } from "react-redux";
+import { useAccess } from "../../utilities/useAccess";
 /**
  * Settings the backend does not use yet are hidden (not deleted) so admins aren't misled into
  * thinking they work. Set to true once the backend applies them.
@@ -148,6 +149,7 @@ function isPolicyConsideredActive(p) {
 }
 
 export default function CancellationPolicy() {
+  const { canCreate, canUpdate, canDelete } = useAccess("policiesManagement");
   const { success, error: showError } = useToaster();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingPolicy, setEditingPolicy] = useState(null);
@@ -354,8 +356,8 @@ export default function CancellationPolicy() {
       render: (row) => (
         <DirectoryActions>
           <DirectoryActionView onClick={() => handleView(row)} />
-          <DirectoryActionEdit onClick={() => handleEdit(row._rawPolicy || row)} />
-          <DirectoryActionDelete onClick={() => handleDelete(row._rawPolicy || row)} />
+          {canUpdate ? <DirectoryActionEdit onClick={() => handleEdit(row._rawPolicy || row)} /> : null}
+          {canDelete ? <DirectoryActionDelete onClick={() => handleDelete(row._rawPolicy || row)} /> : null}
         </DirectoryActions>
       ),
     },
@@ -1011,13 +1013,15 @@ export default function CancellationPolicy() {
         actions={
           <>
             <Button variant="secondary" onClick={() => setReasonsModalOpen(true)}>
-              <TbPlus size={18} />
-              Manage cancellation reasons
+              {canCreate || canDelete ? <TbPlus size={18} /> : null}
+              {canCreate || canDelete ? "Manage cancellation reasons" : "View cancellation reasons"}
             </Button>
-            <Button onClick={handleAdd}>
-              <TbPlus size={18} />
-              Add cancellation policy
-            </Button>
+            {canCreate ? (
+              <Button onClick={handleAdd}>
+                <TbPlus size={18} />
+                Add cancellation policy
+              </Button>
+            ) : null}
           </>
         }
       />
@@ -1533,7 +1537,7 @@ export default function CancellationPolicy() {
                         </div>
                         <div>
                           <Toggle checked={isPolicyConsideredActive(policy)} onChange={(e) =>
-                              handleOverlapPolicyToggle(policy, e.target.checked)} disabled={overlapTogglingId !== null} />
+                              handleOverlapPolicyToggle(policy, e.target.checked)} disabled={!canUpdate || overlapTogglingId !== null} />
                           <p style={{ margin: 0, color: "var(--muted)" }}>
                             {isPolicyConsideredActive(policy) ? "Active" : "Inactive"}
                           </p>
@@ -1653,22 +1657,25 @@ export default function CancellationPolicy() {
           {/* Cancellation Reasons Modal */}
           <Modal
         open={reasonsModalOpen}
-        title={"MANAGE CANCELLATION REASONS"}
+        title={canCreate || canDelete ? "MANAGE CANCELLATION REASONS" : "CANCELLATION REASONS"}
         onClose={handleCloseReasonsModal}
         size={"md"}
         primaryLabel={isCreatingReason ? "Saving…" : "Save Reasons"}
         secondaryLabel={"Cancel"}
-        onPrimary={handleSubmitReasons}
+        onPrimary={canCreate ? handleSubmitReasons : undefined}
         primaryDisabled={Boolean(isCreatingReason)}
 
       >
             <div className="flex flex-col gap-4">
               <p style={{ margin: 0, color: "var(--muted)" }}>
-                Add cancellation reasons that customers can select when canceling their orders.
+                {canCreate
+                  ? "Add cancellation reasons that customers can select when canceling their orders."
+                  : "Cancellation reasons that customers can select when canceling their orders."}
               </p>
 
               {cancelReasons.map((reason, index) => {
                 const hasId = reasonIds[index] !== null && reasonIds[index] !== undefined;
+                if (!hasId && !canCreate) return null;
                 return (
                   <div
                     key={hasId ? `reason-${reasonIds[index]}` : `new-reason-${index}`}
@@ -1679,7 +1686,7 @@ export default function CancellationPolicy() {
                       <Input placeholder={`Enter cancellation reason ${index + 1}`} value={reason} onChange={(e) => handleReasonChange(index, e.target.value)} disabled={hasId} />
                     </Field>
                     </div>
-                    {(cancelReasons.length > 1 || hasId) && (
+                    {(hasId ? canDelete : cancelReasons.length > 1) && (
                       <Button
                         size="sm"
                         variant="danger"
@@ -1693,9 +1700,11 @@ export default function CancellationPolicy() {
                 );
               })}
 
-              <Button onClick={handleAddReason}>
-                Add Another Reason
-              </Button>
+              {canCreate ? (
+                <Button onClick={handleAddReason}>
+                  Add Another Reason
+                </Button>
+              ) : null}
             </div>
           </Modal>
         </div>

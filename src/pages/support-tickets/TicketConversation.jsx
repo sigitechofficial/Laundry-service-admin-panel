@@ -3,6 +3,7 @@ import { LuBot, LuImagePlus, LuLock, LuMail, LuMessageSquare, LuSend, LuStore } 
 import { Button, Modal } from "../../design-system";
 import { CheckRow } from "../misc-kit";
 import { useSendSupportTicketMessageMutation } from "../../store/services/api";
+import { useAccess } from "../../utilities/useAccess";
 import useToaster from "../../components/ui/Toaster";
 import { TicketPhoto } from "./supportTicketUi";
 import { clock, compressImage, day, errorText, initials, mediaUrl, when } from "./supportTicketUtils";
@@ -271,6 +272,7 @@ export default function TicketConversation({ ticket, maxPhotos }) {
   });
   const [viewer, setViewer] = useState(null);
   const threadRef = useRef(null);
+  const { canCreate } = useAccess("supportTickets");
 
   const byTab = useMemo(() => {
     const out = { customer: [], shop: [], internal: [] };
@@ -347,7 +349,7 @@ export default function TicketConversation({ ticket, maxPhotos }) {
         )}
       </div>
       {/* One composer per tab, so a draft survives switching tabs. */}
-      {TABS.filter((t) => !disabledReason[t.value]).map((t) => (
+      {TABS.filter((t) => canCreate && !disabledReason[t.value]).map((t) => (
         <div key={t.value} hidden={tab !== t.value}>
           <Composer ticket={ticket} channel={t.value} maxPhotos={maxPhotos} hint={hints[t.value]} />
         </div>

@@ -21,10 +21,13 @@ import {
 } from "../../utilities/imageUploadPolicy";
 import { getApiErrorMessage } from "../../store/services/apiErrors";
 import ConfirmDeleteModal from "./ConfirmDeleteModal";
+import ReadOnlyFields from "./ReadOnlyFields";
+import { useAccess } from "../../utilities/useAccess";
 import { EmptyHint, QueryState } from "./QueryState";
 import {
   DirectoryActionDelete,
   DirectoryActionEdit,
+  DirectoryActionView,
   DirectoryActions,
   DirectoryDotPill,
   DirectoryIdentity,
@@ -103,6 +106,7 @@ const SERVICE_BADGE_MAX = 30;
 
 export default function ServicesCard({ triggerAdd }) {
   const catalogMoney = useMasterCatalogMoney();
+  const { canCreate, canUpdate, canDelete } = useAccess("serviceManagement");
   const { success, error } = useToaster();
   const dispatch = useDispatch();
   const services = useSelector((state) => state?.apiData?.services);
@@ -472,6 +476,7 @@ export default function ServicesCard({ triggerAdd }) {
   };
 
   const saving = addServiceLoading || editServiceLoading;
+  const readOnly = add.type === "update" ? !canUpdate : !canCreate;
   const totalServices = services?.length ?? 0;
   const weightPriced = (services || []).filter(
     (service) =>
@@ -535,6 +540,7 @@ export default function ServicesCard({ triggerAdd }) {
             onDrop={(e) => handleDropOnItem(e, service.id)}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+              {canUpdate ? (
               <span
                 draggable={!reorderLoading}
                 onDragStart={(e) => handleDragStart(e, service.id)}
@@ -550,6 +556,7 @@ export default function ServicesCard({ triggerAdd }) {
               >
                 <TbGripVertical size={20} />
               </span>
+              ) : null}
               <DirectoryIdentity
                 name={service.name}
                 meta={`${categoryCount} ${categoryCount === 1 ? "category" : "categories"} · ${itemCount} ${itemCount === 1 ? "item" : "items"}`}
@@ -566,6 +573,7 @@ export default function ServicesCard({ triggerAdd }) {
             </div>
 
             <DirectoryActions>
+              {canUpdate ? (
               <Button
                 size="sm"
                 variant={service.status ? "warning" : "secondary"}
@@ -574,16 +582,23 @@ export default function ServicesCard({ triggerAdd }) {
               >
                 {service.status ? "Disable" : "Enable"}
               </Button>
+              ) : null}
+              {canUpdate ? (
               <DirectoryActionEdit
                 disabled={editServiceLoading || reorderLoading}
                 onClick={() => handleUpdateClick(service)}
               />
+              ) : (
+              <DirectoryActionView onClick={() => handleUpdateClick(service)} />
+              )}
+              {canDelete ? (
               <DirectoryActionDelete
                 disabled={deleteLoading || reorderLoading}
                 onClick={() =>
                   setDeleteTarget({ id: service.id, name: service.name })
                 }
               />
+              ) : null}
             </DirectoryActions>
           </DirectoryListRow>
           );
@@ -593,7 +608,9 @@ export default function ServicesCard({ triggerAdd }) {
 
       <Modal
         open={add.open}
-        title={add.type === "update" ? "Update Service" : "Add Service"}
+        title={
+          readOnly ? "View Service" : add.type === "update" ? "Update Service" : "Add Service"
+        }
         onClose={handleToggle}
         secondaryLabel="Cancel"
         primaryLabel={
@@ -605,12 +622,17 @@ export default function ServicesCard({ triggerAdd }) {
               ? "Update Service"
               : "Add Service"
         }
-        onPrimary={() => {
-          if (saving) return;
-          if (add.type === "update") handleEditService();
-          else handleAddService();
-        }}
+        onPrimary={
+          readOnly
+            ? undefined
+            : () => {
+                if (saving) return;
+                if (add.type === "update") handleEditService();
+                else handleAddService();
+              }
+        }
       >
+        <ReadOnlyFields disabled={readOnly}>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <ImageField
             label="Service Image"
@@ -779,6 +801,7 @@ export default function ServicesCard({ triggerAdd }) {
             </div>
           </Field>
         </div>
+        </ReadOnlyFields>
       </Modal>
 
       <ConfirmDeleteModal

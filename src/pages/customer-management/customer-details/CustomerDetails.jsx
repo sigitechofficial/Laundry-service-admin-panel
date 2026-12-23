@@ -53,6 +53,8 @@ import CustomerCreditPanel from "../CustomerCreditPanel";
 import CustomerReferralsPanel from "../CustomerReferralsPanel";
 import LinkedTickets from "../../support-tickets/LinkedTickets";
 import CustomerUnpaidFeesPanel from "../unpaid-fees/CustomerUnpaidFeesPanel";
+import { useAccess } from "../../../utilities/useAccess";
+import { isEmployeePermissionSession } from "../../../utilities/authStorage";
 
 const PANEL = {
   padding: 16,
@@ -84,6 +86,9 @@ export default function CustomerDetails() {
   });
   const [contactModal, setContactModal] = useState(false);
   const [anonymizeModal, setAnonymizeModal] = useState(false);
+  const { canCreate, canUpdate, canDelete } = useAccess("customerManagement");
+  // Block/unblock and shop exclusions are not open to staff accounts on the server.
+  const isStaff = isEmployeePermissionSession();
   const [isBlocked, setIsBlocked] = useState(false);
   const [settingsForm, setSettingsForm] = useState({
     firstName: "",
@@ -518,14 +523,20 @@ export default function CustomerDetails() {
             >
               Call customer
             </Button>
-            <BlockUserButton
-              userId={user?.id || id}
-              userType="customer"
-              isBlocked={isBlocked}
-              onSuccess={(blocked) => { setIsBlocked(blocked); refetch(); }}
-            />
-            <Button variant="danger" onClick={() => setAnonymizeModal(true)}>Delete & anonymize</Button>
-            <Button onClick={() => navigate(`/customer-management/edit/${id}`)}>Edit customer</Button>
+            {isStaff ? null : (
+              <BlockUserButton
+                userId={user?.id || id}
+                userType="customer"
+                isBlocked={isBlocked}
+                onSuccess={(blocked) => { setIsBlocked(blocked); refetch(); }}
+              />
+            )}
+            {canDelete ? (
+              <Button variant="danger" onClick={() => setAnonymizeModal(true)}>Delete & anonymize</Button>
+            ) : null}
+            {canUpdate ? (
+              <Button onClick={() => navigate(`/customer-management/edit/${id}`)}>Edit customer</Button>
+            ) : null}
           </>
         }
       />
@@ -709,12 +720,12 @@ export default function CustomerDetails() {
               setShopFilterId(shop?.shopId != null ? String(shop.shopId) : "");
               if (shop) setActiveTab("orders");
             }}
-            onToggleExclusion={toggleShopExclusion}
+            onToggleExclusion={isStaff ? undefined : toggleShopExclusion}
             exclusionBusyShopId={exclusionBusyShopId}
-            onAssignShop={() => setAssignShopModalOpen(true)}
-            onAssignShopRow={(shop) => setConfirmAssignShop(shop)}
+            onAssignShop={canCreate ? () => setAssignShopModalOpen(true) : undefined}
+            onAssignShopRow={canCreate ? (shop) => setConfirmAssignShop(shop) : undefined}
             onUnlinkAssignment={
-              activeAssignment ? () => setUnlinkShopModalOpen(true) : undefined
+              canDelete && activeAssignment ? () => setUnlinkShopModalOpen(true) : undefined
             }
             assignBusyShopId={
               isAssigningShop && confirmAssignShop
@@ -1003,11 +1014,11 @@ export default function CustomerDetails() {
                       amount={plan.currentTipAmount}
                       symbol={currencySymbol}
                       setBy={plan.tipSetBy}
-                      disabled={!plan.canChangeTip}
+                      disabled={!canCreate || !plan.canChangeTip}
                       busy={isSettingRecurringTip}
                       onSave={(amount) => handleCustomerRecurringTip(plan.id, amount)}
                     />
-                    {(plan.canPause || plan.canResume || plan.pausedForUnpaidFees || plan.canCancel) && (
+                    {canCreate && (plan.canPause || plan.canResume || plan.pausedForUnpaidFees || plan.canCancel) && (
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                         {plan.canPause ? (
                           <Button
@@ -1071,6 +1082,7 @@ export default function CustomerDetails() {
       {activeTab === "settings" && (
         <div style={{ ...PANEL, maxWidth: 720 }}>
           <h2 style={{ margin: "0 0 16px", fontSize: 16, fontWeight: 700 }}>Customer settings</h2>
+          <fieldset disabled={!canUpdate} style={{ display: "contents" }}>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
             <Field label="First name" htmlFor="settings-first-name" error={settingsErrors.firstName}>
               <Input
@@ -1157,11 +1169,14 @@ export default function CustomerDetails() {
               />
             </Field>
           </div>
-          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}>
-            <Button onClick={handleSaveCustomerSettings} disabled={isSavingCustomer}>
-              {isSavingCustomer ? "Saving…" : "Save changes"}
-            </Button>
-          </div>
+          </fieldset>
+          {canUpdate ? (
+            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}>
+              <Button onClick={handleSaveCustomerSettings} disabled={isSavingCustomer}>
+                {isSavingCustomer ? "Saving…" : "Save changes"}
+              </Button>
+            </div>
+          ) : null}
         </div>
       )}
 

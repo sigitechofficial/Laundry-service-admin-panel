@@ -7,6 +7,7 @@ import {
   useGetShopPayoutBankQuery,
 } from "../../store/services/api";
 import { DirectoryDotPill } from "../directory-table/directoryTable";
+import { useAccess } from "../../utilities/useAccess";
 
 const CARD = {
   padding: 20,
@@ -41,6 +42,7 @@ export default function ShopPayoutAccountCard({ shopId }) {
 
   const account = data?.data || {};
   const busy = ensuring || linking;
+  const { canCreate } = useAccess("shopManagement");
 
   const handleEnsure = async () => {
     try {
@@ -93,14 +95,16 @@ export default function ShopPayoutAccountCard({ shopId }) {
             Laundry never stores the full account number.
           </p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-start" }}>
-          <Button size="sm" variant="secondary" disabled={busy || isLoading} onClick={handleEnsure}>
-            {ensuring ? "Ensuring…" : "Ensure Stripe Connect"}
-          </Button>
-          <Button size="sm" disabled={busy || isLoading} onClick={handleOnboarding}>
-            {linking ? "Opening…" : "Add / update bank (Stripe)"}
-          </Button>
-        </div>
+        {canCreate ? (
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-start" }}>
+            <Button size="sm" variant="secondary" disabled={busy || isLoading} onClick={handleEnsure}>
+              {ensuring ? "Ensuring…" : "Ensure Stripe Connect"}
+            </Button>
+            <Button size="sm" disabled={busy || isLoading} onClick={handleOnboarding}>
+              {linking ? "Opening…" : "Add / update bank (Stripe)"}
+            </Button>
+          </div>
+        ) : null}
       </div>
 
       {isLoading ? (

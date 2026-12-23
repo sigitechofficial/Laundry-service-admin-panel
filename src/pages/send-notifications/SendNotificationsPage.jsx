@@ -10,6 +10,7 @@ import {
   Textarea,
 } from "../../design-system";
 import useToaster from "../../components/ui/Toaster";
+import { useAccess } from "../../utilities/useAccess";
 import {
   useLazySearchNotificationRecipientsQuery,
   usePreviewAdminNotificationMutation,
@@ -49,6 +50,8 @@ function recipientLabel(user) {
 
 export default function SendNotificationsPage() {
   const { success, error: showError } = useToaster();
+  // Preview and send are both POST on the server, so both need the create right.
+  const { canCreate } = useAccess("sendNotifications");
 
   const [audience, setAudience] = useState("customers");
   const [mode, setMode] = useState("broadcast");
@@ -125,6 +128,7 @@ export default function SendNotificationsPage() {
   }, [audience, mode, title, body, selectedUsers]);
 
   const canPreview =
+    canCreate &&
     Boolean(payloadBase.title) &&
     Boolean(payloadBase.body) &&
     (mode === "broadcast" || selectedUsers.length > 0);
@@ -211,13 +215,16 @@ export default function SendNotificationsPage() {
         description="Compose a push and watch the lock-screen and in-app cards update as you type. Delivery still goes through FCM to devices with an active token."
       />
 
-      <Notice>
-        Use <strong>Preview audience</strong> to refresh targeted counts. Broadcast
-        to many users requires an extra confirmation.
-      </Notice>
+      {canCreate ? (
+        <Notice>
+          Use <strong>Preview audience</strong> to refresh targeted counts. Broadcast
+          to many users requires an extra confirmation.
+        </Notice>
+      ) : null}
 
       <div className={styles.layout}>
         <div className={`${styles.panel} ${styles.form}`}>
+          <fieldset disabled={!canCreate} style={{ display: "contents" }}>
           <Field label="Audience">
             <Select
               value={audience}
@@ -325,18 +332,21 @@ export default function SendNotificationsPage() {
           {previewError ? <Notice tone="danger">{previewError}</Notice> : null}
           {sendError ? <Notice tone="danger">{sendError}</Notice> : null}
 
-          <div className={styles.actions}>
-            <Button
-              variant="secondary"
-              disabled={!canPreview || busy}
-              onClick={() => runPreview(false)}
-            >
-              {previewing ? "Previewing…" : "Preview audience"}
-            </Button>
-            <Button disabled={!canPreview || busy} onClick={onSendClick}>
-              {sending ? "Sending…" : "Send notification"}
-            </Button>
-          </div>
+          {canCreate ? (
+            <div className={styles.actions}>
+              <Button
+                variant="secondary"
+                disabled={!canPreview || busy}
+                onClick={() => runPreview(false)}
+              >
+                {previewing ? "Previewing…" : "Preview audience"}
+              </Button>
+              <Button disabled={!canPreview || busy} onClick={onSendClick}>
+                {sending ? "Sending…" : "Send notification"}
+              </Button>
+            </div>
+          ) : null}
+          </fieldset>
         </div>
 
         <aside className={`${styles.panel} ${styles.previewCol}`}>

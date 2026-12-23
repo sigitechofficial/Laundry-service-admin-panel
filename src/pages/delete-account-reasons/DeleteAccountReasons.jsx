@@ -26,11 +26,13 @@ import {
   useDeleteAccountDeletionReasonMutation,
 } from "../../store/services/api";
 import useToaster from "../../components/ui/Toaster";
+import { useAccess } from "../../utilities/useAccess";
 
 const PAGE_SIZES = [10, 25, 50, 100].map((n) => ({ value: n, label: String(n) }));
 
 export default function DeleteAccountReasons() {
   const { success, error: showError } = useToaster();
+  const { canCreate, canUpdate, canDelete } = useAccess("deleteAccountReasons");
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [reasonToEdit, setReasonToEdit] = useState(null);
   const [reasonToDelete, setReasonToDelete] = useState(null);
@@ -161,19 +163,23 @@ export default function DeleteAccountReasons() {
       render: (row) => (
         <DirectoryActions>
           <DirectoryActionView onClick={() => setViewRow(row)} />
-          <DirectoryActionEdit
-            onClick={() => {
-              const full = reasons.find((r) => r.id === row.id);
-              setReasonToEdit(full || row);
-              setAddModalOpen(true);
-            }}
-          />
-          <DirectoryActionDelete
-            onClick={() => {
-              setReasonToDelete(row);
-              setDeleteConfirmOpen(true);
-            }}
-          />
+          {canUpdate ? (
+            <DirectoryActionEdit
+              onClick={() => {
+                const full = reasons.find((r) => r.id === row.id);
+                setReasonToEdit(full || row);
+                setAddModalOpen(true);
+              }}
+            />
+          ) : null}
+          {canDelete ? (
+            <DirectoryActionDelete
+              onClick={() => {
+                setReasonToDelete(row);
+                setDeleteConfirmOpen(true);
+              }}
+            />
+          ) : null}
         </DirectoryActions>
       ),
     },
@@ -187,14 +193,16 @@ export default function DeleteAccountReasons() {
         title="Delete account reasons"
         description="Options shown when a customer deletes their account"
         actions={
-          <Button
-            onClick={() => {
-              setReasonToEdit(null);
-              setAddModalOpen(true);
-            }}
-          >
-            Add reason
-          </Button>
+          canCreate ? (
+            <Button
+              onClick={() => {
+                setReasonToEdit(null);
+                setAddModalOpen(true);
+              }}
+            >
+              Add reason
+            </Button>
+          ) : null
         }
       />
 
@@ -301,7 +309,7 @@ export default function DeleteAccountReasons() {
               { label: "Status", value: viewRow?.status ? "Active" : "Inactive" },
             ]}
           />
-          {viewRow ? (
+          {viewRow && canUpdate ? (
             <Field label="Active">
               <StatusToggle
                 checked={Boolean(viewRow.status)}

@@ -2,12 +2,14 @@ import {
   assignActionLabel,
   canAdminAssignOrReassignFromBooking,
 } from "../../../shared/adminAssignGate";
+import { useAccess } from "../../../utilities/useAccess";
 
 export default function OrderAssignActionButton({
   booking,
   onClick,
 }) {
-  if (!canAdminAssignOrReassignFromBooking(booking)) return null;
+  const { canUpdate } = useAccess("orderManagement");
+  if (!canUpdate || !canAdminAssignOrReassignFromBooking(booking)) return null;
 
   return (
     <button

@@ -13,6 +13,8 @@ import { isAccountBlocked } from "../../../utilities/accountBlocked";
 import { RoleAccessPanel } from "../RoleAccessPanel";
 import { summarizeRoleAccess } from "../roleAccessUtils";
 import { formatUserPhone } from "../../../utilities/contactLinks";
+import { useAccess } from "../../../utilities/useAccess";
+import { isEmployeePermissionSession } from "../../../utilities/authStorage";
 
 const PANEL = {
   border: "1px solid #e6e9f0",
@@ -60,6 +62,11 @@ function extractFeatures(featuresResponse) {
 export default function EmployeeDetails() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const { canUpdate, canDelete } = useAccess("employeeManagement");
+  // Delete & anonymize calls the customer delete route, so it needs that right as well.
+  const { canDelete: canDeleteAccount } = useAccess("customerManagement");
+  // Block / unblock has no staff permission on the server.
+  const canBlock = !isEmployeePermissionSession();
   const [anonymizeModal, setAnonymizeModal] = useState(false);
   const [isBlocked, setIsBlocked] = useState(false);
 
@@ -162,16 +169,22 @@ export default function EmployeeDetails() {
             <Button variant="secondary" onClick={() => navigate(-1)}>
               Back
             </Button>
-            <BlockUserButton
-              userId={employee.id}
-              userType="admin_employee"
-              isBlocked={isBlocked}
-              onSuccess={(nextBlocked) => { setIsBlocked(nextBlocked); refetch(); }}
-            />
-            <Button variant="danger" onClick={() => setAnonymizeModal(true)}>Delete & anonymize</Button>
-            <Button onClick={() => navigate(`/employee-management/edit/${employee.id}`)}>
-              Edit
-            </Button>
+            {canBlock ? (
+              <BlockUserButton
+                userId={employee.id}
+                userType="admin_employee"
+                isBlocked={isBlocked}
+                onSuccess={(nextBlocked) => { setIsBlocked(nextBlocked); refetch(); }}
+              />
+            ) : null}
+            {canDelete && canDeleteAccount ? (
+              <Button variant="danger" onClick={() => setAnonymizeModal(true)}>Delete & anonymize</Button>
+            ) : null}
+            {canUpdate ? (
+              <Button onClick={() => navigate(`/employee-management/edit/${employee.id}`)}>
+                Edit
+              </Button>
+            ) : null}
           </>
         }
       />

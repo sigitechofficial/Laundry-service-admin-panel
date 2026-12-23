@@ -36,6 +36,7 @@ import {
   ticketStatusLabel,
   ticketStatusTone,
 } from "./employeeDetailUtils";
+import { useAccess } from "../../../utilities/useAccess";
 
 function initials(name) {
   const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
@@ -186,6 +187,7 @@ export default function ShopEmployeeDetailPage() {
   const [activeTab, setActiveTab] = useState("overview");
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const { canUpdate, canDelete } = useAccess("shopManagement");
 
   const { data, isLoading, isFetching, isError, error, refetch } = useGetShopEmployeeOverviewQuery(employeeId, {
     skip: !employeeId,
@@ -415,10 +417,12 @@ export default function ShopEmployeeDetailPage() {
                 Open shop
               </Button>
             ) : null}
-            <Button onClick={() => setEditOpen(true)}>Edit employee</Button>
-            <Button variant="danger" onClick={() => setDeleteOpen(true)}>
-              Delete
-            </Button>
+            {canUpdate ? <Button onClick={() => setEditOpen(true)}>Edit employee</Button> : null}
+            {canDelete ? (
+              <Button variant="danger" onClick={() => setDeleteOpen(true)}>
+                Delete
+              </Button>
+            ) : null}
           </>
         }
       />

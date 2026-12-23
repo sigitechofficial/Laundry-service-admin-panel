@@ -7,6 +7,7 @@ import {
   useGetZoneByIdQuery,
 } from "../../../store/services/api";
 import useToaster from "../../../components/ui/Toaster";
+import { useAccess } from "../../../utilities/useAccess";
 import { isReassignBooking } from "../../../shared/adminAssignGate";
 import {
   zonesArrayFromGetZonesResponse,
@@ -93,6 +94,7 @@ export default function AssignOrderModal({
   onClose,
   onSuccess,
 }) {
+  const { canUpdate } = useAccess("orderManagement");
   const toast = useToaster();
   const [selectedShopId, setSelectedShopId] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -413,7 +415,7 @@ export default function AssignOrderModal({
 
   return (
     <Modal
-      open={open}
+      open={open && canUpdate}
       onClose={onClose}
       title={isReassign ? "Reassign shop" : "Assign shop"}
       size="md"

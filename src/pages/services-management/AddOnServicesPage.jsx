@@ -4,9 +4,11 @@ import AddOnServicesCard from "./AddOnServicesCard";
 import AddOnCategoriesModal from "./AddOnCategoriesModal";
 import CatalogChrome, { useCatalogScope } from "./catalogChrome";
 import ZoneModeGuard from "./ZoneModeGuard";
+import { useAccess } from "../../utilities/useAccess";
 
 export default function AddOnServicesPage() {
   const { isZoneMode } = useCatalogScope();
+  const { canCreate, canUpdate, canDelete } = useAccess("serviceManagement");
   const [triggerAdd, setTriggerAdd] = useState(0);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
 
@@ -19,12 +21,16 @@ export default function AddOnServicesPage() {
       actions={
         isZoneMode ? null : (
         <>
-          <Button variant="secondary" onClick={() => setCategoriesOpen(true)}>
-            Manage Categories
-          </Button>
-          <Button onClick={() => setTriggerAdd((prev) => prev + 1)}>
-            Add Add-on
-          </Button>
+          {canCreate || canUpdate || canDelete ? (
+            <Button variant="secondary" onClick={() => setCategoriesOpen(true)}>
+              Manage Categories
+            </Button>
+          ) : null}
+          {canCreate ? (
+            <Button onClick={() => setTriggerAdd((prev) => prev + 1)}>
+              Add Add-on
+            </Button>
+          ) : null}
         </>
         )
       }

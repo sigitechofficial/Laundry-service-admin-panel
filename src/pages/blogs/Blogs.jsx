@@ -7,12 +7,14 @@ import {
   DirectoryActionDelete,
   DirectoryActionEdit,
   DirectoryActions,
+  DirectoryActionView,
   DirectoryError,
   DirectoryIdentity,
   DirectoryTableWrap,
   PageLoading,
 } from "../directory-table/directoryTable";
 import useToaster from "../../components/ui/Toaster";
+import { useAccess } from "../../utilities/useAccess";
 import { validateImageFile } from "../../utilities/imageUploadPolicy";
 import { getApiErrorMessage } from "../../store/services/apiErrors";
 import { joinMediaUrl } from "../../utilities/formatters";
@@ -87,6 +89,7 @@ export default function Blogs() {
   const [blogToDelete, setBlogToDelete] = useState(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const { success, error: showError } = useToaster();
+  const { canCreate, canUpdate, canDelete } = useAccess("blogs");
   const { data, isLoading, isError, refetch } = useGetAllBlogsQuery();
   const [deleteBlog, { isLoading: isDeleting }] = useDeleteBlogMutation();
   const [createBlog, { isLoading: isCreating }] = useCreateBlogMutation();
@@ -169,10 +172,12 @@ export default function Blogs() {
         title="Blogs"
         description="Articles shown to customers on the website and app."
         actions={
-          <Button onClick={handleAdd}>
-            <TbPlus size={18} />
-            Add
-          </Button>
+          canCreate ? (
+            <Button onClick={handleAdd}>
+              <TbPlus size={18} />
+              Add
+            </Button>
+          ) : null
         }
       />
 
@@ -216,15 +221,19 @@ export default function Blogs() {
                 header: "Actions",
                 render: (blog) => (
                   <DirectoryActions>
-                    <DirectoryActionEdit onClick={() => handleEdit(blog)} />
-                    <DirectoryActionDelete onClick={() => handleDelete(blog)} />
+                    {canUpdate ? (
+                      <DirectoryActionEdit onClick={() => handleEdit(blog)} />
+                    ) : (
+                      <DirectoryActionView onClick={() => handleEdit(blog)} />
+                    )}
+                    {canDelete ? <DirectoryActionDelete onClick={() => handleDelete(blog)} /> : null}
                   </DirectoryActions>
                 ),
               },
             ]}
             rows={blogs}
             rowKey={(blog) => blog.id}
-            empty="No blogs yet. Click Add to create your first blog."
+            empty={canCreate ? "No blogs yet. Click Add to create your first blog." : "No blogs yet."}
           />
         </DirectoryTableWrap>
       )}
@@ -238,6 +247,7 @@ export default function Blogs() {
         onSave={handleSave}
         isLoading={isCreating || isUpdating}
         blogToEdit={blogToEdit}
+        readOnly={Boolean(blogToEdit) && !canUpdate}
       />
 
       <Modal

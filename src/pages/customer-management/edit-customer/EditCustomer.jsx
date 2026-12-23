@@ -13,6 +13,7 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import { editCustomerDefaultValues, editCustomerSchema } from "../constants";
 import { DirectoryFormCard, DirectoryFormGrid, DirectoryStack } from "../../directory-table/directoryTable";
 import { getApiErrorMessage } from "../../../store/services/apiErrors";
+import { useAccess } from "../../../utilities/useAccess";
 
 export default function EditCustomer() {
   const { id } = useParams();
@@ -26,6 +27,7 @@ export default function EditCustomer() {
 
   const [updateCustomer, { isLoading }] = useEditCustomerMutation();
   const { success, error } = useToaster();
+  const { canUpdate } = useAccess("customerManagement");
 
   const {
     register,
@@ -78,8 +80,12 @@ export default function EditCustomer() {
   return (
     <div>
       <PageHeader
-        title="Customer update"
-        description="Update this customer account. Leave password blank to keep the current one."
+        title={canUpdate ? "Customer update" : "View customer"}
+        description={
+          canUpdate
+            ? "Update this customer account. Leave password blank to keep the current one."
+            : "Customer account details."
+        }
         actions={
           <Button variant="secondary" onClick={() => navigate(-1)}>
             Back
@@ -88,6 +94,7 @@ export default function EditCustomer() {
       />
 
       <form onSubmit={handleSubmit(onSubmit)}>
+        <fieldset disabled={!canUpdate} style={{ display: "contents" }}>
         <DirectoryFormGrid>
           <DirectoryFormCard title="Profile">
           <DirectoryStack>
@@ -146,15 +153,18 @@ export default function EditCustomer() {
           </DirectoryStack>
           </DirectoryFormCard>
         </DirectoryFormGrid>
+        </fieldset>
 
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 20 }}>
-          <Button type="button" variant="secondary" onClick={() => navigate(-1)}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={isLoading}>
-            {isLoading ? "Updating…" : "Update"}
-          </Button>
-        </div>
+        {canUpdate ? (
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 20 }}>
+            <Button type="button" variant="secondary" onClick={() => navigate(-1)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? "Updating…" : "Update"}
+            </Button>
+          </div>
+        ) : null}
       </form>
     </div>
   );

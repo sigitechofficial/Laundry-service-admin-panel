@@ -8,6 +8,7 @@ import { TbSparkles } from "../../shared/icons/index";
 import { generateWithGemini } from "../../utilities/geminiApi";
 import { joinMediaUrl } from "../../utilities/formatters";
 import useToaster from "../../components/ui/Toaster";
+import { isEmployeePermissionSession } from "../../utilities/authStorage";
 import {
   IMAGE_UPLOAD_ACCEPT,
   IMAGE_UPLOAD_MESSAGES,
@@ -63,7 +64,7 @@ const defaultValues = {
   image: null,
 };
 
-export default function AddBlogModal({ open, onClose, onSave, isLoading = false, blogToEdit = null }) {
+export default function AddBlogModal({ open, onClose, onSave, isLoading = false, blogToEdit = null, readOnly = false }) {
   const isEdit = !!blogToEdit;
   const { error: toastError } = useToaster();
   const fileInputRef = useRef(null);
@@ -152,14 +153,18 @@ export default function AddBlogModal({ open, onClose, onSave, isLoading = false,
     <Modal
       open={open}
       onClose={handleClose}
-      title={isEdit ? "Edit Blog" : "Add Blog"}
+      title={readOnly ? "View Blog" : isEdit ? "Edit Blog" : "Add Blog"}
       size="lg"
-      onPrimary={() => {
-        if (isLoading) return;
-        handleSubmit(onSubmit)();
-      }}
+      onPrimary={
+        readOnly
+          ? undefined
+          : () => {
+              if (isLoading) return;
+              handleSubmit(onSubmit)();
+            }
+      }
       primaryLabel={isLoading ? (isEdit ? "Updating…" : "Adding…") : isEdit ? "Update" : "Add"}
-      secondaryLabel="Cancel"
+      secondaryLabel={readOnly ? "Close" : "Cancel"}
     >
       <div
         style={{
@@ -180,6 +185,7 @@ export default function AddBlogModal({ open, onClose, onSave, isLoading = false,
                 name="title"
                 placeholder="Enter blog title"
                 value={value}
+                disabled={readOnly}
                 onChange={(e) => onChange(e.target.value)}
                 error={!!errors.title}
               />
@@ -199,16 +205,20 @@ export default function AddBlogModal({ open, onClose, onSave, isLoading = false,
                   onChange={(html) => onChange(html)}
                   minHeight={140}
                   emitAsEvent={false}
+                  readOnly={readOnly}
                 />
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setAssistantOpen(true)}
-                  title="Generate description with AI"
-                  style={{ position: "absolute", bottom: 8, right: 8 }}
-                >
-                  <TbSparkles size={18} />
-                </Button>
+                {/* The AI route has no staff permission, so the server refuses it for staff. */}
+                {readOnly || isEmployeePermissionSession() ? null : (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setAssistantOpen(true)}
+                    title="Generate description with AI"
+                    style={{ position: "absolute", bottom: 8, right: 8 }}
+                  >
+                    <TbSparkles size={18} />
+                  </Button>
+                )}
               </div>
 
               {assistantOpen ? (
@@ -263,15 +273,16 @@ export default function AddBlogModal({ open, onClose, onSave, isLoading = false,
           render={({ field: { onChange, value } }) => (
             <Field
               label="Image"
-              hint="JPEG, PNG, GIF, or WebP. Max 5MB."
+              hint={readOnly ? undefined : "JPEG, PNG, GIF, or WebP. Max 5MB."}
               error={errors.image?.message}
             >
               <button
                 type="button"
+                disabled={readOnly}
                 onClick={() => fileInputRef.current?.click()}
                 style={{
                   width: "100%",
-                  cursor: "pointer",
+                  cursor: readOnly ? "default" : "pointer",
                   borderRadius: "var(--r-md)",
                   background: "var(--canvas)",
                   border: "1px dashed var(--line-2)",
@@ -294,6 +305,8 @@ export default function AddBlogModal({ open, onClose, onSave, isLoading = false,
                       margin: "0 auto",
                     }}
                   />
+                ) : readOnly ? (
+                  "No image"
                 ) : (
                   "Upload image"
                 )}
@@ -311,7 +324,7 @@ export default function AddBlogModal({ open, onClose, onSave, isLoading = false,
                   if (accepted) onChange(accepted);
                 }}
               />
-              {value ? (
+              {value && !readOnly ? (
                 <div style={{ marginTop: 8, textAlign: "center" }}>
                   <Button variant="ghost" size="sm" onClick={() => onChange(null)}>
                     Remove

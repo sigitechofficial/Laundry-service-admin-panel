@@ -3,6 +3,7 @@ import { Badge, PageHeader, Table } from "../../../design-system";
 import { Delay } from "../../../components/shared/Loaders";
 import ActionLink from "../../../components/shared/ActionLink";
 import useToaster from "../../../components/ui/Toaster";
+import { useAccess } from "../../../utilities/useAccess";
 import {
   useGetOrderRecurringSeriesQuery,
   useSetOrderRecurringTipMutation,
@@ -43,6 +44,7 @@ function statusLabel(status) {
 export default function RecurringSeriesPage() {
   const { orderId } = useParams();
   const { success, error: showError } = useToaster();
+  const { canCreate } = useAccess("orderManagement");
   const { data, isLoading, isError } = useGetOrderRecurringSeriesQuery(orderId, { skip: !orderId });
   const [setTip, { isLoading: savingTip }] = useSetOrderRecurringTipMutation();
   const series = data?.data?.series || null;
@@ -177,7 +179,7 @@ export default function RecurringSeriesPage() {
         <RecurringTipEditor
           amount={series.tipAmount}
           setBy={series.tipSetBy}
-          disabled={series.plan?.status === "cancelled"}
+          disabled={!canCreate || series.plan?.status === "cancelled"}
           busy={savingTip}
           onSave={saveTip}
         />

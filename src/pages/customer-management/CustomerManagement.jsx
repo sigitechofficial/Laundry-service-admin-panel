@@ -38,10 +38,11 @@ import {
 import { Delay } from "../../components/shared/Loaders";
 import useToaster from "../../components/ui/Toaster";
 import { getApiErrorMessage } from "../../store/services/apiErrors";
-import { canStaffPerform } from "../../utilities/employeeFeatureAccess";
 import { isAccountBlocked } from "../../utilities/accountBlocked";
 import { signInMethodLabel } from "../../utilities/signInMethod";
 import AddCustomerModal from "./AddCustomerModal";
+import { useAccess } from "../../utilities/useAccess";
+import { isEmployeePermissionSession } from "../../utilities/authStorage";
 
 const SEARCH_DEBOUNCE_MS = 400;
 const DEFAULT_PAGE_SIZE = 25;
@@ -217,7 +218,9 @@ export default function CustomerManagement() {
   const { data: zonesRes } = useGetAllZonesQuery();
   const [deleteCustomer, { isLoading: isDeleting }] = useDeleteCustomerMutation();
   const [fetchCustomersForExport] = useLazyGetAllCustomersQuery();
-  const canCreateCustomer = canStaffPerform("customerManagement", "create");
+  const { canCreate, canUpdate, canDelete } = useAccess("customerManagement");
+  // Block/unblock is not open to staff accounts on the server.
+  const isStaff = isEmployeePermissionSession();
 
   const customers = useMemo(
     () => customersResponse?.data?.customers || [],
@@ -389,16 +392,22 @@ export default function CustomerManagement() {
           <DirectoryActionView
             onClick={() => navigate(`/customer-management/details/${row.id}`)}
           />
-          <DirectoryActionBlock
-            isBlocked={isAccountBlocked(row)}
-            onClick={() => setBlockRow(row)}
-          />
-          <DirectoryActionEdit
-            onClick={() => navigate(`/customer-management/edit/${row?.id}`)}
-          />
-          <DirectoryActionDelete
-            onClick={() => setModalData({ open: true, data: row })}
-          />
+          {isStaff ? null : (
+            <DirectoryActionBlock
+              isBlocked={isAccountBlocked(row)}
+              onClick={() => setBlockRow(row)}
+            />
+          )}
+          {canUpdate ? (
+            <DirectoryActionEdit
+              onClick={() => navigate(`/customer-management/edit/${row?.id}`)}
+            />
+          ) : null}
+          {canDelete ? (
+            <DirectoryActionDelete
+              onClick={() => setModalData({ open: true, data: row })}
+            />
+          ) : null}
         </DirectoryActions>
       ),
     },
@@ -431,7 +440,7 @@ export default function CustomerManagement() {
         title="Customer Management"
         description="Register new customers, then view and manage their accounts"
         actions={
-          canCreateCustomer ? (
+          canCreate ? (
             <Button onClick={() => setAddOpen(true)}>Add customer</Button>
           ) : null
         }

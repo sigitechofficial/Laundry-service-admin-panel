@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Badge, Button, Modal } from "../../../design-system";
 import useToaster from "../../../components/ui/Toaster";
+import { useAccess } from "../../../utilities/useAccess";
 import { useSetOnHoldLineMutation, useWithdrawOnHoldMutation } from "../../../store/services/api";
 import AddOnHoldModal from "./AddOnHoldModal";
 import { formatDate, formatMoney, joinMediaUrl } from "../../../utilities/formatters";
@@ -386,6 +387,7 @@ function WithdrawModal({ item, bookingId, label, onClose, onChanged }) {
  * more items on hold.
  */
 export default function OnHoldItemsList({ items, onChanged, currencySymbol, bookingId, canAdd }) {
+  const { canCreate, canUpdate } = useAccess("orderManagement");
   const [preview, setPreview] = useState(null);
   const [lineItem, setLineItem] = useState(null);
   const [pieceItem, setPieceItem] = useState(null);
@@ -408,7 +410,7 @@ export default function OnHoldItemsList({ items, onChanged, currencySymbol, book
     const piece = holdPieceSummary(it.line);
     if (piece) pieceOf[it.id] = piece.title;
   });
-  const addBar = canAdd ? (
+  const addBar = canAdd && canCreate ? (
     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
       <p style={{ margin: 0, color: "#64748B", fontSize: 13 }}>
         {list.length ? "Found something else? The customer is asked about it too." : "No items have been put on hold on this order."}
@@ -532,9 +534,9 @@ export default function OnHoldItemsList({ items, onChanged, currencySymbol, book
                 {item.line ? (
                   <LineInfo
                     line={item.line}
-                    canChange={(item.line.hasChoice || item.line.needsLineChoice || (item.line.lineOptions || []).length > 1) && !item.handledByShop}
+                    canChange={canUpdate && (item.line.hasChoice || item.line.needsLineChoice || (item.line.lineOptions || []).length > 1) && !item.handledByShop}
                     onChange={() => setLineItem(item)}
-                    canPiece={canChangePiece(item)}
+                    canPiece={canUpdate && canChangePiece(item)}
                     onChangePiece={() => setPieceItem(item)}
                     currencySymbol={currencySymbol}
                   />
@@ -564,7 +566,7 @@ export default function OnHoldItemsList({ items, onChanged, currencySymbol, book
                     Taken off the invoice by the shop.
                   </p>
                 ) : null}
-                {item.canWithdraw && bookingId ? (
+                {canCreate && item.canWithdraw && bookingId ? (
                   <div style={{ marginTop: 8 }}>
                     <Button size="sm" variant="danger" onClick={() => setWithdrawItem(item)}>
                       Take off hold

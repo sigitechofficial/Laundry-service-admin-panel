@@ -11,6 +11,7 @@ import {
 import { Section } from "./registrationUi";
 import useScrollTop from "./useScrollTop";
 import { CHECK_RESULT, RECOMMENDATION, YES_PARTLY_NO, backPath, grid2, visitPaths } from "./registrationFormat";
+import { useAccess } from "../../../utilities/useAccess";
 
 /** "2026-11-26T14:05" for <input type="datetime-local"> in the viewer's clock. */
 function localNow() {
@@ -76,6 +77,7 @@ export default function ShopVisitFormPage() {
   const { data: regData } = useGetAgentRegistrationQuery(agentId, { skip: !agentId });
   const [createVisit, { isLoading: saving }] = useCreateShopVisitMutation();
   const errorsRef = useRef(null);
+  const { canCreate } = useAccess("shopManagement");
 
   const checklist = useMemo(() => data?.data?.checklist || [], [data]);
   const registered = data?.data?.registered || { services: [], machinery: [] };
@@ -164,6 +166,22 @@ export default function ShopVisitFormPage() {
   };
 
   const back = backPath(from, agentId);
+
+  if (!canCreate) {
+    return (
+      <div>
+        <PageHeader
+          title="Record shop visit"
+          actions={
+            <Link to={back}>
+              <Button variant="secondary">Back</Button>
+            </Link>
+          }
+        />
+        <p className="jd-lead">View only: your account cannot record shop visits.</p>
+      </div>
+    );
+  }
 
   return (
     <div>

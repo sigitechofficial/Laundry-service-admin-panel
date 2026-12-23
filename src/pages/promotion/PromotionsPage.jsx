@@ -44,6 +44,7 @@ import {
 } from "./promotionForm.js";
 import PromotionHelp, { WorkedExample } from "./PromotionHelp";
 import { catalogSampleOrder } from "./promotionExamples.js";
+import { useAccess } from "../../utilities/useAccess";
 import { formWarnings, promotionAlerts, timeStatus } from "./promotionInsights.js";
 import BulkDealsEditor, {
   dealsSummary, useServiceItemCatalog,
@@ -881,6 +882,8 @@ export default function PromotionsPage() {
   const [pausePromotion] = usePausePromotionMutation();
   const [archivePromotion, { isLoading: archiving }] = useArchivePromotionMutation();
   const [clonePromotion] = useClonePromotionMutation();
+  // Publish, pause, archive, clone and simulate are POST on the server (create); edits are PUT (update).
+  const { canCreate, canUpdate } = useAccess("promotion");
   const saving = creating || updating;
 
   const promotions = data?.rows || [];
@@ -1021,6 +1024,10 @@ export default function PromotionsPage() {
     next.delete("view");
     setSearchParams(next, { replace: true });
     if (wantsNew) {
+      if (!canCreate) {
+        toast.error("View only: your account cannot add promotions.");
+        return;
+      }
       const campaignId = searchParams.get("campaign") || "";
       openCreate(campaignId ? { campaignId } : {});
       return;
@@ -1230,26 +1237,28 @@ export default function PromotionsPage() {
           <DirectoryActionIcon title="Report" onClick={() => setReportRow(row)}>
             <TbChartBar size={16} className="text-blue-600" />
           </DirectoryActionIcon>
-          {canEdit(row.status) && (
+          {canUpdate && canEdit(row.status) && (
             <DirectoryActionEdit onClick={() => openEdit(row)} disabled={editLoadingId === row.id} />
           )}
-          {canPause(row.status) && (
+          {canUpdate && canPause(row.status) && (
             <DirectoryActionEdit onClick={() => openLiveEdit(row)} />
           )}
-          {canPublish(row.status) && (
+          {canCreate && canPublish(row.status) && (
             <DirectoryActionIcon title="Publish" onClick={() => setPublishTarget(row)}>
               <TbPlayerPlay size={16} className="text-green-600" />
             </DirectoryActionIcon>
           )}
-          {canPause(row.status) && (
+          {canCreate && canPause(row.status) && (
             <DirectoryActionIcon title="Pause (stops new orders only)" onClick={() => handlePause(row.id)}>
               <TbPlayerPause size={16} className="text-yellow-600" />
             </DirectoryActionIcon>
           )}
-          <DirectoryActionIcon title="Clone" onClick={() => handleClone(row.id)}>
-            <TbCopy size={16} />
-          </DirectoryActionIcon>
-          {canArchive(row.status) && (
+          {canCreate && (
+            <DirectoryActionIcon title="Clone" onClick={() => handleClone(row.id)}>
+              <TbCopy size={16} />
+            </DirectoryActionIcon>
+          )}
+          {canCreate && canArchive(row.status) && (
             <DirectoryActionIcon tone="danger" title="Archive" onClick={() => setArchiveTarget(row)}>
               <TbArchive size={16} />
             </DirectoryActionIcon>
@@ -1957,6 +1966,7 @@ export default function PromotionsPage() {
         title="Promotions"
         description="Discounts customers get on their orders"
         actions={
+          canCreate ? (
           <>
             <Button variant="secondary" onClick={() => setShowSimulate(true)}>
               <TbFlask size={18} /> Simulate
@@ -1970,6 +1980,7 @@ export default function PromotionsPage() {
               <TbPlus size={18} /> Create promotion
             </Button>
           </>
+          ) : null
         }
       />
       <LiveOfferEditModal offer={liveEdit} onClose={() => setLiveEdit(null)} />
@@ -2023,7 +2034,7 @@ export default function PromotionsPage() {
           empty={isLoading ? "Loading…"
             : statusFilter || campaignFilter
               ? `No ${statusFilter ? statusLabel(statusFilter).toLowerCase() : ""} promotions${campaignFilter ? " in this campaign" : ""}. Change the filters above to see others.`.replace("No  ", "No ")
-              : "No promotions yet — create your first!"}
+              : canCreate ? "No promotions yet — create your first!" : "No promotions yet"}
         />
       </DirectoryTableWrap>
 
@@ -2055,9 +2066,11 @@ export default function PromotionsPage() {
                   <Button variant="secondary" onClick={() => handleSave(false)} disabled={saving || publishing}>
                     {editId ? "Save changes" : "Save as draft"}
                   </Button>
-                  <Button onClick={() => handleSave(true)} disabled={saving || publishing}>
-                    {saving || publishing ? "Saving…" : "Save & go live"}
-                  </Button>
+                  {canCreate ? (
+                    <Button onClick={() => handleSave(true)} disabled={saving || publishing}>
+                      {saving || publishing ? "Saving…" : "Save & go live"}
+                    </Button>
+                  ) : null}
                 </>
               )}
             </div>
@@ -2108,7 +2121,7 @@ export default function PromotionsPage() {
             zoneName={zoneName}
             shopSharePercent={promoShopSharePercent}
             onReport={() => { setReportRow(viewRow); setViewRow(null); }}
-            onEdit={canEdit(viewRow.status) ? () => { openEdit(viewRow); setViewRow(null); }
+            onEdit={!canUpdate ? null : canEdit(viewRow.status) ? () => { openEdit(viewRow); setViewRow(null); }
               : canPause(viewRow.status) ? () => { openLiveEdit(viewRow); setViewRow(null); } : null}
           />
         )}

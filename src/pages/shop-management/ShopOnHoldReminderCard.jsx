@@ -6,6 +6,7 @@ import {
   useGetShopOnHoldReminderQuery,
   useSetShopOnHoldReminderMutation,
 } from "../../store/services/api";
+import { useAccess } from "../../utilities/useAccess";
 
 const CARD = {
   padding: 16,
@@ -25,6 +26,7 @@ export default function ShopOnHoldReminderCard({ businessId }) {
   const { data, isLoading, isError } = useGetShopOnHoldReminderQuery(businessId, { skip: !businessId });
   const [setSetting, { isLoading: saving }] = useSetShopOnHoldReminderMutation();
   const s = data?.data;
+  const { canUpdate } = useAccess("shopManagement");
 
   const onToggle = async (e) => {
     const next = e.target.checked;
@@ -60,7 +62,7 @@ export default function ShopOnHoldReminderCard({ businessId }) {
             <Toggle
               checked={s.onHoldAutoReminder}
               onChange={onToggle}
-              disabled={saving}
+              disabled={saving || !canUpdate}
               label="Remind customers automatically for this shop"
             />
           </div>

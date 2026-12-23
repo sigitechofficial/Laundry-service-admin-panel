@@ -5,6 +5,7 @@ import { getApiErrorMessage } from "../../store/services/apiErrors";
 import { currencyPrefix, formatDate, labelWithCurrency } from "../../utilities/formatters";
 import { useCurrencyUnits } from "../../hooks/useCurrency";
 import { useGetCustomerCreditQuery, useAdjustCustomerCreditMutation } from "../../store/services/api";
+import { useAccess } from "../../utilities/useAccess";
 
 const PANEL = {
   padding: 16,
@@ -31,6 +32,7 @@ const money = (n, symbol) => `${Number(n) < 0 ? "−" : ""}${currencyPrefix(symb
  * reasoned manual adjustment (platform admins only — the API refuses zone staff).
  */
 export default function CustomerCreditPanel({ customerId }) {
+  const { canCreate } = useAccess("customerManagement");
   const { error: showError, success } = useToaster();
   const [page, setPage] = useState(1);
   const { data, isFetching, isError } = useGetCustomerCreditQuery({ customerId, page }, { skip: !customerId });
@@ -95,12 +97,14 @@ export default function CustomerCreditPanel({ customerId }) {
                   : "Credit does not expire"}
             </p>
           </div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <Button size="sm" variant="secondary" onClick={() => startAdjust("remove")} disabled={!(credit.balance > 0)}>
-              Remove credit
-            </Button>
-            <Button size="sm" onClick={() => startAdjust("add")}>Add credit</Button>
-          </div>
+          {canCreate ? (
+            <div style={{ display: "flex", gap: 8 }}>
+              <Button size="sm" variant="secondary" onClick={() => startAdjust("remove")} disabled={!(credit.balance > 0)}>
+                Remove credit
+              </Button>
+              <Button size="sm" onClick={() => startAdjust("add")}>Add credit</Button>
+            </div>
+          ) : null}
         </div>
         <p style={{ margin: "12px 0 0", fontSize: 12, color: "var(--ink-2)" }}>
           Credit is used first on the customer's next order: a card order takes it when booking and the card pays

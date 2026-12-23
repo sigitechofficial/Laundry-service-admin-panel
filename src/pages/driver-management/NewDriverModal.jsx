@@ -14,6 +14,7 @@ import {
 import StaffPermissions from "./StaffPermissions";
 import ShopPicker from "../../components/shop-picker/ShopPicker";
 import { defaultPermissions, permissionsPayload } from "./staffPermissionRules";
+import { useAccess } from "../../utilities/useAccess";
 
 const COUNTRY_OPTIONS = [
   { value: "+44", label: "+44" },
@@ -67,6 +68,7 @@ const defaultValues = {
 };
 
 export default function NewDriverModal({ open, onClose, onDriverAdded, driverData = null }) {
+  const { canUpdate } = useAccess("driverManagement");
   const { success, error } = useToaster();
   const isEditMode = !!driverData;
 
@@ -168,7 +170,8 @@ export default function NewDriverModal({ open, onClose, onDriverAdded, driverDat
         body.password = data.password;
         res = await addDriver(body).unwrap();
         const newId = res?.data?.driver?.id;
-        if (res?.status === "1" && newId) {
+        // Switches are saved with PUT, which needs the update permission.
+        if (res?.status === "1" && newId && canUpdate) {
           try {
             await setDriverCapabilities({
               id: newId,
@@ -342,7 +345,9 @@ export default function NewDriverModal({ open, onClose, onDriverAdded, driverDat
           />
         </div>
         {!isEditMode && (
-          <StaffPermissions roleId={roleId} value={permissions} onChange={setPermissions} />
+          <fieldset disabled={!canUpdate} style={{ display: "contents" }}>
+            <StaffPermissions roleId={roleId} value={permissions} onChange={setPermissions} />
+          </fieldset>
         )}
       </div>
     </Modal>

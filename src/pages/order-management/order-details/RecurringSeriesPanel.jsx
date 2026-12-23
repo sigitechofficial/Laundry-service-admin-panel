@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import ActionLink from "../../../components/shared/ActionLink";
 import { Badge } from "../../../design-system";
 import useToaster from "../../../components/ui/Toaster";
+import { useAccess } from "../../../utilities/useAccess";
 import {
   useGetOrderRecurringSeriesQuery,
   useSetOrderRecurringTipMutation,
@@ -16,6 +17,7 @@ import RecurringTipEditor from "./RecurringTipEditor";
  */
 export default function RecurringSeriesPanel({ orderId, currencySymbol }) {
   const { success, error: showError } = useToaster();
+  const { canCreate } = useAccess("orderManagement");
   const { data, isLoading } = useGetOrderRecurringSeriesQuery(orderId, { skip: !orderId });
   const [setTip, { isLoading: savingTip }] = useSetOrderRecurringTipMutation();
   const series = data?.data?.series || null;
@@ -83,7 +85,7 @@ export default function RecurringSeriesPanel({ orderId, currencySymbol }) {
         symbol={currencySymbol}
         setBy={series.tipSetBy}
         thisOrder={series.thisOrder || null}
-        disabled={series.plan?.status === "cancelled"}
+        disabled={!canCreate || series.plan?.status === "cancelled"}
         busy={savingTip}
         onSave={saveTip}
       />

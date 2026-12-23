@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { Badge, Button, Field, Select, Modal } from "../../../design-system";
 import useToaster from "../../../components/ui/Toaster";
 import { getApiErrorMessage } from "../../../store/services/apiErrors";
+import { useAccess } from "../../../utilities/useAccess";
 import {
   useAddServiceWithPreferencesMutation,
   useAddServiceWithCategoriesMutation,
@@ -17,6 +18,7 @@ import {
 
 export default function ConfigureModal({ open, onClose, selectedServiceId }) {
   const { success, error } = useToaster();
+  const { canCreate, canDelete } = useAccess("serviceManagement");
   const servicesFromRedux = useSelector((state) => state.apiData.services);
   const categoriesFromRedux = useSelector((state) => state.apiData.categories);
   const preferencesFromRedux = useSelector((state) => state.apiData.preferences);
@@ -280,6 +282,11 @@ export default function ConfigureModal({ open, onClose, selectedServiceId }) {
     }
   }, [serviceIdNum, existingServiceData, allCategories, setValue]);
 
+  // Changing a service's existing preferences clears them and saves them again.
+  const preferencesLocked = originalLinkedPreferences.length
+    ? !(canCreate && canDelete)
+    : !canCreate;
+
   const stepBusy =
     currentStep === 1
       ? categoriesLoading || categoriesUnassignLoading
@@ -395,6 +402,11 @@ export default function ConfigureModal({ open, onClose, selectedServiceId }) {
                           <input
                             type="checkbox"
                             checked={isLinked}
+                            disabled={
+                              originalLinkedCategories.includes(category.id)
+                                ? !canDelete
+                                : !canCreate
+                            }
                             onChange={() => handleCategoryToggle(category.id)}
                           />
                         )}
@@ -472,6 +484,7 @@ export default function ConfigureModal({ open, onClose, selectedServiceId }) {
                           <input
                             type="checkbox"
                             checked={isLinked}
+                            disabled={preferencesLocked}
                             onChange={() => handlePreferenceToggle(preference.id)}
                           />
                         )}

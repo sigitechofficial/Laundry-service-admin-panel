@@ -4,6 +4,7 @@ import { Delay } from "../../../components/shared/Loaders";
 import { useGetShopVisitsQuery } from "../../../store/services/api";
 import { Empty, Section, Stars, ToneBadge } from "./registrationUi";
 import { RECOMMENDATION, visitPaths, whenText } from "./registrationFormat";
+import { useAccess } from "../../../utilities/useAccess";
 
 /**
  * Physical shop visits for one shop, newest first: when, who went, who
@@ -11,6 +12,7 @@ import { RECOMMENDATION, visitPaths, whenText } from "./registrationFormat";
  * [from] is passed through to the visit pages so their back link returns here.
  */
 export default function ShopVisitHistory({ agentId, from }) {
+  const { canCreate } = useAccess("shopManagement");
   const { data, isLoading, isError, refetch } = useGetShopVisitsQuery(agentId, { skip: !agentId });
   const visits = data?.data?.visits || [];
 
@@ -19,9 +21,11 @@ export default function ShopVisitHistory({ agentId, from }) {
       title={`Shop visit history${visits.length ? ` (${visits.length})` : ""}`}
       sub="Optional. A Just Dry Cleans team member checks the shop in person and records what they found."
       right={
-        <Link to={visitPaths.create(agentId, from)}>
-          <Button size="sm">Record visit</Button>
-        </Link>
+        canCreate ? (
+          <Link to={visitPaths.create(agentId, from)}>
+            <Button size="sm">Record visit</Button>
+          </Link>
+        ) : null
       }
     >
       {isLoading ? (

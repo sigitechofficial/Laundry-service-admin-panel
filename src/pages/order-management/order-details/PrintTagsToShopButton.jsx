@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { Button } from "../../../design-system";
 import useToaster from "../../../components/ui/Toaster";
+import { useAccess } from "../../../utilities/useAccess";
 import usePrintJobTracker, {
   describePrintJobOutcome,
   printJobProgressLabel,
@@ -13,6 +14,7 @@ import {
 /** Queues garment tags for the order's shop; its agent app prints them on the shop LAN. */
 export default function PrintTagsToShopButton({ bookingId }) {
   const toaster = useToaster();
+  const { canCreate } = useAccess("orderManagement");
   const [printTags, { isLoading }] = usePrintBookingTagsStarMutation();
   const [fetchJob] = useLazyGetBookingPrintJobQuery();
 
@@ -37,6 +39,8 @@ export default function PrintTagsToShopButton({ bookingId }) {
       toaster.error(err?.data?.message || "Could not send tags to the shop printer");
     }
   };
+
+  if (!canCreate) return null;
 
   return (
     <Button

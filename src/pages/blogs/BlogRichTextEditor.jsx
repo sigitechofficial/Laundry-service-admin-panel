@@ -81,9 +81,11 @@ export default function BlogRichTextEditor({
   title = "",
   minHeight = 120,
   emitAsEvent = true,
+  readOnly = false,
 }) {
   const { enqueueSnackbar } = useSnackbar();
   const editor = useEditor({
+    editable: !readOnly,
     extensions: [
       StarterKit,
       Image.configure({ inline: false, allowBase64: true }),
@@ -183,7 +185,7 @@ export default function BlogRichTextEditor({
       >
         <div
           style={{
-            display: "flex",
+            display: readOnly ? "none" : "flex",
             alignItems: "center",
             gap: 4,
             padding: "4px 8px",

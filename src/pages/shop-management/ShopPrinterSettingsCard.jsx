@@ -17,6 +17,7 @@ import {
   usePutShopPrinterMutation,
   useTestShopPrinterMutation,
 } from "../../store/services/api";
+import { useAccess } from "../../utilities/useAccess";
 
 const CARD = {
   padding: 16,
@@ -49,6 +50,7 @@ export default function ShopPrinterSettingsCard({ shopUserId }) {
   const [putPrinter, { isLoading: isSaving }] = usePutShopPrinterMutation();
   const [testPrinter, { isLoading: isTesting }] = useTestShopPrinterMutation();
   const [fetchJob] = useLazyGetShopPrintJobQuery();
+  const { canCreate, canUpdate } = useAccess("shopManagement");
   const [form, setForm] = useState(emptyForm);
 
   const fetchLatestJob = useCallback(
@@ -149,6 +151,7 @@ export default function ShopPrinterSettingsCard({ shopUserId }) {
           gap: 14,
         }}
       >
+        <fieldset disabled={!canUpdate} style={{ display: "contents" }}>
         <div
           style={{
             display: "flex",
@@ -167,6 +170,7 @@ export default function ShopPrinterSettingsCard({ shopUserId }) {
               setForm((prev) => ({ ...prev, enabled: e.target.checked }))
             }
             label="Enable Star printer"
+            disabled={!canUpdate}
           />
         </div>
 
@@ -238,20 +242,27 @@ export default function ShopPrinterSettingsCard({ shopUserId }) {
               setForm((prev) => ({ ...prev, partialCut: e.target.checked }))
             }
             label="Partial cut between tags"
+            disabled={!canUpdate}
           />
         </div>
 
+        </fieldset>
+
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 4 }}>
-          <Button onClick={handleSave} disabled={isSaving}>
-            {isSaving ? "Saving…" : "Save printer"}
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={handleTest}
-            disabled={busy || !saved?.configured}
-          >
-            {busy ? "Testing…" : "Send test print"}
-          </Button>
+          {canUpdate ? (
+            <Button onClick={handleSave} disabled={isSaving}>
+              {isSaving ? "Saving…" : "Save printer"}
+            </Button>
+          ) : null}
+          {canCreate ? (
+            <Button
+              variant="secondary"
+              onClick={handleTest}
+              disabled={busy || !saved?.configured}
+            >
+              {busy ? "Testing…" : "Send test print"}
+            </Button>
+          ) : null}
         </div>
         {progress ? <p style={HINT}>{progress}</p> : null}
         {!saved?.configured && !isLoading ? (

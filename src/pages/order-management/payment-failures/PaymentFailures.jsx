@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { Button, Field, Modal, Textarea } from "../../../design-system";
 import useToaster from "../../../components/ui/Toaster";
+import { useAccess } from "../../../utilities/useAccess";
 import { formatUserPhone } from "../../../utilities/contactLinks";
 import { useNavigate } from "react-router-dom";
 import {
@@ -177,6 +178,7 @@ const PAYMENT_FAILURE_CSV_COLUMNS = [
 export default function PaymentFailures() {
   const navigate = useNavigate();
   const { success, error: showError } = useToaster();
+  const { canUpdate } = useAccess("orderManagement");
   const [sortBy, setSortByState] = useState(DEFAULT_PAYMENT_FAILURE_SORT_BY);
   const [sortDir, setSortDirState] = useState(DEFAULT_ORDER_LIST_SORT_DIR);
   const [zoneId, setZoneIdState] = useState("");
@@ -460,35 +462,39 @@ export default function PaymentFailures() {
             <DirectoryActionView
               onClick={() => navigate(`/orders/details/${row.id}`)}
             />
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={isResolving}
-              onClick={() => openConfirm(row, "shift_to_cash")}
-            >
-              Shift to Cash
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={isResolving}
-              onClick={() => openConfirm(row, "allow_proceed")}
-            >
-              Allow Proceed
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={isResolving}
-              onClick={() => openConfirm(row, "keep_waiting")}
-            >
-              Keep Waiting
-            </Button>
+            {canUpdate ? (
+              <>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={isResolving}
+                  onClick={() => openConfirm(row, "shift_to_cash")}
+                >
+                  Shift to Cash
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={isResolving}
+                  onClick={() => openConfirm(row, "allow_proceed")}
+                >
+                  Allow Proceed
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={isResolving}
+                  onClick={() => openConfirm(row, "keep_waiting")}
+                >
+                  Keep Waiting
+                </Button>
+              </>
+            ) : null}
           </div>
         ),
       },
     ],
-    [isResolving, navigate, openConfirm]
+    [canUpdate, isResolving, navigate, openConfirm]
   );
 
   const isTableLoading = isLoading || (isFetching && !tableData.length);

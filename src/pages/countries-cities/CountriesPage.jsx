@@ -30,6 +30,7 @@ import {
   useGetAllCountriesQuery,
 } from "../../store/services/api";
 import useToaster from "../../components/ui/Toaster";
+import { useAccess } from "../../utilities/useAccess";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -47,6 +48,7 @@ const COUNTRY_CSV_COLUMNS = [
 
 export default function CountriesPage() {
   const { success, error: showError } = useToaster();
+  const { canCreate, canUpdate, canDelete } = useAccess("countriesAndCities");
   const [countryModal, setCountryModal] = useState({ open: false, data: null, isEdit: false });
   const [deleteModal, setDeleteModal] = useState({ open: false, data: null });
   const [flagPreview, setFlagPreview] = useState(null);
@@ -237,10 +239,12 @@ export default function CountriesPage() {
       render: (row) => (
         <DirectoryActions>
           <DirectoryActionView onClick={() => setViewRow(row)} />
-          <DirectoryActionEdit onClick={() => handleEditCountry(row)} />
-          <DirectoryActionDelete
-            onClick={() => setDeleteModal({ open: true, data: row })}
-          />
+          {canUpdate ? <DirectoryActionEdit onClick={() => handleEditCountry(row)} /> : null}
+          {canDelete ? (
+            <DirectoryActionDelete
+              onClick={() => setDeleteModal({ open: true, data: row })}
+            />
+          ) : null}
         </DirectoryActions>
       ),
     },
@@ -263,7 +267,7 @@ export default function CountriesPage() {
       <PageHeader
         title="Countries"
         description="Countries available for shop and zone mapping."
-        actions={<Button onClick={handleAddCountry}>Add Country</Button>}
+        actions={canCreate ? <Button onClick={handleAddCountry}>Add Country</Button> : null}
       />
       <DirectoryMetrics
         items={[{ label: "Total countries", value: countriesData.length, tone: "brand" }]}

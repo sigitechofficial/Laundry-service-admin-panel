@@ -5,6 +5,7 @@ import { DirectoryFormCard } from "../directory-table/directoryTable";
 import useToaster from "../../components/ui/Toaster";
 import { formatDate, DATE_TIME_FORMAT } from "../../utilities/formatters";
 import { useGetWhatsAppStatusQuery, useUpdateRuntimeSettingsMutation } from "../../store/services/api";
+import { useAccess } from "../../utilities/useAccess";
 
 const STATUS_TONE = {
   read: "success",
@@ -28,6 +29,7 @@ const line = { borderTop: "1px solid var(--line, #e6e9f0)" };
  */
 export default function WhatsAppMessagesCard({ settings }) {
   const { success, error: showError } = useToaster();
+  const { canUpdate } = useAccess("policiesManagement");
   const { data, isLoading, isError, refetch } = useGetWhatsAppStatusQuery();
   const [updateSettings, { isLoading: saving }] = useUpdateRuntimeSettingsMutation();
   const info = useMemo(() => data?.data || {}, [data]);
@@ -84,7 +86,7 @@ export default function WhatsAppMessagesCard({ settings }) {
           </Notice>
 
           <div style={{ marginTop: 12 }}>
-            <Toggle checked={master} onChange={(e) => setMaster(e.target.checked)} label="Send WhatsApp messages" />
+            <Toggle checked={master} disabled={!canUpdate} onChange={(e) => setMaster(e.target.checked)} label="Send WhatsApp messages" />
           </div>
 
           <div style={{ marginTop: 12, ...line }}>
@@ -103,7 +105,7 @@ export default function WhatsAppMessagesCard({ settings }) {
               >
                 <Toggle
                   checked={perEvent[e.settingKey] !== false}
-                  disabled={!master}
+                  disabled={!master || !canUpdate}
                   onChange={(ev) => setPerEvent((p) => ({ ...p, [e.settingKey]: ev.target.checked }))}
                   label={e.label}
                 />
@@ -123,7 +125,7 @@ export default function WhatsAppMessagesCard({ settings }) {
             <div style={{ padding: "10px 0", ...line }}>
               <Toggle
                 checked={autoReplyOn}
-                disabled={!master}
+                disabled={!master || !canUpdate}
                 onChange={(ev) => setAutoReplyOn(ev.target.checked)}
                 label={autoReply.label}
               />
@@ -169,11 +171,13 @@ export default function WhatsAppMessagesCard({ settings }) {
             ) : null}
           </div>
 
-          <div style={{ marginTop: 14 }}>
-            <Button onClick={save} disabled={saving}>
-              {saving ? "Saving…" : "Save WhatsApp settings"}
-            </Button>
-          </div>
+          {canUpdate ? (
+            <div style={{ marginTop: 14 }}>
+              <Button onClick={save} disabled={saving}>
+                {saving ? "Saving…" : "Save WhatsApp settings"}
+              </Button>
+            </div>
+          ) : null}
 
           <div style={{ marginTop: 16, paddingTop: 12, ...line }}>
             <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 6 }}>Latest messages ({recent.length})</div>

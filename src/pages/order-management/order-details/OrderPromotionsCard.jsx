@@ -2,6 +2,7 @@ import { useState } from "react";
 import dayjs from "dayjs";
 import { Button, Modal, Field, Textarea } from "../../../design-system";
 import useToaster from "../../../components/ui/Toaster";
+import { useAccess } from "../../../utilities/useAccess";
 import { useGetOrderPromotionsQuery, useRemoveOrderPromotionMutation } from "../../../store/services/api";
 
 const STATUS = {
@@ -18,6 +19,7 @@ const STATUS = {
  */
 export default function OrderPromotionsCard({ bookingId, currencySymbol = "", onChanged, onAddCode }) {
   const { error: showError, success } = useToaster();
+  const { canCreate, canUpdate } = useAccess("orderManagement");
   const { data, isLoading } = useGetOrderPromotionsQuery(bookingId, { skip: !bookingId });
   const [removePromotion, { isLoading: removing }] = useRemoveOrderPromotionMutation();
   const [target, setTarget] = useState(null);
@@ -31,6 +33,7 @@ export default function OrderPromotionsCard({ bookingId, currencySymbol = "", on
   // codeBlocked is null when a code can be added; an older API does not send it.
   const canAddCode =
     Boolean(onAddCode) &&
+    canUpdate &&
     promos.codeBlocked === null &&
     !promos.ledger.some((row) => row.couponCode && row.status === "RESERVED");
   const addCodeButton = canAddCode ? (
@@ -87,7 +90,7 @@ export default function OrderPromotionsCard({ bookingId, currencySymbol = "", on
                       ? row.cashback ? `${money(row.cashback)} cashback` : "cashback"
                       : applied ? `−${money(applied.amount)}` : row.discount ? `−${money(row.discount)}` : "—"}
                   </span>
-                  {row.status === "RESERVED" && (
+                  {row.status === "RESERVED" && canCreate && (
                     <button
                       type="button"
                       className="text-xs text-red-600 hover:underline"

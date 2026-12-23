@@ -12,6 +12,7 @@ import {
   DirectoryToolSelect, DirectoryViewModal,
 } from "../directory-table/directoryTable";
 import useToaster from "../../components/ui/Toaster";
+import { useAccess } from "../../utilities/useAccess";
 import { CampaignReportSection } from "./PromotionReport";
 import {
   useGetCampaignsQuery, useCreateCampaignMutation, useUpdateCampaignMutation, useDeleteCampaignMutation,
@@ -126,12 +127,14 @@ function CampaignPromotions({ campaign, onAdd, onOpen }) {
           <h4 className="m-0 text-sm font-semibold text-gray-900">Promotions in this campaign</h4>
           <p className="m-0 text-xs text-gray-500">{isLoading ? "Loading…" : `${rows.length} promotion${rows.length === 1 ? "" : "s"}`}</p>
         </div>
-        <Button size="sm" onClick={onAdd} disabled={["completed", "archived"].includes(campaign.status)}>
-          <TbPlus size={16} /> Add promotion
-        </Button>
+        {onAdd ? (
+          <Button size="sm" onClick={onAdd} disabled={["completed", "archived"].includes(campaign.status)}>
+            <TbPlus size={16} /> Add promotion
+          </Button>
+        ) : null}
       </div>
       {!isLoading && !rows.length ? (
-        <p className="m-0 px-4 py-5 text-sm text-gray-500">No promotions yet. Add one to give this campaign something to run.</p>
+        <p className="m-0 px-4 py-5 text-sm text-gray-500">{onAdd ? "No promotions yet. Add one to give this campaign something to run." : "No promotions yet."}</p>
       ) : (
         <ul className="m-0 list-none divide-y divide-gray-100 p-0">
           {rows.map((p) => {
@@ -171,6 +174,7 @@ export default function CampaignsPage() {
   const [viewId, setViewId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const toast = useToaster();
+  const { canCreate, canUpdate, canDelete } = useAccess("promotion");
 
   const { data, isLoading } = useGetCampaignsQuery({ page, limit: 20, status: statusFilter || undefined });
   const [createCampaign, { isLoading: creating }] = useCreateCampaignMutation();
@@ -326,8 +330,9 @@ export default function CampaignsPage() {
       render: (row) => (
         <DirectoryActions>
           <DirectoryActionView onClick={() => setViewId(row.id)} />
-          <DirectoryActionEdit onClick={() => openEdit(row)} />
-          {row.status !== "archived" || !row.promotions?.length ? (
+          {canUpdate ? <DirectoryActionEdit onClick={() => openEdit(row)} /> : null}
+          {/* A campaign with promotions is archived (an update), an empty one deleted. */}
+          {(row.promotions?.length ? canUpdate && row.status !== "archived" : canDelete) ? (
             <DirectoryActionDelete onClick={() => setDeleteTarget(row)} />
           ) : null}
         </DirectoryActions>
@@ -344,9 +349,11 @@ export default function CampaignsPage() {
         title="Campaigns"
         description="Only needed when several promotions share one budget, one set of dates and one on/off switch. For a single promotion, set Budget on the promotion."
         actions={
-          <Button onClick={openCreate}>
-            <TbPlus size={18} /> New Campaign
-          </Button>
+          canCreate ? (
+            <Button onClick={openCreate}>
+              <TbPlus size={18} /> New Campaign
+            </Button>
+          ) : null
         }
       />
 
@@ -453,7 +460,9 @@ export default function CampaignsPage() {
                   <DirectoryDotPill tone={STATUS_TONES[viewRow.status] || "neutral"}>{campaignStatusLabel(viewRow.status)}</DirectoryDotPill>
                   <RunningPill campaign={viewRow} />
                 </div>
-                <Button size="sm" variant="secondary" onClick={() => openEdit(viewRow)}>Edit campaign</Button>
+                {canUpdate ? (
+                  <Button size="sm" variant="secondary" onClick={() => openEdit(viewRow)}>Edit campaign</Button>
+                ) : null}
               </div>
               <p className="m-0 text-sm text-gray-600">
                 {viewRow.startDate || viewRow.endDate
@@ -463,7 +472,7 @@ export default function CampaignsPage() {
               {viewRow.description ? <p className="m-0 text-sm text-gray-700">{viewRow.description}</p> : null}
               <BudgetMeter campaign={viewRow} currencySymbol={symbolOf(viewRow.currency)} />
             </div>
-            <CampaignPromotions campaign={viewRow} onAdd={() => addPromotion(viewRow)} onOpen={openPromotion} />
+            <CampaignPromotions campaign={viewRow} onAdd={canCreate ? () => addPromotion(viewRow) : null} onOpen={openPromotion} />
             <CampaignReportSection campaignId={viewRow.id} />
           </div>
         )}

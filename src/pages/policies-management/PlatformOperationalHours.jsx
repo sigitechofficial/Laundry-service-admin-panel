@@ -8,6 +8,7 @@ import {
   useUpdatePlatformOperationalHoursMutation,
   useGetAllCountriesQuery,
 } from "../../store/services/api";
+import { useAccess } from "../../utilities/useAccess";
 
 const DAY_ORDER = [
   "Monday",
@@ -39,7 +40,7 @@ const normalizeHHmm = (value, fallback = "07:00") => {
 };
 
 /** Text HH:mm field — avoids native `type="time"` which follows OS locale (often AM/PM). */
-function Time24Input({ value, onChange, "aria-label": ariaLabel, fallback = "07:00" }) {
+function Time24Input({ value, onChange, "aria-label": ariaLabel, fallback = "07:00", disabled }) {
   const [draft, setDraft] = useState(toHourMinute(value, fallback));
 
   useEffect(() => {
@@ -54,6 +55,7 @@ function Time24Input({ value, onChange, "aria-label": ariaLabel, fallback = "07:
       aria-label={ariaLabel}
       title="24-hour time (HH:mm)"
       value={draft}
+      disabled={disabled}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {
         const next = normalizeHHmm(draft, fallback);
@@ -90,6 +92,7 @@ const toApiPayload = (rows) =>
 
 export default function PlatformOperationalHours() {
   const toast = useToaster();
+  const { canUpdate } = useAccess("policiesManagement");
   const { data: countriesRes } = useGetAllCountriesQuery();
   const countries = useMemo(
     () =>
@@ -204,6 +207,7 @@ export default function PlatformOperationalHours() {
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
                   <Toggle
                     checked={row.enabled}
+                    disabled={!canUpdate}
                     onChange={(e) =>
                       handleChange(
                         rows.findIndex((r) => r.dayOfWeek === row.dayOfWeek),
@@ -216,6 +220,7 @@ export default function PlatformOperationalHours() {
                   {row.enabled ? (
                     <>
                       <Time24Input
+                        disabled={!canUpdate}
                         aria-label={`${row.dayOfWeek} open time`}
                         value={row.start}
                         fallback="07:00"
@@ -229,6 +234,7 @@ export default function PlatformOperationalHours() {
                       />
                       <span className="jd-field__hint">to</span>
                       <Time24Input
+                        disabled={!canUpdate}
                         aria-label={`${row.dayOfWeek} close time`}
                         value={row.end}
                         fallback="20:00"
@@ -249,11 +255,13 @@ export default function PlatformOperationalHours() {
             ))}
           </div>
         )}
-        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}>
-          <Button onClick={handleSave} disabled={!countryId || isLoading || isSaving}>
-            {isSaving ? "Saving…" : "Save hours"}
-          </Button>
-        </div>
+        {canUpdate ? (
+          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}>
+            <Button onClick={handleSave} disabled={!countryId || isLoading || isSaving}>
+              {isSaving ? "Saving…" : "Save hours"}
+            </Button>
+          </div>
+        ) : null}
       </DirectoryFormCard>
     </div>
   );

@@ -29,6 +29,7 @@ import {
 } from "../directory-table/directoryTable";
 import { joinMeta } from "../directory-table/directoryTableUtils";
 import useToaster from "../../components/ui/Toaster";
+import { useAccess } from "../../utilities/useAccess";
 import { DATE_TIME_FORMAT, formatDate } from "../../utilities/formatters";
 
 const VISIBILITY_OPTIONS = [
@@ -77,6 +78,7 @@ function ReasonBadges({ reasons, limit }) {
 
 export default function ShopReviewsInbox() {
   const { success, error: showError } = useToaster();
+  const { canUpdate } = useAccess("shopReviews");
   const [visibility, setVisibility] = useState("");
   const [rating, setRating] = useState("");
   const [sentiment, setSentiment] = useState("");
@@ -308,15 +310,19 @@ export default function ShopReviewsInbox() {
               : "Unhide review"
         }
         danger={published}
-        onPrimary={() => {
-          if (!detail) return;
-          if (published) {
-            setHideTarget(detail);
-            setHideOpen(true);
-            return;
-          }
-          handleUnhide(detail.id);
-        }}
+        onPrimary={
+          canUpdate
+            ? () => {
+                if (!detail) return;
+                if (published) {
+                  setHideTarget(detail);
+                  setHideOpen(true);
+                  return;
+                }
+                handleUnhide(detail.id);
+              }
+            : undefined
+        }
       >
         {detail ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>

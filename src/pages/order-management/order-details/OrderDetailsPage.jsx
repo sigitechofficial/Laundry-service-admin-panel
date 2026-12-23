@@ -45,6 +45,7 @@ import {
   resolveInvoicePhase,
 } from "../../../shared/invoiceLifecycle";
 import useToaster from "../../../components/ui/Toaster";
+import { useAccess } from "../../../utilities/useAccess";
 import {
   mergeInvoiceDetailsFromResponse,
   resolveLaundryAdded,
@@ -444,6 +445,7 @@ export default function OrderDetailsPage() {
   const { id } = useParams();
   const orderId = Number(id);
   const { error: showError, success } = useToaster();
+  const { canCreate, canUpdate } = useAccess("orderManagement");
 
   const { data: orderResponse, isLoading, refetch: refetchOrder } =
     useGetOrderForEditQuery(orderId, {
@@ -1515,25 +1517,29 @@ export default function OrderDetailsPage() {
                 onClick={() => setAssignModalOpen(true)}
               />
             ) : null}
-            <Button
-              variant="secondary"
-              onClick={() => setRefundModalOpen(true)}
-              disabled={!canIssueMoreRefund}
-              title={
-                canIssueMoreRefund
-                  ? "Issue a customer refund"
-                  : "Nothing left to refund on this order"
-              }
-            >
-              {hasRefund && !canIssueMoreRefund
-                ? "Fully refunded"
-                : hasRefund
-                  ? "Issue another refund"
-                  : "Issue refund"}
-            </Button>
-            <Button onClick={() => navigate(`/orders/edit/${orderId}`)}>
-              Edit Order
-            </Button>
+            {canCreate ? (
+              <Button
+                variant="secondary"
+                onClick={() => setRefundModalOpen(true)}
+                disabled={!canIssueMoreRefund}
+                title={
+                  canIssueMoreRefund
+                    ? "Issue a customer refund"
+                    : "Nothing left to refund on this order"
+                }
+              >
+                {hasRefund && !canIssueMoreRefund
+                  ? "Fully refunded"
+                  : hasRefund
+                    ? "Issue another refund"
+                    : "Issue refund"}
+              </Button>
+            ) : null}
+            {canUpdate ? (
+              <Button onClick={() => navigate(`/orders/edit/${orderId}`)}>
+                Edit Order
+              </Button>
+            ) : null}
           </>
         }
       />
@@ -1579,22 +1585,24 @@ export default function OrderDetailsPage() {
                     setCashCollected(false);
                     setSelectedStatusId(String(value));
                   }}
-                  disabled={isUpdatingStatus || !orderStatusOptions.length}
+                  disabled={!canUpdate || isUpdatingStatus || !orderStatusOptions.length}
                   placeholder="No status available"
                   options={orderStatusOptions.map((option) => ({
                     value: String(option.id),
                     label: option.title,
                   }))}
                 />
-                <Button
-                  onClick={handleUpdateStatus}
-                  disabled={
-                    isUpdatingStatus || !statusDirty || !selectedStatusId || cashConfirmMissing
-                  }
-                  title={cashConfirmMissing ? "Tick \"Cash collected from the customer\" first" : undefined}
-                >
-                  {isUpdatingStatus ? "Updating..." : "Update"}
-                </Button>
+                {canUpdate ? (
+                  <Button
+                    onClick={handleUpdateStatus}
+                    disabled={
+                      isUpdatingStatus || !statusDirty || !selectedStatusId || cashConfirmMissing
+                    }
+                    title={cashConfirmMissing ? "Tick \"Cash collected from the customer\" first" : undefined}
+                  >
+                    {isUpdatingStatus ? "Updating..." : "Update"}
+                  </Button>
+                ) : null}
                 <OdInvoiceTotal
                   phase={invoicePhase}
                   amountLabel={formatMoney(totalAmount, paymentCurrencySymbol)}
@@ -2874,7 +2882,7 @@ export default function OrderDetailsPage() {
                     : undefined
                 }
               />
-              {recurringPlan &&
+              {canCreate && recurringPlan &&
                 (recurringPlan.canPause ||
                   recurringPlan.canResume ||
                   recurringPlan.pausedForUnpaidFees ||
@@ -2960,7 +2968,7 @@ export default function OrderDetailsPage() {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <OdMetaRow label="Method" value={paymentMethodDisplay} />
                 </div>
-                {canChangePaymentMethod ? (
+                {canUpdate && canChangePaymentMethod ? (
                   <button
                     type="button"
                     onClick={() => setPaymentMethodModalOpen(true)}
@@ -3670,10 +3678,14 @@ export default function OrderDetailsPage() {
       onFormatChange={(format) => setInvoiceModal((prev) => ({ ...prev, format }))}
       onClose={handleCloseInvoiceModal}
       onPrint={handlePrintInvoice}
-      onEdit={() => {
-        handleCloseInvoiceModal();
-        navigate(`/orders/edit/${orderId}`);
-      }}
+      onEdit={
+        canUpdate
+          ? () => {
+              handleCloseInvoiceModal();
+              navigate(`/orders/edit/${orderId}`);
+            }
+          : undefined
+      }
     />
     <AssignOrderModal
       open={assignModalOpen}
