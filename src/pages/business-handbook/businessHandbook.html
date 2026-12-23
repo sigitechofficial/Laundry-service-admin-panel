@@ -2224,7 +2224,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>Campaign not active, not started or ended</td><td>"Coupon "SAVE10": this offer is not available right now" / "…has not started yet" / "…has ended"</td></tr>
     <tr><td>Code typed with a space or symbol</td><td>"Coupon code is invalid or inactive". Small letters are fine; spaces are not removed for the customer.</td></tr>
     <tr><td>"Only if the order includes…" item missing (on the invoice)</td><td>"Not applied: no Duvet in this order."</td></tr>
-    <tr><td>Offer already covered by "Pay now" (on the invoice)</td><td>"Already covered by the amount paid at booking. That part is given back when the order is completed: to your card, or to your credit if credit paid for it."</td></tr>
+    <tr><td>Offer already covered by "Pay now" (on the invoice, card orders)</td><td>Shown as <strong>applied</strong> with the whole discount (e.g. "-£20.00"), plus "£20.00 was already paid at booking, so it goes back to your card when the order is completed." Bill note: "Your £20.00 offer is applied. £26.99 was already paid at booking (minimum order £25.00 + service fee £1.99), so £20.00 of the offer goes back when the order is completed: £20.00 to your card." Since 23 Dec 2026; before, the line showed "£0.00 Not applied". Refer-a-friend offers are shown without the "(2)" their admin name has.</td></tr>
     <tr><td>Another offer saved more (on the invoice)</td><td>"A better offer was used on this order"</td></tr>
     <tr><td>Nothing left for the offer to discount (on the invoice)</td><td>"This offer doesn't apply to the items left on this order"</td></tr>
   </tbody>
