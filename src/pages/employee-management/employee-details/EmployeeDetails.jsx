@@ -10,6 +10,7 @@ import { extractAdminEmployees } from "../extractAdminEmployees";
 import { useState, useEffect, useMemo } from "react";
 import { BlockUserButton, AnonymizeDeleteModal } from "../../user-management/UserBlockActions";
 import { isAccountBlocked } from "../../../utilities/accountBlocked";
+import { staffZoneLabel } from "../staffZone";
 import { RoleAccessPanel } from "../RoleAccessPanel";
 import { summarizeRoleAccess } from "../roleAccessUtils";
 import { formatUserPhone } from "../../../utilities/contactLinks";
@@ -242,6 +243,7 @@ export default function EmployeeDetails() {
         >
           <Field label="Employee ID">#{employee.id}</Field>
           <Field label="Role">{roleName || "—"}</Field>
+          <Field label="Zone">{staffZoneLabel(employee, roleRecord)}</Field>
           <Field label="Email">{employee.email ?? "—"}</Field>
           <Field label="Phone number">{formatUserPhone(employee) || employee.phoneNum || "—"}</Field>
           <Field label="Status">

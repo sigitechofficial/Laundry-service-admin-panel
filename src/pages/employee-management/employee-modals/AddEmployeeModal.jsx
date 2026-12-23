@@ -82,7 +82,7 @@ const addEmployeeSchema = yup.object().shape({
     is: true,
     then: (s) => s.optional(),
     otherwise: (s) =>
-      s.test("zone-if-zone-admin", "Zone is required for Zone Manager", function (value) {
+      s.test("zone-if-zone-admin", "Pick the zone this person works in", function (value) {
         const roleId = this.parent.roleId;
         const rolesList = this.options.context?.roles ?? [];
         if (!isZoneScopedRole(roleId, rolesList)) return true;
@@ -225,7 +225,7 @@ export default function AddEmployeeModal({
     return roles.map((r) => {
       if (forShopEmployees) return { value: String(r.id), label: r.name ?? String(r.id) };
       const zoneScoped = isZoneScopedRole(r.id, [r]);
-      const type = zoneScoped ? "Zone" : "Platform";
+      const type = zoneScoped ? "One zone" : "All zones";
       return {
         value: String(r.id),
         label: `${r.name ?? r.id} · ${type}`,
@@ -581,8 +581,8 @@ export default function AddEmployeeModal({
               {!forShopEmployees ? (
                 <p className="jd-field__hint" style={{ margin: "6px 0 0" }}>
                   {showZoneForRole
-                    ? "Zone Manager — limited to one assigned zone."
-                    : "Platform — works across zones, only on screens this role grants."}
+                    ? "Works in one zone only. Pick the zone below."
+                    : "Works in all zones, only on the screens this role grants."}
                 </p>
               ) : null}
             </Field>

@@ -174,7 +174,9 @@ export default function CampaignsPage() {
   const [viewId, setViewId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const toast = useToaster();
-  const { canCreate, canUpdate, canDelete } = useAccess("promotion");
+  const { canCreate } = useAccess("promotion");
+  // A campaign covers every zone's offers.
+  const { canUpdate, canDelete } = useAccess("promotion", { allZones: true });
 
   const { data, isLoading } = useGetCampaignsQuery({ page, limit: 20, status: statusFilter || undefined });
   const [createCampaign, { isLoading: creating }] = useCreateCampaignMutation();

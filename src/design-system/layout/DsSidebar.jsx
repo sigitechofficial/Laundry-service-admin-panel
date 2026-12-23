@@ -17,6 +17,7 @@ import {
   getAllowedFeatureKeysFromPermissions,
   resolveEmployeeFeatureIdForPathname,
   canStaffPerform,
+  isClosedToOneZoneStaff,
 } from "../../utilities/employeeFeatureAccess";
 import { labelToFeatureKey } from "../../components/shared/constants";
 import { DS_NAV, DOT_COLOR, childMatchesPath, isGroupOpenPath, itemMatchesPath } from "../nav";
@@ -82,8 +83,13 @@ export default function DsSidebar({ collapsed, onToggle, mobileOpen, searchRef }
       const items = sec.items
         .filter((item) => !allowed || item.everyone || allowed.has(labelToFeatureKey(item.label)))
         .map((entry) =>
-          entry.children && !canAddShop
-            ? { ...entry, children: entry.children.filter((c) => c.path !== "/shop-management/add-shop") }
+          entry.children
+            ? {
+                ...entry,
+                children: entry.children.filter(
+                  (c) => (canAddShop || c.path !== "/shop-management/add-shop") && !isClosedToOneZoneStaff(c.path)
+                ),
+              }
             : entry
         )
         .map((item) => {

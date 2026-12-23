@@ -119,13 +119,41 @@ const isZoneManagerRole = (role) => {
   return String(role?.scope || "").toLowerCase() === "zone";
 };
 
+const WORKS_IN_OPTIONS = [
+  { value: "platform", label: "All zones" },
+  { value: "zone", label: "One zone" },
+];
+
+/** Screens whose records every zone uses, so a one-zone role still changes them for all. */
+const SHARED_SCREENS = {
+  serviceManagement: "Service Management",
+  countriesAndCities: "Countries and Cities",
+  policiesManagement: "Policies Management",
+  blogs: "Blogs",
+  faq: "FAQ",
+  customerSupport: "Customer Support",
+  sendNotifications: "Send Notifications",
+  deleteAccountReasons: "Delete Account Reasons",
+  reviewReasonCodes: "Review Reason Codes",
+};
+
+const sharedScreensWithWrite = (features, selections) =>
+  features
+    .filter((f) => {
+      const s = selections[String(f.id)];
+      return SHARED_SCREENS[f.key] && (s?.create || s?.update || s?.delete);
+    })
+    .map((f) => SHARED_SCREENS[f.key]);
+
 // Type badge + meta line + whether the role name is a fixed system role.
 const roleTypeInfo = (role) => {
   if (isAgentShopStaffRole(role))
     return { label: "Agent shop staff", tone: "teal", meta: "Agent employee · system role", system: true, agentShop: true };
   if (isZoneManagerRole(role))
-    return { label: "Zone Manager", tone: "info", meta: "Zone-scoped · staff login", system: true, agentShop: false };
-  return { label: "Admin Manager", tone: "success", meta: "Platform-wide · staff login", system: false, agentShop: false };
+    return Number(role?.id) === 7
+      ? { label: "Zone Manager", tone: "info", meta: "One zone · system role", system: true, agentShop: false }
+      : { label: "Admin Manager · one zone", tone: "info", meta: "One zone · staff login", system: false, agentShop: false };
+  return { label: "Admin Manager", tone: "success", meta: "All zones · staff login", system: false, agentShop: false };
 };
 
 const grantedScreenCount = (role) => {
@@ -518,7 +546,7 @@ function SectionHeading({ title, description }) {
 
 export default function RolePermission() {
   const { success, error } = useToaster();
-  const { canCreate, canUpdate } = useAccess("roleAndPermission");
+  const { canCreate, canUpdate } = useAccess("roleAndPermission", { allZones: true });
   const { data: rolesRes, isLoading: isRolesLoading, isError, refetch: refetchRoles } =
     useGetAllRolesQuery();
   const { data: featuresRes, refetch: refetchFeatures } = useGetFeaturesQuery();
@@ -567,6 +595,9 @@ export default function RolePermission() {
 
   const [roleName, setRoleName] = useState("");
   const [roleStatus, setRoleStatus] = useState(true);
+  // "platform" = all zones, "zone" = only the zone picked for each staff member.
+  const [roleScope, setRoleScope] = useState("platform");
+  const [savedScope, setSavedScope] = useState("platform");
   const [roleSelections, setRoleSelections] = useState({});
 
   const editablePermissionOptions = useMemo(
@@ -641,6 +672,8 @@ export default function RolePermission() {
     setEditingIsAgentShop(false);
     setEditingIsSystemRole(false);
     setRoleName("");
+    setRoleScope("platform");
+    setSavedScope("platform");
     setRoleStatus(true);
     setRoleSelections({});
   };
@@ -653,6 +686,8 @@ export default function RolePermission() {
     setEditingIsSystemRole(false);
     setRoleStatus(true);
     setRoleName("");
+    setRoleScope("platform");
+    setSavedScope("platform");
     resetRoleSelectionsToEmpty(adminFeatures);
     setRoleModal(true);
   };
@@ -669,6 +704,8 @@ export default function RolePermission() {
     setEditingIsSystemRole(Boolean(info.system));
     setRoleName(role?.name || "");
     setRoleStatus(Boolean(role?.status));
+    setRoleScope(isZoneManagerRole(role) ? "zone" : "platform");
+    setSavedScope(isZoneManagerRole(role) ? "zone" : "platform");
     setRoleSelections(selectionsFromRole(role, agentShop ? agentFeatures : adminFeatures));
     setRoleModal(true);
   };
@@ -693,6 +730,9 @@ export default function RolePermission() {
     }
   };
 
+  // Shop roles and the built-in Zone Admin role keep their fixed reach.
+  const scopeLocked = editingIsAgentShop || editingIsSystemRole;
+
   const submitRole = async () => {
     const name = roleName.trim();
     if (!name) return error("Role name is required.");
@@ -710,6 +750,7 @@ export default function RolePermission() {
           name,
           status: roleStatus,
           permissionRole,
+          ...(scopeLocked ? {} : { scope: roleScope }),
         }).unwrap();
         success(
           editingIsAgentShop
@@ -717,7 +758,7 @@ export default function RolePermission() {
             : "Role permissions updated."
         );
       } else {
-        await addLaundryRole({ name, permissionRole, scope: "platform" }).unwrap();
+        await addLaundryRole({ name, permissionRole, scope: roleScope }).unwrap();
         success("Admin Manager role added successfully.");
       }
       closeRoleModal();
@@ -800,7 +841,12 @@ export default function RolePermission() {
       ? "Tick the screens this Agent employee role can open. Accept / assign / team / wallet rights are fixed by the role and don't change here."
       : isEditRoleMode
         ? "Tick View / Create / Edit / Delete per screen. Staff still need View to open a screen."
-        : "Platform role: works across all zones, only on the screens you grant below.";
+        : "Choose where this role works and what it can do on each screen.";
+
+  const sharedScreens =
+    roleScope === "zone" && !isViewMode && !editingIsAgentShop
+      ? sharedScreensWithWrite(editablePermissionOptions, roleSelections)
+      : [];
 
   const nameLocked = isViewMode || editingIsSystemRole;
 
@@ -829,7 +875,7 @@ export default function RolePermission() {
         items={[
           { label: "Total roles", value: allRoles.length, tone: "brand" },
           { label: "Admin Manager roles", value: platformRoles.length, tone: "success" },
-          { label: "Zone Manager roles", value: zoneRoles.length, tone: "navy" },
+          { label: "One-zone roles", value: zoneRoles.length, tone: "navy" },
           { label: "Admin screens", value: adminFeatures.length, tone: "warning" },
         ]}
       />
@@ -907,6 +953,33 @@ export default function RolePermission() {
                 disabled={nameLocked}
               />
             </Field>
+
+            {editingIsAgentShop ? null : (
+              <Field
+                label="Works in"
+                hint={
+                  scopeLocked
+                    ? "This built-in role always works in one zone."
+                    : roleScope === "zone"
+                      ? "Staff with this role see and manage only their own zone: its orders, customers, shops, drivers and offers. You pick the zone when you add the staff member."
+                      : "Staff with this role work with every zone."
+                }
+              >
+                <Select
+                  aria-label="Works in"
+                  value={roleScope}
+                  onChange={setRoleScope}
+                  options={WORKS_IN_OPTIONS}
+                  disabled={isViewMode || scopeLocked}
+                />
+              </Field>
+            )}
+            {isEditRoleMode && roleScope === "zone" && savedScope !== "zone" ? (
+              <Notice tone="warning">
+                Staff who already have this role need a zone before they can sign in. Set it in Employee
+                Management.
+              </Notice>
+            ) : null}
 
             <div
               style={{
@@ -987,6 +1060,13 @@ export default function RolePermission() {
               {grantedScreenTally} of {editablePermissionOptions.length} screen
               {editablePermissionOptions.length === 1 ? "" : "s"} granted
             </div>
+
+            {sharedScreens.length ? (
+              <Notice tone="warning">
+                Every zone uses the same records on {sharedScreens.join(", ")}, so changes made there by
+                this role apply to all zones. Tick only View to keep them read-only.
+              </Notice>
+            ) : null}
 
             {!editablePermissionOptions.length ? (
               <Notice>No permissions found. Add permissions first.</Notice>

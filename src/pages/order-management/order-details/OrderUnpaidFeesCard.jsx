@@ -25,7 +25,7 @@ const MUTED = { color: "var(--muted)", fontSize: 13 };
 function FeeRow({ fee, children, onHistory, onWaive }) {
   const money = useFeeMoney();
   // Waive is a POST under customerManagement, not orderManagement.
-  const { canCreate: canWaive } = useAccess("customerManagement");
+  const { canCreate: canWaive } = useAccess("customerManagement", { allZones: true });
   return (
     <li style={{ borderTop: "1px solid #eef0f4", padding: "10px 0", display: "grid", gap: 4 }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>

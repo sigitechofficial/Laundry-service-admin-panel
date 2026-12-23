@@ -89,7 +89,7 @@ const CLAMP_2 = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "
 const countHint = (n) => `${n} ${n === 1 ? "fee" : "fees"}`;
 
 export default function UnpaidFeesPage() {
-  const { canCreate } = useAccess("customerManagement");
+  const { canCreate } = useAccess("customerManagement", { allZones: true });
   const money = useFeeMoney();
   const { success, error: showError } = useToaster();
   const [status, setStatus] = useState("");

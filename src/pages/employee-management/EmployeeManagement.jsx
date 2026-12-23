@@ -37,6 +37,7 @@ import useToaster from "../../components/ui/Toaster";
 import { useAccess } from "../../utilities/useAccess";
 import AddEmployeeModal from "./employee-modals/AddEmployeeModal";
 import { extractAdminEmployees } from "./extractAdminEmployees";
+import { NO_ZONE, staffZoneLabel } from "./staffZone";
 import { AccessGrantChips } from "./RoleAccessPanel";
 import { summarizeRoleAccess } from "./roleAccessUtils";
 
@@ -53,6 +54,7 @@ const EMPLOYEE_CSV_COLUMNS = [
   { header: "Phone", key: "phone" },
   { header: "Country code", key: "countryCode" },
   { header: "Role", key: "roleName" },
+  { header: "Zone", key: "zone" },
   {
     header: "Screens granted",
     value: (row) => summarizeRoleAccess(row.roleRecord).screens,
@@ -173,6 +175,7 @@ export default function EmployeeManagement() {
             roleRecord?.name ??
             (roleId != null ? `Role ${roleId}` : "—"),
           roleRecord: roleRecord ?? null,
+          zone: staffZoneLabel(emp, roleRecord),
           status: emp.status,
           createdAt: emp.createdAt,
         };
@@ -341,6 +344,15 @@ export default function EmployeeManagement() {
         ) : (
           <span style={{ color: "var(--muted)" }}>—</span>
         ),
+    },
+    {
+      key: "zone",
+      header: "Zone",
+      render: (row) => (
+        <span style={{ fontSize: 13, color: row.zone === NO_ZONE ? "var(--danger)" : undefined }}>
+          {row.zone}
+        </span>
+      ),
     },
     {
       key: "access",
@@ -516,6 +528,7 @@ export default function EmployeeManagement() {
         fields={[
           { label: "Employee ID", value: viewRow?.employeeId },
           { label: "Role", value: viewRow?.roleName },
+          { label: "Zone", value: viewRow?.zone },
           {
             label: "Permissions",
             value: viewRow?.roleRecord

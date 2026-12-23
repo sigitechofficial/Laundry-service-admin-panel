@@ -33,7 +33,7 @@ const PAGE_SIZE = 10;
 
 /** Customer detail tab: what this customer still owes from earlier orders, and the full fee list. */
 export default function CustomerUnpaidFeesPanel({ customerId }) {
-  const { canCreate } = useAccess("customerManagement");
+  const { canCreate } = useAccess("customerManagement", { allZones: true });
   const money = useFeeMoney();
   const [page, setPage] = useState(1);
   const [historyFee, setHistoryFee] = useState(null);

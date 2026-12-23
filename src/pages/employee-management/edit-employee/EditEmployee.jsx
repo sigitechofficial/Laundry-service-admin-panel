@@ -57,7 +57,12 @@ const editEmployeeSchema = yup.object().shape({
   roleId: yup.mixed().required("Role is required"),
   countryId: yup.mixed().optional(),
   cityId: yup.mixed().optional(),
-  zoneId: yup.mixed().optional(),
+  zoneId: yup
+    .mixed()
+    .test("zone-for-one-zone-role", "Pick the zone this person works in", function (value) {
+      if (!isZoneScopedRole(this.parent.roleId, this.options.context?.roles)) return true;
+      return value != null && String(value).trim() !== "";
+    }),
   password: yup
     .string()
     .transform((v) => (v == null ? "" : v))
@@ -110,7 +115,7 @@ export default function EditEmployee() {
     () =>
       roles.map((r) => ({
         value: String(r.id),
-        label: `${r.name ?? r.id} · ${isZoneScopedRole(r.id, [r]) ? "Zone" : "Platform"}`,
+        label: `${r.name ?? r.id} · ${isZoneScopedRole(r.id, [r]) ? "One zone" : "All zones"}`,
       })),
     [roles]
   );
@@ -151,7 +156,7 @@ export default function EditEmployee() {
     setValue,
   } = useForm({
     resolver: async (values, _ctx, options) =>
-      yupResolver(editEmployeeSchema)(values, { enablePassword }, options),
+      yupResolver(editEmployeeSchema)(values, { enablePassword, roles }, options),
     defaultValues,
   });
 
@@ -395,7 +400,7 @@ export default function EditEmployee() {
                   name="zoneId"
                   control={control}
                   render={({ field }) => (
-                    <Field label="Zone" error={errors.zoneId?.message}>
+                    <Field label="Zone" error={errors.zoneId?.message} hint="This person sees and manages only this zone.">
                       <Select
                         aria-label="Zone"
                         value={field.value}

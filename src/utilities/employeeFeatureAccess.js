@@ -1,5 +1,12 @@
 import { sidebarList, labelToFeatureKey } from "../components/shared/constants";
-import { getEmployeePermissions, isEmployeePermissionSession } from "./authStorage";
+import { getEmployeePermissions, isEmployeePermissionSession, isOneZoneStaff } from "./authStorage";
+
+/** Screens the server opens only to staff who work in all zones. */
+const ALL_ZONES_PATHS = ["/promotion/referrals"];
+
+export function isClosedToOneZoneStaff(pathname) {
+  return isOneZoneStaff() && ALL_ZONES_PATHS.includes(pathname);
+}
 
 /**
  * Sidebar parent whose path best matches pathname (longest prefix wins).
@@ -51,6 +58,7 @@ export function getAllowedFeatureKeysFromPermissions(permissions) {
 }
 
 export function canEmployeeReadPathname(pathname) {
+  if (isClosedToOneZoneStaff(pathname)) return false;
   const perms = getEmployeePermissions();
   const allowed = getAllowedFeatureKeysFromPermissions(perms);
   if (String(pathname || "").startsWith("/services-management")) {

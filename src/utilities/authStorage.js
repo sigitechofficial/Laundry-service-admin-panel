@@ -138,7 +138,7 @@ function persistUserProfile(data, options = {}) {
   let roleLabel = "Admin";
   if (staff) {
     if (roleScope === "zone" || (!roleScope && hasAssignedZone)) {
-      roleLabel = zoneName ? `Zone Manager · ${zoneName}` : "Zone Manager";
+      roleLabel = [roleName || "Zone Manager", zoneName].filter(Boolean).join(" · ");
     } else {
       roleLabel = roleName || "Admin Manager";
     }
@@ -176,6 +176,11 @@ export function isEmployeePermissionSession() {
   } catch {
     return false;
   }
+}
+
+/** Staff limited to one zone. */
+export function isOneZoneStaff() {
+  return String(getUserProfile()?.roleScope || "").toLowerCase() === "zone";
 }
 
 export function getEmployeePermissions() {

@@ -24,6 +24,7 @@ import {
 } from "../../design-system";
 import { PaginationBar, Toggle } from "../misc-kit";
 import { useAccess } from "../../utilities/useAccess";
+import { isOneZoneStaff } from "../../utilities/authStorage";
 import useToaster from "../../components/ui/Toaster";
 import {
   IMAGE_UPLOAD_ACCEPT,
@@ -774,6 +775,8 @@ export default function BannersPage() {
   const [updateBanner, { isLoading: updating }] = useUpdateBannerMutation();
   const [deleteBanner, { isLoading: deleting }] = useDeleteBannerMutation();
   const { canCreate, canUpdate, canDelete } = useAccess("promotion");
+  // One-zone staff change only banners made for their zone, not ones other zones show too.
+  const isMine = (row) => !isOneZoneStaff() || parseZoneIds(row._raw?.zoneIds).length === 1;
 
   const services = useMemo(() => extractList(servicesResponse, "services", "data"), [servicesResponse]);
   const categories = useMemo(() => extractList(categoriesResponse, "categories", "data"), [categoriesResponse]);
@@ -1004,8 +1007,8 @@ export default function BannersPage() {
       render: (row) => (
         <DirectoryActions>
           <DirectoryActionView onClick={() => setViewRow(row)} />
-          {canUpdate ? <DirectoryActionEdit onClick={() => openEdit(row)} /> : null}
-          {canDelete ? <DirectoryActionDelete onClick={() => setDeleteTarget(row)} /> : null}
+          {canUpdate && isMine(row) ? <DirectoryActionEdit onClick={() => openEdit(row)} /> : null}
+          {canDelete && isMine(row) ? <DirectoryActionDelete onClick={() => setDeleteTarget(row)} /> : null}
         </DirectoryActions>
       ),
     },

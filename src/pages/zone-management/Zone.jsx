@@ -408,7 +408,8 @@ async function enrichPostcodesIoResultForCityCheck(result) {
 
 export default function ZoneManagement() {
   const navigate = useNavigate();
-  const { canCreate, canUpdate, canDelete } = useAccess("zoneRecord");
+  const { canUpdate } = useAccess("zoneRecord");
+  const { canCreate, canDelete } = useAccess("zoneRecord", { allZones: true });
   const { isLoaded: isMapsLoaded } = useGoogleMaps();
 
   const [filterCity, setFilterCity] = useState("");
