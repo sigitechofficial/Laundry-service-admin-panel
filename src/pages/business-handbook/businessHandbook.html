@@ -412,7 +412,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Staff page and "Added by" (21–22 Dec):</strong> each shop employee has a full admin page (overview, active jobs, the shop's orders for managers, completed, attempts, status updates, tickets). Adding staff has a searchable shop picker with zone, area and address, and records who added them ("Added by").</li>
   <li><strong>Driver Order History (22 Dec):</strong> a driver sees only the pickups and deliveries they did, marked "Pickup completed", "Delivery completed" or "Completed" once their part is done, even while the order is still at the shop. The date filter in Order History now works.</li>
   <li><strong>Admin view-only mode (23 Dec):</strong> staff whose role can only View see "View only" and no add, edit or delete controls; staff can no longer give themselves or others more rights than they have. See <a href="#admin-view-only">View-only staff</a>.</li>
-  <li><span class="chip warn">Pending</span> <strong>One-zone admin manager:</strong> a role can be set to work in one zone only; built and tested, not live yet. See <a href="#admin-view-only">Zone managers</a>.</li>
+  <li><strong>One-zone admin manager:</strong> a role can be set to work in one zone only. See <a href="#admin-view-only">Zone managers</a>.</li>
   <li><strong>No emoji or symbols in admin fields (23 Dec):</strong> see <a href="#rules-text">Text in admin fields</a>. This also fixed referral "Save settings", which failed with "Something went wrong".</li>
 </ul>
 <h3 id="changes-14">9 to 14 December 2026</h3>
@@ -1618,7 +1618,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>View only (since 23 Dec 2026):</strong> on a screen where the role has View but not Create, Edit or Delete, the person sees the banner "View only: your account can see this screen but cannot add, edit or delete here." Add, edit, delete, publish and switch controls are hidden, and forms open read-only. Each right is separate: a role with Edit but not Delete can change records but not remove them.</li>
   <li><strong>Staff cannot raise their own access:</strong> a staff account can never give itself, or anyone, a right or role above what it holds, nor make someone a super admin. Shop staff can only be a Driver or a Shop manager.</li>
   <li><strong>New rights apply after signing in again:</strong> when a role's permissions change, the person sees the new buttons after they sign out and in.</li>
-  <li><span class="chip warn">Pending</span> <strong>One-zone admin manager</strong> (built 23 Dec, not live yet): a role gets "Works in: All zones / One zone", and each staff member with such a role is given their zone. They then see only that zone's orders, shops, customers and data, and cannot change roles, campaigns, the zone list or other zones' banners. Services, policies, blogs and FAQs are shared by every zone, and the role form warns about it.</li>
+  <li><strong>One-zone admin manager</strong> (live since 23 Dec): a role gets "Works in: All zones / One zone", and each staff member with such a role is given their zone. They then see only that zone's orders, shops, customers and data, and cannot change roles, campaigns, the zone list or other zones' banners. Services, policies, blogs and FAQs are shared by every zone, and the role form warns about it.</li>
 </ul>
 
 <h3 id="admin-policies">Policies</h3>
