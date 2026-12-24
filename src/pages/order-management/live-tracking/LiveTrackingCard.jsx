@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { TbAlertTriangle, TbBrandWhatsapp, TbMap2, TbMapOff, TbPhone } from "react-icons/tb";
+import { TbAlertTriangle, TbBrandWhatsapp, TbInfoCircle, TbMap2, TbMapOff, TbPhone } from "react-icons/tb";
 import { Button } from "../../../design-system";
 import LinphoneCallButton from "../../../components/shared/LinphoneCallButton";
 import { formatUserPhone, openTel, openWhatsApp } from "../../../utilities/contactLinks";
 import { useGetLiveTrackingQuery } from "../../../store/services/api";
 import { OdCard } from "../order-details/OrderDetailsChrome";
 import LiveTrackingMap from "./LiveTrackingMap";
-import { decodePolyline, durationText, initialsOf, lastSeenText, legText, signalOf, tidyAddress } from "./liveTrackingGeo";
+import { decodePolyline, durationText, initialsOf, lastSeenText, legText, roundNote, signalOf, tidyAddress } from "./liveTrackingGeo";
 import { distanceTextFor, housePinSvg, pathLengthMeters, remainingRoute, scaledEtaSeconds, svgUrl, vanSvg } from "./trackingArt";
 import styles from "./liveTracking.module.css";
 
@@ -65,6 +65,7 @@ export default function LiveTrackingCard({ bookingId, bookingStatusId }) {
   const delivery = item?.leg === "delivery";
   const signal = signalOf(item);
   const seen = item?.location ? lastSeenText(item.location.updatedAt) : "";
+  const note = roundNote(item);
 
   return (
     <OdCard className={styles.card}>
@@ -90,12 +91,23 @@ export default function LiveTrackingCard({ bookingId, bookingStatusId }) {
       {item ? (
         <>
           {isError ? <p className={styles.notice}><TbAlertTriangle size={18} aria-hidden />Could not refresh the driver location. It will retry.</p> : null}
-          {item.started && signal !== "live" ? (
+          {note ? (
+            <p className={`${styles.notice} ${styles.info}`}>
+              <TbInfoCircle size={18} aria-hidden />
+              {note}
+            </p>
+          ) : null}
+          {item.started && signal === "stale" ? (
             <p className={styles.notice}>
               <TbAlertTriangle size={18} aria-hidden />
-              {signal === "stale"
-                ? `The driver's phone last sent its position ${seen}. The place, time and distance shown are from then.`
-                : "The driver has started, but their phone has not sent a position yet."}
+              {`The driver's phone last sent its position ${seen}. The place, time and distance shown are from then.`}
+            </p>
+          ) : null}
+          {/* Another stop first explains an empty position; otherwise it is the phone. */}
+          {item.started && signal === "waiting" && !note ? (
+            <p className={styles.notice}>
+              <TbAlertTriangle size={18} aria-hidden />
+              The driver has started, but their phone has not sent a position yet.
             </p>
           ) : null}
           <div className={`${styles.body} ${showMap ? styles.withMap : ""}`}>

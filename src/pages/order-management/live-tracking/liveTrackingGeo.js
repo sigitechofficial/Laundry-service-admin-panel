@@ -93,3 +93,26 @@ export const initialsOf = (name) =>
     .slice(0, 2)
     .map((w) => w[0].toUpperCase())
     .join("");
+
+const stopsText = (n) => `${n} ${n === 1 ? "stop" : "stops"}`;
+
+/**
+ * Why a started trip's position comes from elsewhere, or what its customer is told while the
+ * driver has other stops first (backend utils/driverRound.js). Null when there is nothing to add.
+ * item.location.viaOrderTrackId: the driver is heading to that order first; their position is
+ * read from it. item.location.viaBookingId alone: a copy the server gave this customer to watch.
+ */
+export function roundNote(item) {
+  if (!item?.started) return null;
+  const round = item.round;
+  const told = round?.state === "waiting"
+    ? `The customer is told ${stopsText(Math.max(1, Number(round.stopsBefore) || 1))} before theirs${round.window ? `, expected ${round.window}` : ""}${round.seesDriver ? ", and can watch the van" : ", without the van"}.`
+    : "";
+  const via = item.location?.viaOrderTrackId;
+  if (via) {
+    return `The driver is heading to another stop first (order ${via}). The position shown is from that trip.${told ? ` ${told}` : ""}`;
+  }
+  if (told) return `The driver has other stops first. ${told}`;
+  if (round?.state === "next") return "This is the driver's next stop; they have not set off to it yet.";
+  return null;
+}

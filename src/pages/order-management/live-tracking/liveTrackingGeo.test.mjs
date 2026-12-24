@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { decodePolyline, lastSeenText, boundsPoints, legText, durationText, tidyAddress, signalOf, initialsOf } from "./liveTrackingGeo.js";
+import { decodePolyline, lastSeenText, boundsPoints, legText, durationText, tidyAddress, signalOf, initialsOf, roundNote } from "./liveTrackingGeo.js";
 
 // Google's documented example.
 const pts = decodePolyline("_p~iF~ps|U_ulLnnqC_mqNvxq`@");
@@ -40,3 +40,24 @@ assert.equal(signalOf({ location: { stale: true } }), "stale");
 assert.equal(signalOf({ location: { stale: false } }), "live");
 assert.equal(initialsOf("muzna dec khan"), "MD");
 assert.equal(initialsOf(null), "D");
+
+// Another stop first: why the position comes from another order, and what the customer is told.
+const waitingRound = { state: "waiting", stopsBefore: 1, window: "11:10 to 11:40", late: false, seesDriver: false };
+assert.equal(
+  roundNote({ started: true, location: { lat: 1, lng: 1, viaBookingId: 9, viaOrderTrackId: "2317-1" }, round: waitingRound }),
+  "The driver is heading to another stop first (order 2317-1). The position shown is from that trip. The customer is told 1 stop before theirs, expected 11:10 to 11:40, without the van."
+);
+assert.equal(
+  roundNote({ started: true, location: null, round: { ...waitingRound, stopsBefore: 3, window: null } }),
+  "The driver has other stops first. The customer is told 3 stops before theirs, without the van."
+);
+assert.equal(
+  roundNote({ started: true, location: { lat: 1, lng: 1, viaBookingId: 9 }, round: { ...waitingRound, seesDriver: true } }),
+  "The driver has other stops first. The customer is told 1 stop before theirs, expected 11:10 to 11:40, and can watch the van."
+);
+assert.equal(roundNote({ started: true, location: { lat: 1, lng: 1 }, round: { state: "live" } }), null, "their own trip: nothing to add");
+assert.equal(roundNote({ started: true, location: null, round: null }), null, "no round: the phone message stays");
+assert.equal(roundNote({ started: false, round: waitingRound }), null, "not started");
+assert.equal(roundNote(null), null);
+assert.match(roundNote({ started: true, round: { state: "next" } }), /next stop/);
+console.log("liveTrackingGeo round notes: ok");
