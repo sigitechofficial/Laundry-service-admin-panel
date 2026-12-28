@@ -1945,6 +1945,15 @@ export const api = createApi({
       }),
     }),
 
+    /** Without a shiftId: a new shift. */
+    saveDriverShift: builder.mutation({
+      query: ({ driverId, shiftId, ...body }) => ({
+        url: `admin/driverHours/${driverId}/shifts${shiftId ? `/${shiftId}` : ""}`,
+        method: shiftId ? "PATCH" : "POST",
+        body,
+      }),
+    }),
+
     getShopEmployeeOverview: builder.query({
       query: (employeeId) => ({
         url: `admin/shopEmployees/${employeeId}/overview`,
@@ -3400,6 +3409,7 @@ export const {
   useGetShopEmployeeOverviewQuery,
   useGetDriverHoursQuery,
   useCorrectDriverTripMutation,
+  useSaveDriverShiftMutation,
   useGetAdminEmployeesQuery,
   useGetAllRolesQuery,
   useGetFeaturesQuery,

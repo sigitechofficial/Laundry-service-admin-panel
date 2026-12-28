@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  DAY_COLUMNS, checkText, clock, dayLabel, decimalHours, duration, fromLocalInput, outcomeInfo, rangeFor, rangeOfReport, toLocalInput, tripColumns, tripRows, tripSteps,
+  DAY_COLUMNS, checkText, clock, dayLabel, decimalHours, duration, extraText, milesText, placeText, timeParts, fromLocalInput, outcomeInfo, rangeFor, rangeOfReport, toLocalInput, tripColumns, tripRows, tripSteps,
 } from "../src/pages/driver-hours/driverHoursUtils.js";
 
 describe("driver hours", () => {
@@ -47,7 +47,23 @@ describe("driver hours", () => {
     assert.match(checkText("still_open"), /not counted/);
     const rows = tripRows({ days: [{ date: "2026-12-10", trips: [trip] }] });
     assert.deepEqual(tripColumns("Europe/London").slice(0, 5).map((c) => (c.key ? rows[0][c.key] : c.value(rows[0]))), ["2026-12-10", "5-1", "Pickup", "Completed", "09:00:00"]);
-    assert.equal(DAY_COLUMNS[4].value({ workedSeconds: 2400 }), "0.67");
+    const column = (header) => DAY_COLUMNS.find((c) => c.header === header);
+    assert.equal(column("Time on jobs (hours)").value({ workedSeconds: 2400 }), "0.67");
+    assert.equal(column("Paid time (hours)").value({ paidSeconds: 5400 }), "1.50");
     assert.deepEqual(tripRows(undefined), []);
+  });
+  it("says where the time went and how long a drive should have taken", () => {
+    assert.deepEqual(timeParts({ atShopSeconds: 60, jobDrivingSeconds: 5, stoppedSeconds: 0 }).map((p) => p.key), ["jobDrivingSeconds", "atShopSeconds"]);
+    assert.deepEqual(timeParts(null), []);
+    assert.equal(extraText({ expectedSeconds: 1200, extraSeconds: 720 }), "12m 00s longer than Google’s 20m 00s");
+    assert.equal(extraText({ expectedSeconds: 1200, extraSeconds: -120 }), "2m 00s shorter than Google’s 20m 00s");
+    assert.equal(extraText({ expectedSeconds: 1200, extraSeconds: 30 }), "as long as Google’s 20m 00s");
+    assert.equal(extraText({ expectedSeconds: null, extraSeconds: null }), null);
+    assert.equal(placeText({ place: "customer" }), "At another customer");
+    assert.equal(placeText({ place: "elsewhere" }), "Stopped");
+    assert.equal(milesText(16093), "10.0 miles");
+    const empty = DAY_COLUMNS.map((c) => (c.value ? c.value({ trips: [] }) : ""));
+    assert.ok(!empty.some((v) => /NaN|undefined/.test(String(v))));
+    assert.ok(!tripColumns("Europe/London").map((c) => (c.value ? c.value({}) : "")).some((v) => /NaN/.test(String(v))));
   });
 });

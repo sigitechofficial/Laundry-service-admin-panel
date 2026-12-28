@@ -104,6 +104,32 @@ const CHECKS = {
 };
 export const checkText = (check) => CHECKS[check] || null;
 
+/** Where the paid time went, longest list first in the order a day runs. Only what is not zero. */
+export function timeParts(breakdown) {
+  return [
+    ["jobDrivingSeconds", "Driving to and from customers", "#2c3ba0"],
+    ["atCustomerSeconds", "At customers", "#1e8e5a"],
+    ["otherDrivingSeconds", "Driving back and between jobs", "#7c8fe0"],
+    ["atShopSeconds", "Waiting at the shop", "#c88a12"],
+    ["stoppedSeconds", "Stopped somewhere else", "#c0392b"],
+    ["unknownSeconds", "No location", "#a4adbd"],
+  ].map(([key, label, color]) => ({ key, label, color, seconds: breakdown?.[key] || 0 })).filter((p) => p.seconds > 0);
+}
+
+/** "12m 00s longer than Google's 20m 00s"; null when it is not known. */
+export function extraText(trip) {
+  if (trip?.extraSeconds == null) return null;
+  const base = `Google’s ${duration(trip.expectedSeconds)}`;
+  if (Math.abs(trip.extraSeconds) < 60) return `as long as ${base}`;
+  return trip.extraSeconds > 0 ? `${duration(trip.extraSeconds)} longer than ${base}` : `${duration(-trip.extraSeconds)} shorter than ${base}`;
+}
+
+const PLACES = { shop: "At the shop", customer: "At another customer" };
+export const placeText = (stop) => PLACES[stop.place] || "Stopped";
+export const mapLink = (stop) => `https://www.google.com/maps/search/?api=1&query=${stop.lat},${stop.lng}`;
+export const milesText = (metres) => `${((Number(metres) || 0) / 1609.344).toFixed(1)} miles`;
+const stopSeconds = (trip) => (trip.stops || []).filter((s) => s.place === "elsewhere").reduce((n, s) => n + s.seconds, 0);
+
 /** The steps of a trip that are known, with the time each took. */
 export function tripSteps(trip) {
   return [
@@ -122,10 +148,17 @@ export const DAY_COLUMNS = [
   { header: "Date", key: "date" },
   { header: "First start", value: (d) => clock(d.firstStartAt, d.timeZone) },
   { header: "Last finish", value: (d) => clock(d.lastFinishAt, d.timeZone) },
+  { header: "Paid time", value: (d) => duration(d.paidSeconds) },
+  { header: "Paid time (hours)", value: (d) => decimalHours(d.paidSeconds) },
+  { header: "Break (hours)", value: (d) => decimalHours(d.breakSeconds) },
   { header: "Time on jobs", value: (d) => duration(d.workedSeconds) },
   { header: "Time on jobs (hours)", value: (d) => decimalHours(d.workedSeconds) },
   { header: "First start to last finish (hours)", value: (d) => decimalHours(d.spanSeconds) },
   { header: "To check (hours)", value: (d) => decimalHours(d.unconfirmedSeconds) },
+  { header: "Waiting at the shop (hours)", value: (d) => decimalHours(d.breakdown?.atShopSeconds) },
+  { header: "Stopped somewhere else (hours)", value: (d) => decimalHours(d.breakdown?.stoppedSeconds) },
+  { header: "No location (hours)", value: (d) => decimalHours(d.breakdown?.unknownSeconds) },
+  { header: "Miles", value: (d) => ((Number(d.metres) || 0) / 1609.344).toFixed(1) },
   { header: "Trips", value: (d) => d.trips.length },
 ];
 
@@ -139,6 +172,9 @@ export const tripColumns = (timeZone) => [
   { header: "Collected / handed over", value: (t) => clock(t.customerDoneAt, timeZone) },
   { header: "Finished", value: (t) => clock(t.endedAt, timeZone) },
   { header: "Trip time", value: (t) => duration(t.seconds) },
+  { header: "Google’s driving time", value: (t) => (t.expectedSeconds ? duration(t.expectedSeconds) : "") },
+  { header: "Longer than Google (minutes)", value: (t) => (t.extraSeconds == null ? "" : (t.extraSeconds / 60).toFixed(1)) },
+  { header: "Stopped on the way", value: (t) => (stopSeconds(t) ? duration(stopSeconds(t)) : "") },
   { header: "Not counted", value: (t) => (t.unconfirmedSeconds ? duration(t.unconfirmedSeconds) : "") },
   { header: "At the same time as another order", value: (t) => (t.sharedWithOthers ? "Yes" : "") },
   { header: "Corrected", value: (t) => (t.corrected ? t.correction?.reason || "Yes" : "") },

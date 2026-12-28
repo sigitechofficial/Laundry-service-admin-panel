@@ -44,12 +44,12 @@ export default function DriverHoursReport() {
     <ReportQueryState isLoading={isLoading} isError={isError} error={error} onRetry={refetch}>
       <div>
         <ReportInfo>
-          Time drivers spent on pickups and deliveries, from “I’m on the way” until the job was finished. Orders done at the same
-          time count once. Open a driver to see every trip. “To check” is time nobody confirmed, so it is not in the total.
+          Paid time is the whole shift less breaks, with any pickup or delivery done outside a shift. Orders done at the same time
+          count once. Open a driver to see where the time went, order by order. “To check” needs a look from the office.
         </ReportInfo>
         <DirectoryMetrics
           items={[
-            { label: "Time on jobs", value: duration(summary.workedSeconds ?? 0), tone: "brand" },
+            { label: "Paid time", value: duration(summary.paidSeconds ?? 0), tone: "brand", hint: `${duration(summary.workedSeconds ?? 0)} on jobs` },
             { label: "Drivers", value: summary.drivers ?? 0, tone: "navy" },
             { label: "Trips", value: summary.trips ?? 0, tone: "success" },
             { label: "To check", value: summary.toCheck ?? 0, tone: "warning", hint: summary.unconfirmedSeconds ? `${duration(summary.unconfirmedSeconds)} not counted` : undefined },
@@ -78,7 +78,9 @@ export default function DriverHoursReport() {
                   [
                     { key: "driverName", header: "Driver" },
                     { key: "shopName", header: "Shop" },
-                    { value: (r) => duration(r.workedSeconds), header: "Time on jobs" },
+                    { value: (r) => duration(r.paidSeconds), header: "Paid time" },
+                    { value: (r) => decimalHours(r.paidSeconds), header: "Paid time (hours)" },
+                    { value: (r) => decimalHours(r.breakSeconds), header: "Break (hours)" },
                     { value: (r) => decimalHours(r.workedSeconds), header: "Time on jobs (hours)" },
                     { value: (r) => decimalHours(r.unconfirmedSeconds), header: "To check (hours)" },
                     { key: "pickups", header: "Pickups" },
@@ -107,8 +109,10 @@ export default function DriverHoursReport() {
               { key: "shopName", header: "Shop", render: (row) => row.shopName || "—" },
               {
                 key: "worked",
-                header: "Time on jobs",
-                render: (row) => <b style={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{duration(row.workedSeconds)}</b>,
+                header: "Paid time",
+                render: (row) => (
+                  <DirectoryIdentity name={duration(row.paidSeconds)} meta={`${duration(row.workedSeconds)} on jobs`} />
+                ),
               },
               {
                 key: "trips",
@@ -126,6 +130,7 @@ export default function DriverHoursReport() {
                 render: (row) =>
                   row.toCheck ? <DirectoryDotPill tone="warning">{row.toCheck} to check</DirectoryDotPill>
                     : row.running ? <DirectoryDotPill tone="info">On a job now</DirectoryDotPill>
+                    : row.onShift ? <DirectoryDotPill tone="info">On a shift</DirectoryDotPill>
                       : <DirectoryDotPill tone="success">All counted</DirectoryDotPill>,
               },
               { key: "open", header: "", align: "end", render: (row) => <Button variant="secondary" size="sm" onClick={() => open(row.driverId)}>View hours</Button> },

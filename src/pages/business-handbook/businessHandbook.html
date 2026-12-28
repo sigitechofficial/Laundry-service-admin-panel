@@ -1815,7 +1815,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
     <tr><td>Payments</td><td>Card vs cash, and why cards failed</td></tr>
     <tr><td>Cancellations</td><td>Cancel reasons, no-shows and fees</td></tr>
     <tr><td>Customers / Drivers</td><td>Spend, new vs repeat; collections, deliveries, on-time %</td></tr>
-    <tr><td>Driver hours</td><td>Time each driver spent on collections and deliveries, in hours, minutes and seconds. See <a href="#driver-hours">Driver hours</a></td></tr>
+    <tr><td>Driver hours</td><td>Paid time of each driver in hours, minutes and seconds, and where it went. See <a href="#driver-hours">Driver hours</a></td></tr>
     <tr><td>Hourly / On hold / Overdue</td><td>Busy hours; orders on hold; shops late right now</td></tr>
     <tr><td>Shop Ratings</td><td>Ratings, share of low ratings, reasons</td></tr>
     <tr><td>Promotions / Campaigns</td><td>What each offer and campaign cost (discount + cashback), uses, customers, refunds, budget used; sort by most spent, CSV</td></tr>
@@ -1825,12 +1825,16 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <h3 id="driver-hours">Driver hours</h3>
 <p>For paying drivers by the hour. Admin: Reports → "Driver hours", or the "Hours" tab on a shop employee's page. Shop app: "Driver hours" in the menu (owner, and managers who may see staff activity). Drivers see their own under "My hours". Everyone sees the same figures.</p>
 <ul>
-  <li><strong>What counts:</strong> from "I'm on the way" until the delivery is handed over, or until the collected laundry is at the shop. Each trip shows the time of every step.</li>
-  <li><strong>Several orders in one drive:</strong> the time counts once, not once per order.</li>
-  <li><strong>What does not count:</strong> the drive back after a delivery, and waiting at the shop. Each day also shows the first start, the last finish and the time between jobs.</li>
-  <li><strong>Failed, cancelled or handed to another driver:</strong> the time really spent on it counts for the driver who drove.</li>
-  <li><strong>To check:</strong> more than 2 hours without a tap, a trip never finished (closed after 24 hours), or "I'm on the way" never tapped. That time is not in the total until admin uses "Fix time" with the real start, finish and a reason. The old times are kept.</li>
-  <li><strong>Days</strong> follow the shop's own clock; a trip over midnight is split between the two days.</li>
+  <li><strong>Shift:</strong> the driver taps "Start shift", "Take a break" and "End shift" in the app. <strong>Paid time = the shift less breaks</strong>, so driving to customers, driving back and waiting at the shop all count.</li>
+  <li><strong>Outside a shift:</strong> a collection or delivery still counts, from "I'm on the way" until it is handed over or at the shop.</li>
+  <li><strong>Several orders in one drive</strong> count once, not once per order.</li>
+  <li><strong>Forgotten start:</strong> for a driver who has used shifts in the last 30 days, the first "I'm on the way" starts one. It also ends a break.</li>
+  <li><strong>Forgotten end:</strong> the driver gets a reminder after 10 hours. After 16 hours the shift is closed at the last moment they were seen working, and marked "to check".</li>
+  <li><strong>Where the time went:</strong> driving for orders, at customers, driving back and between jobs, waiting at the shop, stopped somewhere else, no location. The parts add up to the paid time.</li>
+  <li><strong>Per order:</strong> the time of every step, Google's driving time when the driver set off and how much longer it took, and each stop of 3 minutes or more on the way with its place on a map.</li>
+  <li><strong>Location</strong> is recorded only while a shift runs, never on a break or after it. The road itself is not kept, only stops and the distance driven. Drivers are told this when they start a shift.</li>
+  <li><strong>Corrections:</strong> admin can fix a shift, add a forgotten one, or fix one trip, with a reason. The old times are kept.</li>
+  <li><strong>Days</strong> follow the shop's own clock; time over midnight is split between the two days.</li>
   <li>No pay is calculated: the export gives the hours, also as decimal hours.</li>
 </ul>
 
