@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  DAY_COLUMNS, checkText, clock, dayLabel, decimalHours, duration, fromLocalInput, outcomeInfo, rangeFor, rangeOfReport, toLocalInput, tripColumns, tripRows, tripSteps,
+} from "../src/pages/driver-hours/driverHoursUtils.js";
+
+describe("driver hours", () => {
+  it("writes hours, minutes and seconds", () => {
+    assert.equal(duration(7512), "2h 05m 12s");
+    assert.equal(duration(65), "1m 05s");
+    assert.equal(duration(0), "0s");
+    assert.equal(duration(-5), "0s");
+    assert.equal(duration(null), "—");
+    assert.equal(duration(360000), "100h 00m 00s");
+    assert.equal(decimalHours(5400), "1.50");
+    assert.equal(decimalHours(undefined), "0.00");
+  });
+  it("shows and reads times on the shop's clock, summer and winter", () => {
+    assert.equal(clock("2026-07-10T09:00:05Z", "Europe/London"), "10:00:05");
+    assert.equal(clock("2026-12-10T00:00:00Z", "Europe/London"), "00:00:00");
+    assert.equal(clock(null), "—");
+    assert.equal(dayLabel("2026-12-10"), "Thu, 10 Dec 2026");
+    for (const iso of ["2026-07-10T09:00:05.000Z", "2026-12-10T23:59:59.000Z", "2026-03-29T00:59:59.000Z", "2026-03-29T01:00:00.000Z", "2026-10-25T02:00:00.000Z"]) {
+      for (const zone of ["Europe/London", "Asia/Karachi", "America/New_York"]) assert.equal(fromLocalInput(toLocalInput(iso, zone), zone), iso);
+    }
+    assert.equal(fromLocalInput("2026-12-10T09:30", "Europe/London"), "2026-12-10T09:30:00.000Z");
+    assert.equal(fromLocalInput("", "Europe/London"), "");
+    assert.equal(fromLocalInput("nonsense", "Europe/London"), "");
+  });
+  it("picks the right days", () => {
+    const now = Date.parse("2026-03-01T10:00:00Z");
+    assert.deepEqual(rangeFor("today", now), { from: "2026-03-01", to: "2026-03-01" });
+    assert.deepEqual(rangeFor("yesterday", now), { from: "2026-02-28", to: "2026-02-28" });
+    assert.deepEqual(rangeFor("week", now), { from: "2026-02-23", to: "2026-03-01" });
+    assert.deepEqual(rangeFor("last_month", now), { from: "2026-02-01", to: "2026-02-28" });
+    assert.deepEqual(rangeFor("today", Date.parse("2026-07-01T23:30:00Z")), { from: "2026-07-02", to: "2026-07-02" });
+    assert.deepEqual(rangeOfReport({ period: "this_month" }, now), { from: "2026-03-01", to: "2026-03-01" });
+    assert.deepEqual(rangeOfReport({ period: "custom", startDate: "2026-01-02", endDate: "2026-01-05" }, now), { from: "2026-01-02", to: "2026-01-05" });
+    assert.deepEqual(rangeOfReport({ period: "custom" }, now), { from: "2026-03-01", to: "2026-03-01" });
+  });
+  it("describes trips and exports them", () => {
+    const trip = { leg: "pickup", bookingId: 5, orderTrackId: "5-1", outcome: "completed", startedAt: "2026-12-10T09:00:00Z", endedAt: "2026-12-10T09:40:00Z", seconds: 2400, toCustomerSeconds: 900, atCustomerSeconds: 300, toShopSeconds: 1200 };
+    assert.deepEqual(tripSteps(trip).map((s) => s.seconds), [900, 300, 1200]);
+    assert.equal(tripSteps({ ...trip, leg: "delivery" }).length, 2);
+    assert.equal(tripSteps({ leg: "pickup" }).length, 0);
+    assert.equal(outcomeInfo("reassigned").label, "Given to another driver");
+    assert.match(checkText("still_open"), /not counted/);
+    const rows = tripRows({ days: [{ date: "2026-12-10", trips: [trip] }] });
+    assert.deepEqual(tripColumns("Europe/London").slice(0, 5).map((c) => (c.key ? rows[0][c.key] : c.value(rows[0]))), ["2026-12-10", "5-1", "Pickup", "Completed", "09:00:00"]);
+    assert.equal(DAY_COLUMNS[4].value({ workedSeconds: 2400 }), "0.67");
+    assert.deepEqual(tripRows(undefined), []);
+  });
+});

@@ -14,6 +14,7 @@ import PaymentsReport from "./PaymentsReport";
 import CancellationsReport from "./CancellationsReport";
 import CustomersReport from "./CustomersReport";
 import DriversReport from "./DriversReport";
+import DriverHoursReport from "./DriverHoursReport";
 import OverdueReport from "./OverdueReport";
 import PromotionsReport from "./PromotionsReport";
 import CampaignsReport from "./CampaignsReport";
@@ -27,6 +28,7 @@ const REPORT_TABS = [
   { label: "Cancellations", path: "/reports/cancellations" },
   { label: "Customers", path: "/reports/customers" },
   { label: "Drivers", path: "/reports/drivers" },
+  { label: "Driver hours", path: "/reports/driver-hours" },
   { label: "Hourly", path: "/reports/hourly" },
   { label: "On hold", path: "/reports/on-hold" },
   { label: "Overdue", path: "/reports/overdue" },
@@ -44,6 +46,7 @@ const REPORT_PANELS = {
   "/reports/cancellations": CancellationsReport,
   "/reports/customers": CustomersReport,
   "/reports/drivers": DriversReport,
+  "/reports/driver-hours": DriverHoursReport,
   "/reports/hourly": HourlyReport,
   "/reports/on-hold": OnHoldReport,
   "/reports/overdue": OverdueReport,

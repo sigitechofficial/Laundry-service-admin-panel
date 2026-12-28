@@ -1929,6 +1929,22 @@ export const api = createApi({
     }),
 
     /** One shop employee's full page: profile, shop, live jobs, history, attempts, tickets. */
+    /** One driver's trips and hours; days are YYYY-MM-DD on the shop's clock. */
+    getDriverHours: builder.query({
+      query: ({ driverId, from, to }) => ({
+        url: `admin/driverHours/${driverId}?${new URLSearchParams({ from, to })}`,
+        method: "GET",
+      }),
+    }),
+
+    correctDriverTrip: builder.mutation({
+      query: ({ driverId, tripId, ...body }) => ({
+        url: `admin/driverHours/${driverId}/trips/${tripId}`,
+        method: "PATCH",
+        body,
+      }),
+    }),
+
     getShopEmployeeOverview: builder.query({
       query: (employeeId) => ({
         url: `admin/shopEmployees/${employeeId}/overview`,
@@ -2030,6 +2046,10 @@ export const api = createApi({
 
     reportsDrivers: builder.query({
       query: (params = {}) => reportQuery("admin/reports/drivers", params),
+    }),
+
+    reportsDriverHours: builder.query({
+      query: (params = {}) => reportQuery("admin/reports/driver-hours", params),
     }),
 
     reportsOverdue: builder.query({
@@ -3378,6 +3398,8 @@ export const {
   useDeleteShopMutation,
   useGetAllEmployeesWithShopInfoQuery,
   useGetShopEmployeeOverviewQuery,
+  useGetDriverHoursQuery,
+  useCorrectDriverTripMutation,
   useGetAdminEmployeesQuery,
   useGetAllRolesQuery,
   useGetFeaturesQuery,
@@ -3400,6 +3422,7 @@ export const {
   useReportsCampaignsQuery,
   useLazyReportsCampaignsQuery,
   useReportsDriversQuery,
+  useReportsDriverHoursQuery,
   useReportsOverdueQuery,
   useReportsReviewReasonShopsQuery,
   useAddAdminEmployeeMutation,

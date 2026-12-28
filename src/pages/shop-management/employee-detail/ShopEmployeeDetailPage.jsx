@@ -26,6 +26,7 @@ import AddEmployeeModal from "../../employee-management/employee-modals/AddEmplo
 import DeleteEmployeeModal from "../../employee-management/employee-modals/DeleteEmployeeModal";
 import shopCss from "../ShopDetail.module.css";
 import css from "./ShopEmployeeDetail.module.css";
+import DriverHoursPanel from "../../driver-hours/DriverHoursPanel";
 import ShopOrdersTab from "./ShopOrdersTab";
 import {
   CAPABILITY_GROUPS,
@@ -247,6 +248,7 @@ export default function ShopEmployeeDetailPage() {
     { value: "active", label: "Active jobs", count: stats.activeJobs },
     ...(isManager ? [{ value: "shop", label: "Shop orders", count: stats.shopPendingOrders }] : []),
     { value: "completed", label: "Completed", count: overview.completedLegs.length },
+    { value: "hours", label: "Hours" },
     { value: "attempts", label: "Attempts", count: overview.attempts.length },
     { value: "assignments", label: "Assignments", count: overview.assignments.length },
     { value: "activity", label: "Status updates", count: overview.statusUpdates.length },
@@ -778,6 +780,8 @@ export default function ShopEmployeeDetailPage() {
           />
         </DirectoryTableWrap>
       )}
+
+      {activeTab === "hours" && <DriverHoursPanel driverId={employee.id} />}
 
       {activeTab === "attempts" && (
         <DirectoryTableWrap footer={listFooter(overview.attempts)}>
