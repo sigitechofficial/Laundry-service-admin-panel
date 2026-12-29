@@ -5,6 +5,7 @@ import { Notice, Toggle } from "../misc-kit";
 import { DirectoryError, DirectoryFormCard, PageLoading } from "../directory-table/directoryTable";
 import useToaster from "../../components/ui/Toaster";
 import WhatsAppMessagesCard from "./WhatsAppMessagesCard";
+import NoShowBypassCard from "./NoShowBypassCard";
 import OnHoldRemindersCard from "./OnHoldRemindersCard";
 import SupportPolicyCard, { LiveTrackingCard } from "./SupportPolicyCard";
 import { StripeAccountPanel } from "./AutomaticRefundsSettings";
@@ -556,6 +557,7 @@ export default function RuntimeChecks() {
         <DirectoryError>Could not load runtime settings.</DirectoryError>
       ) : (
         <>
+          <NoShowBypassCard settings={settings} />
           <ReadOnlyFields disabled={!canUpdate}>
           <DirectoryFormCard title="Driver geofence">
             <Notice tone={geofenceBypass ? "warning" : "info"}>
