@@ -980,6 +980,35 @@
   flex: 0 0 auto;
 }
 
+.replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.replies button.reply {
+  padding: 5px 11px;
+  border: 1px solid #d7dce4;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--n-700);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.reply:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.reply:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
 .box {
   overflow: hidden;
   border: 1px solid #d7dce4;

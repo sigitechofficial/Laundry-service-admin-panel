@@ -12,6 +12,7 @@ import {
   useSetSupportTicketCategoryMutation,
   useSetSupportTicketPriorityMutation,
   useSetSupportTicketStatusMutation,
+  useSkipSupportTicketReplyMutation,
 } from "../../store/services/api";
 import useToaster from "../../components/ui/Toaster";
 import { useAccess } from "../../utilities/useAccess";
@@ -20,6 +21,7 @@ import { ManualReviewPill, PriorityPill, SafetyPill, StatusPill, TicketCard } fr
 import { PRIORITY_LABEL, STATUS_LABEL, categoryOptions, errorText, money, payloadOf, staffRaiserText, timeAgo, when } from "./supportTicketUtils";
 import { KIND_LABEL, givenText, payerText, totalsText } from "./compensationForm";
 import TicketConversation from "./TicketConversation";
+import { NextStepBar, TheySeeCard, TimeSpentCard } from "./TicketProgress";
 import TicketSidePanel from "./TicketSidePanel";
 import shared from "./SupportTickets.module.css";
 import styles from "./TicketPage.module.css";
@@ -39,6 +41,9 @@ const EVENT_LABEL = {
   shop_answered: "Shop answered",
   reopened: "Reopened",
   compensation: "Compensation given",
+  confirmed: "Said it is sorted",
+  rated: "Rated the help",
+  no_reply_needed: "No reply needed",
 };
 
 const CHANNEL_LABEL = { customer: "Customer tab", shop: "Shop tab", internal: "Internal note" };
@@ -47,7 +52,8 @@ function eventText(e) {
   const label = EVENT_LABEL[e.action] || e.action;
   const nice = (v) => STATUS_LABEL[v] || CHANNEL_LABEL[v] || v;
   let change = "";
-  if (e.action === "message") change = e.to ? ` · ${nice(e.to)}` : "";
+  if (e.action === "rated") change = e.to ? `: ${e.to} of 5` : "";
+  else if (e.action === "message") change = e.to ? ` · ${nice(e.to)}` : "";
   else if (e.from && e.to) change = `: ${nice(e.from)} → ${nice(e.to)}`;
   else if (e.to) change = `: ${nice(e.to)}`;
   return `${label}${change}`;
@@ -77,9 +83,10 @@ function ResolveCompensationSummary({ compensation }) {
   );
 }
 
-function TicketHeader({ ticket, meta, myId, onRefresh, refreshing, onOpenOrder }) {
+function TicketHeader({ ticket, meta, myId, onRefresh, refreshing, onOpenOrder, onGoTo }) {
   const { success, error: showError } = useToaster();
-  const { canUpdate } = useAccess("supportTickets");
+  const { canCreate, canUpdate } = useAccess("supportTickets");
+  const [skipReply, { isLoading: skipping }] = useSkipSupportTicketReplyMutation();
   const [assign, { isLoading: assigning }] = useAssignSupportTicketMutation();
   const [setStatus, { isLoading: statusSaving }] = useSetSupportTicketStatusMutation();
   const [setPriority, { isLoading: prioritySaving }] = useSetSupportTicketPriorityMutation();
@@ -219,6 +226,16 @@ function TicketHeader({ ticket, meta, myId, onRefresh, refreshing, onOpenOrder }
       </div>
 
       {ticket.safety && !done ? <SafetyBanner staff={ticket.raisedByStaff} /> : null}
+
+      <NextStepBar
+        ticket={ticket}
+        canUpdate={canUpdate}
+        canReply={canCreate}
+        saving={skipping}
+        onGoTo={onGoTo}
+        onResolve={() => changeStatus("resolved")}
+        onNoReply={() => run(() => skipReply({ id }).unwrap(), "Taken off the waiting list", "Could not update the ticket")}
+      />
 
       <div className={styles.controls}>
         <div className={styles.control}>
@@ -424,6 +441,8 @@ export default function SupportTicketPage() {
   const [clearReview, { isLoading: clearing }] = useClearSupportTicketManualReviewMutation();
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewNote, setReviewNote] = useState("");
+  // Asks the conversation to open a tab and put the cursor in its reply box.
+  const [goTo, setGoTo] = useState(null);
   const myId = useMemo(() => getAccessTokenUserId(), []);
 
   const ticket = payloadOf(data);
@@ -501,15 +520,23 @@ export default function SupportTicketPage() {
         onRefresh={refetch}
         refreshing={isFetching}
         onOpenOrder={(bookingId) => navigate(`/orders/details/${bookingId}`)}
+        onGoTo={(tab) => setGoTo({ tab })}
       />
 
       <div className={styles.layout}>
         <div className={styles.col}>
-          <TicketConversation ticket={ticket} maxPhotos={meta.settings?.maxPhotos || 5} />
+          <TicketConversation
+            ticket={ticket}
+            maxPhotos={meta.settings?.maxPhotos || 5}
+            templates={meta.replyTemplates}
+            goTo={goTo}
+          />
           <TicketDetails ticket={ticket} />
           <AuditLog events={ticket.events} />
         </div>
         <div className={styles.col}>
+          <TheySeeCard ticket={ticket} />
+          <TimeSpentCard ticket={ticket} />
           <TicketSidePanel panel={ticket.panel || {}} ticket={ticket} />
         </div>
       </div>

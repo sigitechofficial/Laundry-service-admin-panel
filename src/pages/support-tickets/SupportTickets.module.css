@@ -119,6 +119,19 @@
   overflow-wrap: anywhere;
 }
 
+.ticketLast {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 280px;
+  color: var(--n-500);
+  font-size: 12.5px;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .bold {
   font-weight: 700;
 }

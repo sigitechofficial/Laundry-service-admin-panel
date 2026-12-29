@@ -7,6 +7,7 @@ import { useAccess } from "../../utilities/useAccess";
 import useToaster from "../../components/ui/Toaster";
 import { TicketPhoto } from "./supportTicketUi";
 import { clock, compressImage, day, errorText, initials, mediaUrl, when } from "./supportTicketUtils";
+import { fillTemplate, templatesFor } from "./progressText";
 import styles from "./TicketPage.module.css";
 
 const TABS = [
@@ -100,7 +101,7 @@ function Message({ m, onPhoto }) {
   );
 }
 
-function Composer({ ticket, channel, maxPhotos, hint }) {
+function Composer({ ticket, channel, maxPhotos, hint, templates }) {
   const { success, error: showError } = useToaster();
   const [send, { isLoading: sending }] = useSendSupportTicketMessageMutation();
   const [body, setBody] = useState("");
@@ -162,6 +163,17 @@ function Composer({ ticket, channel, maxPhotos, hint }) {
     );
   }
 
+  const insertReply = (key) => {
+    const picked = templates.find((t) => t.key === key);
+    if (!picked) return;
+    const text = fillTemplate(picked, ticket);
+    // Keep what is already typed: the ready-made reply goes under it.
+    setBody((cur) => (cur.trim() ? `${cur.trimEnd()}\n\n${text}` : text).slice(0, 4000));
+    if (picked.askShop) setAskShop(true);
+    if (picked.waitForCustomer) setWaitCustomer(true);
+    document.getElementById(`composer-${channel}`)?.focus();
+  };
+
   const placeholder = {
     customer: "Write to the customer…",
     shop: "Write to the shop…",
@@ -176,6 +188,15 @@ function Composer({ ticket, channel, maxPhotos, hint }) {
         <HintIcon size={15} aria-hidden="true" />
         {hint}
       </div>
+      {templates.length ? (
+        <div className={styles.replies} role="group" aria-label="Ready-made replies">
+          {templates.map((t) => (
+            <button key={t.key} type="button" className={styles.reply} onClick={() => insertReply(t.key)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div className={`${styles.box} ${channel === "internal" ? styles.boxInternal : ""}`.trim()}>
         <textarea
           id={`composer-${channel}`}
@@ -257,7 +278,7 @@ function Composer({ ticket, channel, maxPhotos, hint }) {
   );
 }
 
-export default function TicketConversation({ ticket, maxPhotos }) {
+export default function TicketConversation({ ticket, maxPhotos, templates, goTo }) {
   const hasCustomer = Boolean(ticket.panel?.customer);
   const hasShop = Boolean(ticket.panel?.shop);
   const disabledReason = {
@@ -272,6 +293,18 @@ export default function TicketConversation({ ticket, maxPhotos }) {
   });
   const [viewer, setViewer] = useState(null);
   const threadRef = useRef(null);
+
+  // "Write to the customer" on the next-step bar.
+  useEffect(() => {
+    if (!goTo?.tab) return undefined;
+    setTab(goTo.tab);
+    const timer = window.setTimeout(() => {
+      const box = document.getElementById(`composer-${goTo.tab}`);
+      box?.scrollIntoView({ block: "center", behavior: "smooth" });
+      box?.focus({ preventScroll: true });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [goTo]);
   const { canCreate } = useAccess("supportTickets");
 
   const byTab = useMemo(() => {
@@ -351,7 +384,7 @@ export default function TicketConversation({ ticket, maxPhotos }) {
       {/* One composer per tab, so a draft survives switching tabs. */}
       {TABS.filter((t) => canCreate && !disabledReason[t.value]).map((t) => (
         <div key={t.value} hidden={tab !== t.value}>
-          <Composer ticket={ticket} channel={t.value} maxPhotos={maxPhotos} hint={hints[t.value]} />
+          <Composer ticket={ticket} channel={t.value} maxPhotos={maxPhotos} hint={hints[t.value]} templates={templatesFor(templates, ticket, t.value)} />
         </div>
       ))}
       <PhotoViewer photos={photos} index={viewer} onClose={() => setViewer(null)} onIndex={setViewer} />

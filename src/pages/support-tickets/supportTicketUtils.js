@@ -37,6 +37,8 @@ export const STATUS_LABEL = {
 
 /** Queue tabs in the order support works them. Keys match the API `queue` values. */
 export const QUEUES = [
+  { value: "needs_reply", label: "Needs a reply" },
+  { value: "overdue", label: "Late" },
   { value: "unassigned", label: "Unassigned" },
   { value: "mine", label: "My tickets" },
   { value: "waiting", label: "Waiting" },

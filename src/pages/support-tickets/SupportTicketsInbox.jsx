@@ -21,11 +21,16 @@ import { ManualReviewPill, PriorityPill, SafetyPill, StatusPill } from "./suppor
 import { QUEUES, categoryOptions, payloadOf, staffRaiserText, timeAgo, when } from "./supportTicketUtils";
 import { RAISED_BY_OPTIONS, raisedByQuery } from "./staffTicketFilters";
 import NewTicketModal from "./NewTicketModal";
+import SupportOverview from "./SupportOverview";
+import { ClockPill } from "./TicketProgress";
 import { useAccess } from "../../utilities/useAccess";
 import styles from "./SupportTickets.module.css";
 
 const PAGE_SIZE = 25;
-const DEFAULT_QUEUE = "unassigned";
+const DEFAULT_QUEUE = "needs_reply";
+/** Queues that turn red when they are not empty. */
+const ALERT_QUEUES = ["overdue", "safety"];
+const LAST_FROM = { admin: "Support", customer: "Customer", shop: "Shop" };
 const FILTER_KEYS = ["priority", "category", "source", "status", "raisedBy"];
 
 export default function SupportTicketsInbox() {
@@ -128,6 +133,11 @@ export default function SupportTicketsInbox() {
               {row.ticketNumber}
             </span>
             <span className={styles.ticketSubject}>{row.subject}</span>
+            {row.lastMessage ? (
+              <span className={styles.ticketLast}>
+                {LAST_FROM[row.lastMessage.from] || "Message"}: {row.lastMessage.text}
+              </span>
+            ) : null}
             {row.safety ? <SafetyPill /> : null}
             {row.manualReview ? <ManualReviewPill /> : null}
           </button>
@@ -150,17 +160,29 @@ export default function SupportTicketsInbox() {
       render: (row) => row.orderTrackId || "—",
     },
     {
-      key: "priority",
-      header: "Priority",
-      render: (row) => <PriorityPill value={row.priority} />,
-    },
-    {
       key: "status",
-      header: "Status",
+      header: "Status and priority",
       render: (row) => (
         <div className={styles.cellStack}>
           <StatusPill value={row.status} label={row.statusLabel} />
+          <PriorityPill value={row.priority} />
           <span className={styles.muted}>{row.sourceLabel}</span>
+        </div>
+      ),
+    },
+    {
+      key: "waiting",
+      header: "Reply due",
+      render: (row) => (
+        <div className={styles.cellStack}>
+          {row.replyClock?.state && row.replyClock.state !== "none" ? (
+            <ClockPill clock={row.replyClock} />
+          ) : (
+            <span>{row.confirmedAt ? "They said it is sorted" : "Nobody waiting"}</span>
+          )}
+          <span className={styles.muted} title={when(row.lastMessageAt)}>
+            Last message {timeAgo(row.lastMessageAt)}
+          </span>
         </div>
       ),
     },
@@ -168,13 +190,6 @@ export default function SupportTicketsInbox() {
       key: "assignee",
       header: "Assignee",
       render: (row) => row.assignee?.name || <span className={styles.muted}>Unassigned</span>,
-    },
-    {
-      key: "lastActivity",
-      header: "Last activity",
-      render: (row) => (
-        <span title={when(row.lastMessageAt)}>{timeAgo(row.lastMessageAt)}</span>
-      ),
     },
     {
       key: "actions",
@@ -195,6 +210,10 @@ export default function SupportTicketsInbox() {
         actions={canCreate ? <Button onClick={() => setNewOpen(true)}>New ticket</Button> : null}
       />
 
+      <SupportOverview
+        onProblem={(code) => update({ queue: "all", category: code })}
+      />
+
       <div ref={queuesRef} className={styles.queues} role="tablist" aria-label="Queues">
         {QUEUES.map((item) => {
           const on = item.value === queue;
@@ -205,7 +224,7 @@ export default function SupportTicketsInbox() {
               role="tab"
               aria-selected={on}
               className={`${styles.queue} ${on ? styles.queueOn : ""} ${
-                item.value === "safety" && counts.safety > 0 ? styles.queueAlert : ""
+                ALERT_QUEUES.includes(item.value) && counts[item.value] > 0 ? styles.queueAlert : ""
               }`.trim()}
               onClick={() => update({ queue: item.value })}
             >
@@ -311,7 +330,13 @@ export default function SupportTicketsInbox() {
             columns={columns}
             rows={tickets}
             rowKey={(row) => row.id}
-            empty={hasFilters ? "No tickets match these filters" : "No tickets in this queue"}
+            empty={
+              hasFilters
+                ? "No tickets match these filters"
+                : queue === "needs_reply" || queue === "overdue"
+                  ? "All answered: nobody is waiting for support"
+                  : "No tickets in this queue"
+            }
           />
         </DirectoryTableWrap>
       )}

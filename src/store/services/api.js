@@ -2310,6 +2310,11 @@ export const api = createApi({
       providesTags: [{ type: "SupportTickets", id: "META" }],
     }),
 
+    getSupportTicketOverview: builder.query({
+      query: (days = 30) => ({ url: "admin/supportTickets/overview", method: "GET", params: { days } }),
+      providesTags: [{ type: "SupportTickets", id: "LIST" }],
+    }),
+
     getSupportTicket: builder.query({
       query: (id) => ({ url: `admin/supportTickets/${id}`, method: "GET" }),
       providesTags: (result, error, id) => [{ type: "SupportTickets", id: String(id) }],
@@ -2363,6 +2368,13 @@ export const api = createApi({
         method: "PATCH",
         body: { categoryCode },
       }),
+      onQueryStarted: putSupportTicketInCache,
+      invalidatesTags: [{ type: "SupportTickets", id: "LIST" }],
+    }),
+
+    // Their last message needs no answer ("thanks!"): takes it off the waiting list.
+    skipSupportTicketReply: builder.mutation({
+      query: ({ id }) => ({ url: `admin/supportTickets/${id}/noReplyNeeded`, method: "PATCH" }),
       onQueryStarted: putSupportTicketInCache,
       invalidatesTags: [{ type: "SupportTickets", id: "LIST" }],
     }),
@@ -3524,6 +3536,8 @@ export const {
   useGetShopReviewsQuery,
   useGetSupportTicketsQuery,
   useGetSupportTicketMetaQuery,
+  useGetSupportTicketOverviewQuery,
+  useSkipSupportTicketReplyMutation,
   useGetSupportTicketQuery,
   useGetSupportTicketCompensationOptionsQuery,
   usePreviewSupportTicketCompensationMutation,

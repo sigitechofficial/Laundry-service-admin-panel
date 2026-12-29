@@ -1,0 +1,305 @@
+/* Support tickets: next step, what the other side sees, time spent, and the inbox overview. */
+
+/* ── Next step ─────────────────────────────────────────── */
+
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  margin: 0 20px 18px;
+  padding: 14px 16px;
+  border: 1px solid #cfd8f6;
+  border-radius: 12px;
+  background: var(--accent-tint);
+  color: var(--ink);
+}
+
+.nextIcon {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+}
+
+.nextText {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  color: var(--n-700);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.nextText strong {
+  color: var(--ink);
+  font-size: 15.5px;
+}
+
+.eyebrow {
+  color: var(--n-600);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.nextSide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.warning {
+  border-color: #f2d48a;
+  background: #fff8e8;
+}
+
+.warning .nextIcon {
+  background: #9a6400;
+}
+
+.danger {
+  border-color: #f1c4be;
+  background: #fdecea;
+}
+
+.danger .nextIcon {
+  background: #c0392b;
+}
+
+.next.done {
+  border-color: #bfe3cf;
+  background: #eaf7f0;
+}
+
+.next.done .nextIcon {
+  background: #1e7b4f;
+}
+
+@media (max-width: 560px) {
+  .next {
+    margin: 0 16px 14px;
+  }
+}
+
+/* ── What they see ─────────────────────────────────────── */
+
+.seen {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--n-25);
+  color: var(--n-700);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.seen strong {
+  color: var(--ink);
+  font-size: 14.5px;
+}
+
+.track {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.track li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  color: var(--n-600);
+  font-size: 13.5px;
+}
+
+.track time {
+  font-size: 13px;
+}
+
+.trackDot {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 2px solid var(--n-300, #c5ccd8);
+  border-radius: 50%;
+  color: #fff;
+}
+
+.track .done .trackDot {
+  border-color: #1e7b4f;
+  background: #1e7b4f;
+}
+
+.track .current .trackDot {
+  border-color: var(--accent);
+}
+
+.track .done .trackLabel,
+.track .current .trackLabel {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.rating {
+  display: grid;
+  gap: 6px;
+  color: var(--n-700);
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+
+.stars {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.starOn {
+  color: #d08700;
+  fill: #d08700;
+}
+
+.starOff {
+  color: var(--n-300, #c5ccd8);
+}
+
+/* ── Time spent ────────────────────────────────────────── */
+
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.bar span {
+  min-width: 4px;
+}
+
+.support {
+  background: #3b5bdb;
+}
+
+.customer {
+  background: #0f8a7e;
+}
+
+.shop {
+  background: #d08700;
+}
+
+.legend {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+}
+
+.legend li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  color: var(--n-700);
+}
+
+.legend strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+/* ── Inbox overview ────────────────────────────────────── */
+
+.overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid #e6e9f0;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--n-600);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.tileLabel {
+  color: var(--n-700);
+  font-weight: 600;
+}
+
+.tile strong {
+  color: var(--ink);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.tileBad {
+  border-color: #f1c4be;
+  background: #fdf3f1;
+}
+
+.tileBad strong {
+  color: #c0392b;
+}
+
+.problems {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: -4px 0 16px;
+  color: var(--n-600);
+  font-size: 13px;
+}
+
+.problems button.problem {
+  padding: 5px 11px;
+  border: 1px solid #d7dce4;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--n-700);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.problem:hover {
+  border-color: var(--accent);
+}
+
+.problem b {
+  color: var(--ink);
+}
