@@ -1829,11 +1829,13 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
   <li><strong>Outside a shift:</strong> a collection or delivery still counts, from "I'm on the way" until it is handed over or at the shop.</li>
   <li><strong>Several orders in one drive</strong> count once, not once per order.</li>
   <li><strong>Forgotten start:</strong> for a driver who has used shifts in the last 30 days, the first "I'm on the way" starts one. It also ends a break.</li>
+  <li><strong>No jobs left:</strong> a shift never ends by itself when the jobs are done, because the driver may still be driving back or waiting. After 30 minutes without a job for today, the driver is asked "Still working?". After "Still working" they are asked again an hour later. Ending late, they can choose "It ended with the last job". The shop and admin see "No jobs for ..." on the driver.</li>
   <li><strong>Forgotten end:</strong> the driver gets a reminder after 10 hours. After 16 hours the shift is closed at the last moment they were seen working, and marked "to check".</li>
   <li><strong>Where the time went:</strong> driving for orders, at customers, driving back and between jobs, waiting at the shop, stopped somewhere else, no location. The parts add up to the paid time.</li>
   <li><strong>Per order:</strong> the time of every step, Google's driving time when the driver set off and how much longer it took, and each stop of 3 minutes or more on the way with its place on a map.</li>
   <li><strong>Location</strong> is recorded only while a shift runs, never on a break or after it. The road itself is not kept, only stops and the distance driven. Drivers are told this when they start a shift.</li>
-  <li><strong>Corrections:</strong> admin can fix a shift, add a forgotten one, or fix one trip, with a reason. The old times are kept.</li>
+  <li><strong>Shop and admin control:</strong> the shop (owner, or a manager who may assign staff) and admin can start, pause, resume and end a driver's shift, now or with the last job. The driver is told each time, and who did it is kept.</li>
+  <li><strong>Corrections:</strong> only admin can fix a shift, add a forgotten one, delete a wrong one, or fix one trip, with a reason. The old times are kept.</li>
   <li><strong>Days</strong> follow the shop's own clock; time over midnight is split between the two days.</li>
   <li>No pay is calculated: the export gives the hours, also as decimal hours.</li>
 </ul>
