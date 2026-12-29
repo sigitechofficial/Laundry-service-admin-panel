@@ -6,8 +6,9 @@ import { downloadCsv } from "../../utilities/csvExport";
 import { useAccess } from "../../utilities/useAccess";
 import { DirectoryDateInput, DirectoryDotPill, DirectoryError, DirectoryMetrics, PageLoading } from "../directory-table/directoryTable";
 import FixTripModal from "./FixTripModal";
+import ShiftControl, { DeleteShiftModal } from "./ShiftControl";
 import {
-  DAY_COLUMNS, RANGES, checkText, clock, dayLabel, duration, extraText, mapLink, milesText, outcomeInfo, placeText, rangeFor, timeParts, tripColumns, tripRows, tripSteps,
+  DAY_COLUMNS, RANGES, changeText, checkText, clock, dayLabel, duration, extraText, mapLink, milesText, outcomeInfo, placeText, rangeFor, timeParts, tripColumns, tripRows, tripSteps,
 } from "./driverHoursUtils";
 import css from "./DriverHours.module.css";
 
@@ -42,7 +43,9 @@ function Stops({ stops, timeZone }) {
   );
 }
 
-function Shift({ shift, timeZone, onFix }) {
+function Shift({ shift, timeZone, onFix, onDelete }) {
+  // A correction is shown in its own line below.
+  const changes = (shift.changes || []).filter((c) => !(shift.correction && ["fix", "add"].includes(c.action)));
   return (
     <li className={`${css.trip} ${shift.check ? css.tripCheck : ""}`.trim()}>
       <div className={css.tripMain}>
@@ -59,13 +62,17 @@ function Shift({ shift, timeZone, onFix }) {
           ))}
         </p>
         {shift.startedBy === "job" ? <p className={css.meta}>Started by the first job: the driver did not tap “Start shift”.</p> : null}
+        {changes.map((c) => <p key={`${c.at}-${c.action}`} className={css.meta}>{changeText(c, timeZone)}</p>)}
         {shift.check ? <p className={css.check}>The driver never ended this shift. It is counted up to the last time they were seen working.</p> : null}
         {shift.correction ? <p className={css.meta}>Corrected{shift.correction.by ? ` by ${shift.correction.by}` : ""}: {shift.correction.reason}</p> : null}
       </div>
       <div className={css.tripSide}>
         <span className={css.tripTime}>{duration(shift.paidSeconds)}</span>
         {shift.breakSeconds ? <span className={css.meta}>{duration(shift.breakSeconds)} break</span> : null}
-        {onFix ? <Button variant="secondary" size="sm" onClick={() => onFix(shift)}>Fix shift</Button> : null}
+        <span className={css.sideButtons}>
+          {onFix ? <Button variant="secondary" size="sm" onClick={() => onFix(shift)}>Fix shift</Button> : null}
+          {onDelete ? <Button variant="ghost" size="sm" onClick={() => onDelete(shift)}>Delete</Button> : null}
+        </span>
       </div>
     </li>
   );
@@ -117,7 +124,7 @@ function Trip({ trip, timeZone, onFix }) {
   );
 }
 
-function Day({ day, timeZone, defaultOpen, onFix, onFixShift }) {
+function Day({ day, timeZone, defaultOpen, onFix, onFixShift, onDeleteShift }) {
   const [open, setOpen] = useState(defaultOpen);
   const toCheck = [...day.trips, ...day.shifts].filter((t) => t.check).length;
   return (
@@ -140,7 +147,7 @@ function Day({ day, timeZone, defaultOpen, onFix, onFixShift }) {
       </button>
       {open ? (
         <ul className={css.trips}>
-          {day.shifts.map((s) => <Shift key={`shift-${s.id}`} shift={s} timeZone={timeZone} onFix={onFixShift} />)}
+          {day.shifts.map((s) => <Shift key={`shift-${s.id}`} shift={s} timeZone={timeZone} onFix={onFixShift} onDelete={onDeleteShift} />)}
           {day.shifts.length || day.metres ? (
             <li className={css.where}>
               <TimeParts breakdown={day.breakdown} />
@@ -161,10 +168,11 @@ export default function DriverHoursPanel({ driverId, initialRange }) {
   const [range, setRange] = useState(() => initialRange || rangeFor("week"));
   const [fixing, setFixing] = useState(null);
   const [fixingShift, setFixingShift] = useState(null);
-  const { canCreate, canUpdate } = useAccess("shopManagement");
+  const [deleting, setDeleting] = useState(null);
+  const { canCreate, canUpdate, canDelete } = useAccess("shopManagement");
   const { data, isLoading, isFetching, isError, error, refetch } = useGetDriverHoursQuery(
     { driverId, ...range },
-    { skip: !driverId || !range.from || !range.to, refetchOnMountOrArgChange: true }
+    { skip: !driverId || !range.from || !range.to, refetchOnMountOrArgChange: true, pollingInterval: 60000, skipPollingIfUnfocused: true }
   );
   const hours = data?.data;
   const totals = hours?.totals;
@@ -208,6 +216,9 @@ export default function DriverHoursPanel({ driverId, initialRange }) {
         <DirectoryError onRetry={refetch}>{error?.data?.message || "Could not load the hours."}</DirectoryError>
       ) : !hours ? null : (
         <>
+          {hours.driver?.isOwner ? null : (
+            <ShiftControl driverId={driverId} name={hours.driver?.name || "Driver"} live={hours.live} timeZone={hours.timeZone} canControl={canUpdate} onChanged={refetch} />
+          )}
           <DirectoryMetrics
             items={[
               { label: "Paid time", value: duration(totals.paidSeconds), tone: "brand", hint: hours.onShift ? "On a shift now" : `${totals.daysWorked} ${totals.daysWorked === 1 ? "day" : "days"} worked` },
@@ -225,7 +236,7 @@ export default function DriverHoursPanel({ driverId, initialRange }) {
           {totals.shifts ? <div className={css.overall}><TimeParts breakdown={totals.breakdown} /></div> : null}
           {hours.days.length ? (
             hours.days.map((day, i) => (
-              <Day key={`${range.from}-${day.date}`} day={day} timeZone={hours.timeZone} defaultOpen={i === 0} onFix={canUpdate ? setFixing : null} onFixShift={canUpdate ? setFixingShift : null} />
+              <Day key={`${range.from}-${day.date}`} day={day} timeZone={hours.timeZone} defaultOpen={i === 0} onFix={canUpdate ? setFixing : null} onFixShift={canUpdate ? setFixingShift : null} onDeleteShift={canDelete ? setDeleting : null} />
             ))
           ) : (
             <p className={css.empty}>No shifts, pickups or deliveries in this period.</p>
@@ -234,6 +245,9 @@ export default function DriverHoursPanel({ driverId, initialRange }) {
       )}
       {fixingShift ? (
         <FixTripModal shift={fixingShift} driverId={driverId} timeZone={hours.timeZone} onClose={() => setFixingShift(null)} onSaved={refetch} />
+      ) : null}
+      {deleting ? (
+        <DeleteShiftModal shift={deleting} driverId={driverId} timeZone={hours.timeZone} onClose={() => setDeleting(null)} onSaved={refetch} />
       ) : null}
       {fixing ? (
         <FixTripModal trip={fixing} driverId={driverId} timeZone={hours.timeZone} onClose={() => setFixing(null)} onSaved={refetch} />

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  DAY_COLUMNS, checkText, clock, dayLabel, decimalHours, duration, extraText, milesText, placeText, timeParts, fromLocalInput, outcomeInfo, rangeFor, rangeOfReport, toLocalInput, tripColumns, tripRows, tripSteps,
+  ACTIONS, changeText, idleText, shiftState, shortTime, DAY_COLUMNS, checkText, clock, dayLabel, decimalHours, duration, extraText, milesText, placeText, timeParts, fromLocalInput, outcomeInfo, rangeFor, rangeOfReport, toLocalInput, tripColumns, tripRows, tripSteps,
 } from "../src/pages/driver-hours/driverHoursUtils.js";
 
 describe("driver hours", () => {
@@ -65,5 +65,20 @@ describe("driver hours", () => {
     const empty = DAY_COLUMNS.map((c) => (c.value ? c.value({ trips: [] }) : ""));
     assert.ok(!empty.some((v) => /NaN|undefined/.test(String(v))));
     assert.ok(!tripColumns("Europe/London").map((c) => (c.value ? c.value({}) : "")).some((v) => /NaN/.test(String(v))));
+  });
+  it("shows the running shift and what can be done with it", () => {
+    assert.deepEqual(shiftState(null).actions, ["start"]);
+    assert.deepEqual(shiftState({ onBreakSince: null }).actions, ["pause", "end"]);
+    assert.deepEqual(shiftState({ onBreakSince: "2026-12-29T10:00:00Z" }).actions, ["resume", "end"]);
+    for (const a of ["start", "pause", "resume", "end"]) assert.ok(ACTIONS[a].label && ACTIONS[a].about && ACTIONS[a].done);
+    assert.equal(idleText(null), null);
+    assert.equal(idleText({ idleSeconds: null }), null);
+    assert.equal(idleText({ idleSeconds: 1700 }), null);
+    assert.equal(idleText({ idleSeconds: 2400 }), "No jobs for 40m");
+    assert.equal(idleText({ idleSeconds: 3900 }), "No jobs for 1h 05m");
+    assert.equal(shortTime("2026-12-10T14:05:09Z", "Europe/London"), "14:05");
+    const c = { action: "pause", role: "shop", name: "Sara Khan", at: "2026-12-10T14:05:09Z", reason: "lunch" };
+    assert.equal(changeText(c, "Europe/London"), "Paused by the shop (Sara Khan), 14:05:09: lunch");
+    assert.equal(changeText({ ...c, action: "end", role: "admin", name: null, reason: "" }, "Europe/London"), "Ended by the office, 14:05:09");
   });
 });

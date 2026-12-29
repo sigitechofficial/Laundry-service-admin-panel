@@ -179,3 +179,37 @@ export const tripColumns = (timeZone) => [
   { header: "At the same time as another order", value: (t) => (t.sharedWithOthers ? "Yes" : "") },
   { header: "Corrected", value: (t) => (t.corrected ? t.correction?.reason || "Yes" : "") },
 ];
+
+/** What the shop and the admin can do with a running shift. */
+export const ACTIONS = {
+  start: { label: "Start shift", done: "Shift started.", variant: "primary", about: "Paid time begins now. The driver gets a notification." },
+  pause: { label: "Pause", done: "Shift paused.", variant: "secondary", about: "The break begins now and is not paid. The driver gets a notification." },
+  resume: { label: "Resume", done: "Shift resumed.", variant: "primary", about: "The break ends now and paid time goes on. The driver gets a notification." },
+  end: { label: "End shift", done: "Shift ended.", variant: "danger", about: "The driver gets a notification with the paid time." },
+};
+
+export function shiftState(live) {
+  if (!live) return { key: "off", title: "Not on a shift", actions: ["start"] };
+  return live.onBreakSince
+    ? { key: "break", title: "On a break", actions: ["resume", "end"] }
+    : { key: "on", title: "On a shift", actions: ["pause", "end"] };
+}
+
+/** "14:05" */
+export const shortTime = (iso, timeZone) => clock(iso, timeZone).slice(0, 5);
+
+/** "No jobs for 1h 05m", from half an hour on; null while there is work. */
+export function idleText(live) {
+  const s = live?.idleSeconds;
+  if (s == null || s < 1800) return null;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return `No jobs for ${h ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m`}`;
+}
+
+const DID = { start: "Started", pause: "Paused", resume: "Resumed", end: "Ended", fix: "Times corrected", add: "Added" };
+/** "Paused by the shop (Sara Khan), 14:05:10: lunch" */
+export function changeText(change, timeZone) {
+  const who = change.role === "shop" ? "the shop" : "the office";
+  return `${DID[change.action] || "Changed"} by ${who}${change.name ? ` (${change.name})` : ""}, ${clock(change.at, timeZone)}${change.reason ? `: ${change.reason}` : ""}`;
+}

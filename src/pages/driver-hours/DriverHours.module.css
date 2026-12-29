@@ -65,3 +65,19 @@
   .dayMain { flex-basis: 100%; }
   .fixGrid { grid-template-columns: 1fr; }
 }
+
+.live { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 16px; padding: 14px 18px; border: 1px solid #e6e9f0; border-radius: 16px; background: #fff; }
+.live_on { border-color: #bfe6cf; background: #f1faf5; }
+.live_break { border-color: #f5dead; background: #fffaf0; }
+.liveMain { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.liveTop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 16px; }
+.liveSide { display: flex; flex-wrap: wrap; gap: 8px; }
+.choices { margin: 0 0 14px; padding: 0; border: 0; }
+.choices legend { margin-bottom: 8px; padding: 0; font-size: 13px; font-weight: 600; }
+.choice { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border: 1px solid #cfd5e1; border-radius: 10px; cursor: pointer; }
+.choice + .choice { margin-top: 8px; }
+.choice:has(input:checked) { border-color: var(--accent, #2c3ba0); background: #f5f7ff; }
+.choice input { flex: none; margin-top: 3px; }
+.choice span { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.choice small { font-size: 12.5px; color: #56617a; }
+.sideButtons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }

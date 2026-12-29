@@ -9,7 +9,7 @@ import {
 } from "../directory-table/directoryTable";
 import { useReportsDriverHoursQuery } from "../../store/services/api";
 import DriverHoursPanel from "../driver-hours/DriverHoursPanel";
-import { decimalHours, duration, rangeOfReport } from "../driver-hours/driverHoursUtils";
+import { decimalHours, duration, idleText, rangeOfReport } from "../driver-hours/driverHoursUtils";
 import ReportToolbar, { ReportPagination } from "./ReportToolbar";
 import { useReportFilters } from "./reportQueryUtils";
 import { downloadReportCsv, ReportInfo, ReportQueryState, unwrapReport } from "./reportUi.js";
@@ -130,7 +130,8 @@ export default function DriverHoursReport() {
                 render: (row) =>
                   row.toCheck ? <DirectoryDotPill tone="warning">{row.toCheck} to check</DirectoryDotPill>
                     : row.running ? <DirectoryDotPill tone="info">On a job now</DirectoryDotPill>
-                    : row.onShift ? <DirectoryDotPill tone="info">On a shift</DirectoryDotPill>
+                    : row.live?.idleSeconds >= 3600 ? <DirectoryDotPill tone="warning">{idleText(row.live)}</DirectoryDotPill>
+                    : row.onShift ? <DirectoryDotPill tone="info">{row.live?.onBreakSince ? "On a break" : "On a shift"}</DirectoryDotPill>
                       : <DirectoryDotPill tone="success">All counted</DirectoryDotPill>,
               },
               { key: "open", header: "", align: "end", render: (row) => <Button variant="secondary" size="sm" onClick={() => open(row.driverId)}>View hours</Button> },

@@ -1954,6 +1954,15 @@ export const api = createApi({
       }),
     }),
 
+    /** action: start | pause | resume | end; when (end): now | last_job. */
+    controlDriverShift: builder.mutation({
+      query: ({ driverId, ...body }) => ({ url: `admin/driverHours/${driverId}/shift`, method: "PATCH", body }),
+    }),
+
+    deleteDriverShift: builder.mutation({
+      query: ({ driverId, shiftId, reason }) => ({ url: `admin/driverHours/${driverId}/shifts/${shiftId}`, method: "DELETE", body: { reason } }),
+    }),
+
     getShopEmployeeOverview: builder.query({
       query: (employeeId) => ({
         url: `admin/shopEmployees/${employeeId}/overview`,
@@ -3422,6 +3431,8 @@ export const {
   useGetDriverHoursQuery,
   useCorrectDriverTripMutation,
   useSaveDriverShiftMutation,
+  useControlDriverShiftMutation,
+  useDeleteDriverShiftMutation,
   useGetAdminEmployeesQuery,
   useGetAllRolesQuery,
   useGetFeaturesQuery,

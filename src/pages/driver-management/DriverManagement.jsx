@@ -33,7 +33,7 @@ import {
   useReportsDriverHoursQuery,
   useDeleteDriverMutation,
 } from "../../store/services/api";
-import { duration } from "../driver-hours/driverHoursUtils";
+import { duration, idleText } from "../driver-hours/driverHoursUtils";
 import { unwrapReport } from "../reports/reportUi.js";
 import { Delay } from "../../components/shared/Loaders";
 import useToaster from "../../components/ui/Toaster";
@@ -296,8 +296,9 @@ export default function DriverManagement() {
           {row.week?.running ? (
             <DirectoryDotPill tone="info">On a job now</DirectoryDotPill>
           ) : row.week?.onShift ? (
-            <DirectoryDotPill tone="info">On a shift</DirectoryDotPill>
+            <DirectoryDotPill tone="info">{row.week.live?.onBreakSince ? "On a break" : "On a shift"}</DirectoryDotPill>
           ) : null}
+          {row.week?.live?.idleSeconds >= 3600 ? <DirectoryDotPill tone="warning">{idleText(row.week.live)}</DirectoryDotPill> : null}
         </div>
       ),
     },
