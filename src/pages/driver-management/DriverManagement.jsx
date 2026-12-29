@@ -12,11 +12,11 @@ import {
   DirectoryActionView,
   DirectoryClearButton,
   DirectoryDateInput,
+  DirectoryDotPill,
   DirectoryExportButton,
   DirectoryIdentity,
   DirectoryMetric,
   DirectoryMetrics,
-  DirectoryMoney,
   DirectorySearch,
   DirectoryStatusPill,
   DirectoryTableWrap,
@@ -29,8 +29,12 @@ import NewDriverModal from "./NewDriverModal";
 import EditDriverModal from "./EditDriverModal";
 import {
   useGetAllDriverMiniDetailsQuery,
+  useGetAllEmployeesWithShopInfoQuery,
+  useReportsDriverHoursQuery,
   useDeleteDriverMutation,
 } from "../../store/services/api";
+import { duration } from "../driver-hours/driverHoursUtils";
+import { unwrapReport } from "../reports/reportUi.js";
 import { Delay } from "../../components/shared/Loaders";
 import useToaster from "../../components/ui/Toaster";
 import { useAccess } from "../../utilities/useAccess";
@@ -38,8 +42,12 @@ import { useAccess } from "../../utilities/useAccess";
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
   { value: "active", label: "Active" },
-  { value: "inactive", label: "Inactive" },
+  { value: "inactive", label: "Blocked" },
 ];
+
+const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const legsText = (pickups = 0, deliveries = 0) =>
+  `${count(pickups, "pickup", "pickups")} · ${count(deliveries, "delivery", "deliveries")}`;
 
 const DRIVER_CSV_COLUMNS = [
   { header: "Driver ID", key: "driverId" },
@@ -50,12 +58,17 @@ const DRIVER_CSV_COLUMNS = [
   { header: "Country code", key: "countryCode" },
   { header: "Role", key: "role" },
   { header: "Type", value: (row) => (row.laundaryShopId ? "Shop agent" : "Freelance") },
-  { header: "Shop ID", key: "laundaryShopId" },
+  { header: "Shop", key: "shopName" },
   { header: "Total orders", key: "totalOrders" },
+  { header: "Pickups", key: "pickupOrders" },
+  { header: "Deliveries", key: "deliveryOrders" },
   { header: "Completed orders", key: "completedOrders" },
   { header: "Pending orders", key: "pendingOrders" },
-  { header: "Earnings", value: (row) => csvFormat.money(row.driverEarnings) },
-  { header: "Status", value: (row) => (row.status ? "Active" : "Inactive") },
+  { header: "Completed order value", value: (row) => csvFormat.money(row.driverEarnings) },
+  { header: "Paid time last 7 days (hours)", value: (row) => (row.week ? (row.week.paidSeconds / 3600).toFixed(2) : "0.00") },
+  { header: "Pickups last 7 days", value: (row) => row.week?.pickups ?? 0 },
+  { header: "Deliveries last 7 days", value: (row) => row.week?.deliveries ?? 0 },
+  { header: "Status", value: (row) => (row.status ? "Active" : "Blocked") },
   { header: "Created", value: (row) => csvFormat.date(row.createdAt) },
 ];
 
@@ -109,6 +122,26 @@ export default function DriverManagement() {
 
   const drivers = useMemo(() => driversResponse?.data || [], [driversResponse?.data]);
 
+  // Shop of each driver, and the last 7 days of hours. Both are extras: the list works without them.
+  const { data: staffResponse } = useGetAllEmployeesWithShopInfoQuery();
+  const { data: hoursResponse, isError: hoursFailed } = useReportsDriverHoursQuery(
+    { period: "this_week", limit: 100 },
+    { refetchOnMountOrArgChange: true }
+  );
+  const shopById = useMemo(() => {
+    const map = new Map();
+    const list = staffResponse?.data?.employees;
+    (Array.isArray(list) ? list : []).forEach((emp) => {
+      if (emp?.shopInfo?.shopName) map.set(Number(emp.id), emp.shopInfo.shopName);
+    });
+    return map;
+  }, [staffResponse?.data?.employees]);
+  const week = useMemo(() => {
+    const { rows, summary } = unwrapReport(hoursResponse);
+    const byId = new Map(rows.map((r) => [Number(r.driverId), r]));
+    return { byId, summary, ready: Boolean(hoursResponse) && !hoursFailed };
+  }, [hoursResponse, hoursFailed]);
+
   const sortedDrivers = useMemo(
     () =>
       [...drivers].sort((a, b) => {
@@ -130,6 +163,10 @@ export default function DriverManagement() {
         phone: formatUserPhone(driver),
         role: driver.role?.name || "",
         isManager: Number(driver.roleId) === 8,
+        shopName: shopById.get(Number(driver.id)) || "",
+        week: week.byId.get(Number(driver.id)) || null,
+        pickupOrders: driver.DriverPickUpOrders || 0,
+        deliveryOrders: driver.DriverDeliveryOrders || 0,
         totalOrders: driver.totalOrders || 0,
         completedOrders: driver.completedOrders || 0,
         pendingOrders: driver.pendingOrders || 0,
@@ -145,7 +182,7 @@ export default function DriverManagement() {
         countryCode: driver.countryCode || "",
         laundaryShopId: driver.laundaryShopId || driver.classifiedAsId || null,
       })),
-    [sortedDrivers]
+    [sortedDrivers, shopById, week.byId]
   );
 
   const visibleRows = useMemo(
@@ -181,14 +218,16 @@ export default function DriverManagement() {
   });
 
   const driverStats = useMemo(() => {
-    const list = Array.isArray(drivers) ? drivers : [];
+    const working = driversData.filter((d) => d.week?.running || d.week?.onShift).length;
     return {
-      total: list.length,
-      shopAgent: list.filter((d) => d.laundaryShopId || d.classifiedAsId).length,
-      freelance: list.filter((d) => !d.laundaryShopId && !d.classifiedAsId).length,
-      blocked: list.filter((d) => !d.status).length,
+      total: driversData.length,
+      active: driversData.filter((d) => d.status).length,
+      blocked: driversData.filter((d) => !d.status).length,
+      inShop: driversData.filter((d) => d.shopName).length,
+      working,
     };
-  }, [drivers]);
+  }, [driversData]);
+  const openDetails = (row) => row?.id && navigate(`/driver-management/details/${row.id}`);
 
   const handleDateChange = (part, value) => {
     setDateRange((prev) => ({ ...prev, [part]: value }));
@@ -230,16 +269,37 @@ export default function DriverManagement() {
       header: "Driver",
       render: (row) => (
         <DirectoryIdentity
-          name={row.name}
-          meta={row.isManager ? `Shop manager · ${row.email}` : row.email}
+          name={row.name || "—"}
+          meta={[row.isManager ? "Shop manager" : null, row.email, row.phone].filter(Boolean).join(" · ")}
           id={row.driverId}
+          title="Open driver"
+          onClick={() => openDetails(row)}
         />
       ),
     },
     {
+      key: "shopName",
+      header: "Shop",
+      render: (row) =>
+        row.shopName ? (
+          <span style={{ display: "inline-block", minWidth: 110 }}>{row.shopName}</span>
+        ) : (
+          <span style={{ color: "var(--muted)" }}>—</span>
+        ),
+    },
+    {
       key: "status",
       header: "Status",
-      render: (row) => <DirectoryStatusPill active={row.status} />,
+      render: (row) => (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
+          <DirectoryStatusPill active={row.status} inactiveLabel="Blocked" />
+          {row.week?.running ? (
+            <DirectoryDotPill tone="info">On a job now</DirectoryDotPill>
+          ) : row.week?.onShift ? (
+            <DirectoryDotPill tone="info">On a shift</DirectoryDotPill>
+          ) : null}
+        </div>
+      ),
     },
     {
       key: "totalOrders",
@@ -247,18 +307,27 @@ export default function DriverManagement() {
       render: (row) => (
         <DirectoryMetric
           value={row.totalOrders}
-          hint={row.pendingOrders > 0 ? `${row.pendingOrders} pending` : `${row.completedOrders} completed`}
+          hint={[
+            legsText(row.pickupOrders, row.deliveryOrders),
+            row.pendingOrders > 0 ? `${row.pendingOrders} open` : null,
+          ].filter(Boolean).join(" · ")}
         />
       ),
     },
     {
-      key: "driverEarnings",
-      header: "Earnings",
-      render: (row) => (
-        <DirectoryMoney>
-          {formatAmount(row.driverEarnings, row)}
-        </DirectoryMoney>
-      ),
+      key: "week",
+      header: "Last 7 days",
+      render: (row) =>
+        !week.ready ? (
+          <span style={{ color: "var(--muted)" }}>—</span>
+        ) : row.week ? (
+          <DirectoryMetric
+            value={duration(row.week.paidSeconds || 0)}
+            hint={legsText(row.week.pickups, row.week.deliveries)}
+          />
+        ) : (
+          <DirectoryMetric value="0m" hint="No trips" />
+        ),
     },
     {
       key: "actions",
@@ -297,22 +366,49 @@ export default function DriverManagement() {
     <div>
       <PageHeader
         title="Driver Management"
-        description="View, add, and manage drivers"
+        description="Drivers and shop staff who collect and deliver. Open a driver for their hours, pickups and deliveries."
         actions={
-          canCreate ? (
-            <Button onClick={() => setIsNewDriverModalOpen(true)}>
-              New Driver
+          <>
+            <Button variant="secondary" onClick={() => navigate("/reports/driver-hours")}>
+              Driver hours report
             </Button>
-          ) : null
+            {canCreate ? (
+              <Button onClick={() => setIsNewDriverModalOpen(true)}>
+                New Driver
+              </Button>
+            ) : null}
+          </>
         }
       />
 
       <DirectoryMetrics
         items={[
-          { label: "Total drivers", value: driverStats.total, tone: "brand" },
-          { label: "Shop agent drivers", value: driverStats.shopAgent, tone: "navy" },
-          { label: "Freelance drivers", value: driverStats.freelance, tone: "success" },
-          { label: "Block drivers", value: driverStats.blocked, tone: "danger" },
+          {
+            label: "Drivers",
+            value: driverStats.total,
+            tone: "brand",
+            hint: `${driverStats.active} active · ${driverStats.inShop} with a shop`,
+          },
+          {
+            label: "Working now",
+            value: week.ready ? driverStats.working : "—",
+            tone: "success",
+            hint: "on a shift or a job",
+          },
+          {
+            label: "Paid time · last 7 days",
+            value: week.ready ? duration(week.summary.paidSeconds || 0) : "—",
+            tone: "navy",
+            hint: week.ready
+              ? legsText(week.summary.pickups, week.summary.deliveries)
+              : "Driver hours report not available",
+          },
+          {
+            label: "Blocked",
+            value: driverStats.blocked,
+            tone: "danger",
+            hint: "can't sign in to the app",
+          },
         ]}
       />
 
@@ -323,7 +419,7 @@ export default function DriverManagement() {
               id="driver-search"
               value={searchTerm}
               onChange={handleSearchChange}
-              placeholder="Search by driver ID, name, email…"
+              placeholder="Search by driver ID, name, email, shop…"
             />
             <DirectoryToolSelect>
               <Select
@@ -379,24 +475,28 @@ export default function DriverManagement() {
         open={Boolean(viewRow)}
         title={viewRow?.name || "Driver"}
         onClose={() => setViewRow(null)}
-        primaryLabel="Open details"
-        onPrimary={() => {
-          if (!viewRow?.id) return;
-          navigate(`/driver-management/details/${viewRow.id}`);
-        }}
+        primaryLabel="Open hours & orders"
+        onPrimary={() => openDetails(viewRow)}
         fields={[
           { label: "Driver ID", value: viewRow?.driverId },
           { label: "Email", value: viewRow?.email },
           { label: "Phone", value: viewRow?.phone },
           { label: "Role", value: viewRow?.role },
+          { label: "Shop", value: viewRow?.shopName || "—" },
           { label: "Total orders", value: viewRow?.totalOrders },
+          { label: "Pickups", value: viewRow?.pickupOrders },
+          { label: "Deliveries", value: viewRow?.deliveryOrders },
           { label: "Completed", value: viewRow?.completedOrders },
-          { label: "Pending", value: viewRow?.pendingOrders },
+          { label: "Open", value: viewRow?.pendingOrders },
           {
-            label: "Earnings",
+            label: "Paid time · last 7 days",
+            value: viewRow?.week ? duration(viewRow.week.paidSeconds || 0) : "0m",
+          },
+          {
+            label: "Completed order value",
             value: formatAmount(viewRow?.driverEarnings, viewRow),
           },
-          { label: "Status", value: viewRow?.status ? "Active" : "Inactive" },
+          { label: "Status", value: viewRow?.status ? "Active" : "Blocked" },
           { label: "Created", value: formatDate(viewRow?.createdAt) },
         ]}
       />
