@@ -70,6 +70,7 @@ import CustomerBill from "./CustomerBill";
 import OrderUnpaidFeesCard from "./OrderUnpaidFeesCard";
 import LiveTrackingCard from "../live-tracking/LiveTrackingCard";
 import OrderStorageFeeCard from "./OrderStorageFeeCard";
+import OrderStripeFees from "./OrderStripeFees";
 import PrintTagsToShopButton from "./PrintTagsToShopButton";
 import ChangePaymentMethodModal from "./ChangePaymentMethodModal";
 import {
@@ -3228,6 +3229,13 @@ export default function OrderDetailsPage() {
                     </strong>
                   </div>
                 </div>
+
+                <OrderStripeFees
+                  stripeFees={orderData?.stripeFees}
+                  adminTotal={earningsBreakdown.adminTotal}
+                  projected={earningsBreakdown.projected}
+                  symbol={paymentCurrencySymbol}
+                />
 
                 {ownCollectedFees.length ? (
                   <div className={styles.earningsBlock}>

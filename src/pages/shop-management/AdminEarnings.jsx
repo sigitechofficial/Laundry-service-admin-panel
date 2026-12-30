@@ -21,6 +21,7 @@ import {
 /**
  * What admin (the platform) earned: per shop (page) and per order (shop tab).
  * Admin earning = platform commission + service fee + card minimum order top-up.
+ * Stripe's fee on card payments is admin's cost and is shown taken off it.
  */
 
 const PERIODS = [
@@ -119,6 +120,12 @@ function AdminSplit({ row, symbol }) {
     <div>
       <DirectoryMoney>{formatMoney(row.adminTotal, symbol)}</DirectoryMoney>
       <div style={{ fontSize: 11, color: "#6b7280" }}>{parts.join(" + ")}</div>
+      {Number(row.stripeFee) > 0 ? (
+        <div style={{ fontSize: 11, color: "#6b7280" }}>
+          Stripe fee −{formatMoney(row.stripeFee, symbol)} · keeps{" "}
+          <strong>{formatMoney(row.adminNet, symbol)}</strong>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -131,6 +138,21 @@ function summaryItems(totals, symbol, extra = []) {
       tone: "navy",
       hint: "Commission + service fee + minimum top-up",
     },
+    // One card, not two: six cards in a row cut their numbers off.
+    ...(totals?.stripeFees != null
+      ? [
+          {
+            label: "Admin keeps",
+            value: formatMoney(totals.adminNet, symbol),
+            tone: "navy",
+            hint:
+              `After ${formatMoney(totals.stripeFees, symbol)} Stripe fees` +
+              (Number(totals.stripeFeesOther) > 0
+                ? ` (${formatMoney(totals.stripeFeesOther, symbol)} of it on cancelled, refunded or open orders)`
+                : ""),
+          },
+        ]
+      : []),
     {
       label: "Customers paid",
       value: formatMoney(totals?.customerPaid, symbol),
@@ -153,7 +175,8 @@ function MoneyNote() {
       Admin earned = platform commission + service fee + minimum order top-up (card orders
       whose laundry came to less than the minimum paid at booking). Collected orders only;
       refunds are taken off. A card refund for items returned uncleaned is not taken off
-      twice: those items already came off the bill.
+      twice: those items already came off the bill. Stripe fees are read from Stripe and
+      paid by admin, not by the shop; Stripe does not give its fee back on a refund.
     </p>
   );
 }
