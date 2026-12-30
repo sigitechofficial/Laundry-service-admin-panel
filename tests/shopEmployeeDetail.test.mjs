@@ -20,6 +20,10 @@ describe("shop employee page", () => {
     );
     assert.equal(assignmentText({ leg: "delivery", action: "unassign", direction: "from" }), "Taken off the delivery");
     assert.equal(
+      assignmentText({ leg: "pickup", action: "unassign", direction: "from", source: "attempt_failed" }),
+      "Pickup failed — back to the shop for a new time"
+    );
+    assert.equal(
       assignmentText({ leg: "pickup", action: "reassign", direction: "by", fromName: "Ali", toName: "Ravi" }),
       "Moved the pickup from Ali to Ravi"
     );

@@ -78,6 +78,7 @@ export function assignmentText(row) {
     return `Given the ${leg}`;
   }
   if (row.direction === "from") {
+    if (row.source === "attempt_failed") return `${legLabel(row.leg)} failed — back to the shop for a new time`;
     if (action === "reassign" && row.toName) return `${legLabel(row.leg)} moved to ${row.toName}`;
     if (action === "unassign") return `Taken off the ${leg}`;
     return `${legLabel(row.leg)} ${action || "changed"}`;

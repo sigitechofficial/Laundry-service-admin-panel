@@ -1369,6 +1369,8 @@ export default function OrderDetailsPage() {
     let text = `${action || "event"} · ${leg}${source}`;
     if (action === "complete") {
       text = `${leg} completed by ${to || from || "staff"}${source}`;
+    } else if (ev.source === "attempt_failed") {
+      text = `${leg} failed — ${from || "the driver"} taken off, back with the shop until the customer picks a new time`;
     } else if (action === "unassign" || ev.source === "self_return") {
       text = `${from || "Staff"} returned ${leg} to shop owner${source}`;
     } else if (to) {
