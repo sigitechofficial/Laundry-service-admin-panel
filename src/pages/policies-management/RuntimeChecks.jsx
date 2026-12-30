@@ -283,6 +283,7 @@ export default function RuntimeChecks() {
   const [outstandingFeesEnabled, setOutstandingFeesEnabled] = useState(true);
   const [outstandingFeesCashBlockOrders, setOutstandingFeesCashBlockOrders] = useState("2");
   const [policyFeePlatformSharePercent, setPolicyFeePlatformSharePercent] = useState("0");
+  const [stripeFeeShopPays, setStripeFeeShopPays] = useState(true);
   const [promotionShopSharePercent, setPromotionShopSharePercent] = useState("0");
   const [autoRefundRetryEnabled, setAutoRefundRetryEnabled] = useState(true);
   const [autoRefundMaxTries, setAutoRefundMaxTries] = useState("6");
@@ -360,6 +361,9 @@ export default function RuntimeChecks() {
     }
     if (next.policyFeePlatformSharePercent != null) {
       setPolicyFeePlatformSharePercent(String(next.policyFeePlatformSharePercent.value ?? 0));
+    }
+    if (next.stripeFeeShopPays != null) {
+      setStripeFeeShopPays(Boolean(next.stripeFeeShopPays.value));
     }
     if (next.promotionShopSharePercent != null) {
       setPromotionShopSharePercent(String(next.promotionShopSharePercent.value ?? 0));
@@ -521,6 +525,7 @@ export default function RuntimeChecks() {
         outstandingFeesCashBlockOrders: feeBlockOrders,
         policyFeePlatformSharePercent: feeSharePercent,
         promotionShopSharePercent: promoSharePercent,
+        stripeFeeShopPays,
         autoRefundRetryEnabled,
         autoRefundMaxTries: refundTries,
         autoRefundFirstWaitMinutes: refundFirst,
@@ -942,6 +947,18 @@ export default function RuntimeChecks() {
                 />
               </Field>
             </div>
+          </DirectoryFormCard>
+
+          <DirectoryFormCard
+            title="Card processing fees (Stripe): who pays"
+            hint="Stripe keeps a fee on every card payment: one at booking, another when added services are paid. It is taken from the shop's wallet as its own entry, never more than the shop earned on that order; admin pays the rest (cancelled and fully refunded orders). A change counts for card payments taken after you save."
+          >
+            <Toggle
+              disabled={!canUpdate}
+              checked={stripeFeeShopPays}
+              onChange={(e) => setStripeFeeShopPays(e.target.checked)}
+              label="The shop pays Stripe's fee"
+            />
           </DirectoryFormCard>
 
           <PromotionFundingCard

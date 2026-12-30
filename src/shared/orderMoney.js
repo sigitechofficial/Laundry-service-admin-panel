@@ -24,6 +24,24 @@ export function billTotals(paymentSummary) {
 }
 
 /**
+ * What shop and admin still have after refunds taken off the bill, and on a cancelled order.
+ * takenFrom = refundSummary.takenFrom ({ shop, platform }); null on an older backend.
+ */
+export function afterRefunds({ shopTotal, adminTotal, takenFrom, fullyRefunded, cancelled }) {
+  const shop = round(shopTotal);
+  const admin = round(adminTotal);
+  if (cancelled) return { shopRefunded: 0, adminRefunded: 0, shopKeeps: 0, adminKeeps: 0 };
+  const shopRefunded = fullyRefunded ? shop : Math.min(shop, round(takenFrom?.shop));
+  const adminRefunded = fullyRefunded ? admin : Math.min(Math.max(0, admin), round(takenFrom?.platform));
+  return {
+    shopRefunded,
+    adminRefunded,
+    shopKeeps: round(shop - shopRefunded),
+    adminKeeps: round(admin - adminRefunded),
+  };
+}
+
+/**
  * Who earns what + customer bill context.
  * @param {object} a
  * @param {object|null} a.totals billTotals(...)

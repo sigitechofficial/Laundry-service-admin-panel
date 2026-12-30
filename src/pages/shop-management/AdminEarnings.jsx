@@ -21,7 +21,8 @@ import {
 /**
  * What admin (the platform) earned: per shop (page) and per order (shop tab).
  * Admin earning = platform commission + service fee + card minimum order top-up.
- * Stripe's fee on card payments is admin's cost and is shown taken off it.
+ * Stripe's fee on card payments is paid by the shop; admin's part (orders the shop earned
+ * nothing on, older payments) is shown taken off admin's money.
  */
 
 const PERIODS = [
@@ -122,7 +123,7 @@ function AdminSplit({ row, symbol }) {
       <div style={{ fontSize: 11, color: "#6b7280" }}>{parts.join(" + ")}</div>
       {Number(row.stripeFee) > 0 ? (
         <div style={{ fontSize: 11, color: "#6b7280" }}>
-          Stripe fee −{formatMoney(row.stripeFee, symbol)} · keeps{" "}
+          Card fee −{formatMoney(row.stripeFee, symbol)} · keeps{" "}
           <strong>{formatMoney(row.adminNet, symbol)}</strong>
         </div>
       ) : null}
@@ -146,9 +147,12 @@ function summaryItems(totals, symbol, extra = []) {
             value: formatMoney(totals.adminNet, symbol),
             tone: "navy",
             hint:
-              `After ${formatMoney(totals.stripeFees, symbol)} Stripe fees` +
+              `After ${formatMoney(totals.stripeFees, symbol)} card fees paid by admin` +
               (Number(totals.stripeFeesOther) > 0
-                ? ` (${formatMoney(totals.stripeFeesOther, symbol)} of it on cancelled, refunded or open orders)`
+                ? ` (${formatMoney(totals.stripeFeesOther, symbol)} on cancelled, refunded or open orders)`
+                : "") +
+              (Number(totals.stripeFeesShop) > 0
+                ? `. Shops paid ${formatMoney(totals.stripeFeesShop, symbol)}`
                 : ""),
           },
         ]
@@ -163,7 +167,7 @@ function summaryItems(totals, symbol, extra = []) {
       label: "Shops earned",
       value: formatMoney(totals?.shopNet, symbol),
       tone: "warning",
-      hint: "Shop share incl. driver tips",
+      hint: "Shop share incl. driver tips, before card fees",
     },
     ...extra,
   ];
@@ -175,8 +179,9 @@ function MoneyNote() {
       Admin earned = platform commission + service fee + minimum order top-up (card orders
       whose laundry came to less than the minimum paid at booking). Collected orders only;
       refunds are taken off. A card refund for items returned uncleaned is not taken off
-      twice: those items already came off the bill. Stripe fees are read from Stripe and
-      paid by admin, not by the shop; Stripe does not give its fee back on a refund.
+      twice: those items already came off the bill. Card processing fees are read from
+      Stripe. The shop pays them, never more than it earned on the order; admin pays the
+      rest. Stripe does not give its fee back on a refund.
     </p>
   );
 }

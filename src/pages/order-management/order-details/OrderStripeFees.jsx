@@ -1,19 +1,39 @@
 import { formatDate, formatMoney } from "../../../utilities/formatters";
 import styles from "./orderDetails.module.css";
 
+/** A minus before the symbol: "−£1.01". */
+const signed = (value, symbol) =>
+  value < -0.004 ? `−${formatMoney(-value, symbol)}` : formatMoney(Math.max(0, value), symbol);
+
+const NOTE = { margin: "4px 0 0", fontSize: 12, color: "#64748B" };
+
+/** Who paid the fees, in one sentence under the lines. */
+function payerNote({ total, shopPaid, platformPaid, shopDue, finished, refunded }) {
+  if (total <= 0) return "";
+  if (shopPaid > 0 && platformPaid <= 0) return "Taken from the shop's wallet as its own entry.";
+  if (shopPaid > 0) return "The shop pays its part, never more than it earned on the order; admin pays the rest.";
+  if (shopDue > 0 && !finished) return "The shop pays it when it earns on this order.";
+  if (shopDue > 0) {
+    return `The shop earned nothing on this order${refunded ? " (refunded)" : ""}, so admin pays it.`;
+  }
+  return "Admin pays it: the payment is older than the rule that the shop pays, or the rule was off.";
+}
+
 /**
- * What Stripe kept on this order's card payments (orderData.stripeFees), payment by payment.
- * Admin pays it; a refund does not give it back. Nothing is shown for a cash order.
+ * What Stripe kept on this order's card payments (orderData.stripeFees), payment by payment,
+ * and who paid it. Nothing is shown for a cash order.
  */
-export default function OrderStripeFees({ stripeFees, adminTotal, projected, symbol }) {
+export default function OrderStripeFees({ stripeFees, shopTotal, adminTotal, finished, symbol }) {
   const rows = Array.isArray(stripeFees?.rows) ? stripeFees.rows : [];
   if (!rows.length) return null;
   const total = Number(stripeFees.total) || 0;
+  const shopPaid = Number(stripeFees.shopPaid) || 0;
+  const platformPaid = Number(stripeFees.platformPaid ?? total - shopPaid) || 0;
   const refunded = rows.some((row) => row.isRefund);
 
   return (
     <div className={styles.earningsBlock}>
-      <p className={styles.earningsBlockTitle}>Stripe fees (paid by admin)</p>
+      <p className={styles.earningsBlockTitle}>Card processing fees (Stripe)</p>
       {rows.map((row) => (
         <div key={row.id} className={styles.earningsRow}>
           <span>
@@ -26,17 +46,31 @@ export default function OrderStripeFees({ stripeFees, adminTotal, projected, sym
         </div>
       ))}
       <div className={`${styles.earningsRow} ${styles.earningsRowStrong}`}>
-        <span>Total Stripe fees</span>
+        <span>Total fees</span>
         <strong>−{formatMoney(total, symbol)}</strong>
       </div>
-      {projected ? null : (
-        <div className={`${styles.earningsRow} ${styles.earningsRowStrong}`}>
-          <span>Admin keeps after Stripe fees</span>
-          <strong>{formatMoney((Number(adminTotal) || 0) - total, symbol)}</strong>
-        </div>
-      )}
-      <p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748B" }}>
-        Read from Stripe. The shop&apos;s share is not reduced by it.
+      {finished ? (
+        <>
+          <div className={styles.earningsRow}>
+            <span>Paid by the shop</span>
+            <strong>{formatMoney(shopPaid, symbol)}</strong>
+          </div>
+          <div className={styles.earningsRow}>
+            <span>Paid by admin</span>
+            <strong>{formatMoney(platformPaid, symbol)}</strong>
+          </div>
+          <div className={`${styles.earningsRow} ${styles.earningsRowStrong}`}>
+            <span>Shop keeps</span>
+            <strong>{signed((Number(shopTotal) || 0) - shopPaid, symbol)}</strong>
+          </div>
+          <div className={`${styles.earningsRow} ${styles.earningsRowStrong}`}>
+            <span>Admin keeps</span>
+            <strong>{signed((Number(adminTotal) || 0) - platformPaid, symbol)}</strong>
+          </div>
+        </>
+      ) : null}
+      <p style={NOTE}>
+        {payerNote({ total, shopPaid, platformPaid, shopDue: Number(stripeFees.shopDue) || 0, finished, refunded })}
         {refunded ? " Stripe does not give its fee back on a refund." : ""}
       </p>
     </div>

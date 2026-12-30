@@ -81,6 +81,8 @@ const LEDGER_TONE = {
   outstanding_fee_credit: "success",
   outstanding_fee_collected: "warning",
   policy_fee_credit: "success",
+  stripe_fee: "warning",
+  stripe_fee_returned: "info",
 };
 
 /** Readable names for ledger types the API may label tersely. */
@@ -147,6 +149,7 @@ const ORDERS_CSV_COLUMNS = [
     header: "Agent earning",
     value: (r) => csvFormat.money(r.isFullyRefunded ? 0 : r.commissionNet ?? r.commissionAmount),
   },
+  { header: "Card processing fee", value: (r) => csvFormat.money(r.cardFeeAmount) },
   { header: "Commission clawback", value: (r) => csvFormat.money(r.commissionClawbackAmount) },
   { header: "Extra tip", value: (r) => csvFormat.money(r.extraTipNet ?? r.extraTipAmount) },
   { header: "Extra tip clawback", value: (r) => csvFormat.money(r.extraTipClawbackAmount) },
@@ -452,11 +455,18 @@ function normalizeReport(report) {
   const platformCommission = num(report.platformCommission);
   const driverEarnings = num(report.driverEarnings);
   const rescheduleCharges = num(report.rescheduleCharges);
-  const splitTotal = r2(shopNet + platformCommission + serviceFee + driverEarnings + rescheduleCharges);
+  const minimumTopUp = num(report.minimumTopUp);
+  // Left after refunds (an older backend sends only what was charged).
+  const serviceFeeKept = num(report.serviceFeeKept ?? report.serviceFee);
+  const minimumKept = num(report.minimumKept);
+  const splitTotal = r2(shopNet + platformCommission + serviceFeeKept + minimumKept + driverEarnings + rescheduleCharges);
   return {
     ordersPaid: Number(report.ordersPaid || 0),
     laundry,
     serviceFee,
+    serviceFeeKept,
+    minimumTopUp,
+    minimumKept,
     bookingTips,
     orderTotal,
     discount,
@@ -613,6 +623,12 @@ export default function AgentSettlementDetail() {
                   <span style={{ display: "block", fontSize: 11, color: "#c9403f", fontWeight: 500 }}>
                     Earned {money(row.commissionAmount, summary)} · clawback −
                     {money(row.commissionClawbackAmount, summary)}
+                  </span>
+                ) : null}
+                {Number(row.cardFeeAmount || 0) > 0 ? (
+                  <span style={{ display: "block", fontSize: 11, color: "#6b7280", fontWeight: 500 }}>
+                    Card fee −{money(row.cardFeeAmount, summary)} · keeps{" "}
+                    {money(Number(row.commissionNet ?? row.commissionAmount) - Number(row.cardFeeAmount), summary)}
                   </span>
                 ) : null}
               </>
@@ -861,7 +877,7 @@ export default function AgentSettlementDetail() {
   const feesChargedByCard = Number(shopFees.chargedByCardAtTheTime || 0);
   // "Cash to collect" rows, in the order the server nets them (agentWalletService netShopPosition):
   // collected − refunded − handed over (= till) + other shops' fees − earnings − fees owed − tips
-  // − adjustments (credits lower the due); anything left (payouts already sent) is shown as its own row.
+  // − adjustments + card processing fees (credits lower the due); anything left (payouts already sent) is shown as its own row.
   const cashInTillShown = Number(
     cashRail.cashInTill ?? num(cashRail.collected) - num(cashRail.refundedToCustomers) - num(cashRail.remitted)
   );
@@ -869,7 +885,7 @@ export default function AgentSettlementDetail() {
     const feesForOthers = num(cashRail.outstandingFeesCollected);
     const feesOwed = num(payRail.outstandingFees) + num(payRail.policyFees);
     const extraTips = num(payRail.extraTips);
-    const beforeOther = cashInTillShown + feesForOthers - num(cashRail.commissionOffset) - feesOwed - extraTips - num(cashRail.adminAdjustmentNet);
+    const beforeOther = cashInTillShown + feesForOthers - num(cashRail.commissionOffset) - feesOwed - extraTips - num(cashRail.adminAdjustmentNet) + num(cashRail.cardFees);
     // Shown "Cash due now" is never below 0 (the platform then owes the shop instead).
     const target = num(cashRail.stillDue ?? summary.cashDueToPlatform) - num(summary.platformOwesAgent);
     return { feesForOthers, feesOwed, extraTips, other: Math.round((target - beforeOther) * 100) / 100 };
@@ -1107,6 +1123,13 @@ export default function AgentSettlementDetail() {
               : `${NO_STRIPE_REASON} — Pay to Stripe Connect stays off until it does.`
           }
         />
+        {num(summary.cardFeesCharged) > 0 ? (
+          <OweLine
+            tone="warning"
+            title={`${money(summary.cardFeesCharged, summary)} card processing fees paid by this shop`}
+            text="Stripe's fee on the card payments of this shop's orders — already taken off the amounts above."
+          />
+        ) : null}
         {feesCollectedForAdmin > 0 ? (
           <OweLine
             tone="warning"
@@ -1219,6 +1242,9 @@ export default function AgentSettlementDetail() {
           {cashSteps.extraTips > 0.004 ? (
             <StepRow op="sub" label="Extra tips owed to the agent" value={money(cashSteps.extraTips, summary)} />
           ) : null}
+          {num(cashRail.cardFees) > 0.004 ? (
+            <StepRow op="add" label="Card processing fees (Stripe)" hint="Stripe's fee on this shop's card payments, paid by the shop" value={money(cashRail.cardFees, summary)} />
+          ) : null}
           {num(cashRail.adminAdjustmentNet) !== 0 ? (
             <StepRow op="pm" label="Admin adjustments (net)" hint="Manual credit / debit corrections" value={money(cashRail.adminAdjustmentNet, summary)} />
           ) : null}
@@ -1314,6 +1340,9 @@ export default function AgentSettlementDetail() {
                     <StepRow op="add" label="Booking tips" hint="Go to the shop" value={money(report.bookingTips, summary)} />
                   ) : null}
                   <StepRow op="eq" label="Invoice value" value={money(report.orderTotal, summary)} />
+                  {report.minimumTopUp > 0 ? (
+                    <StepRow op="add" label="Minimum order top-up" hint="Card orders below the minimum" value={money(report.minimumTopUp, summary)} />
+                  ) : null}
                   {report.discount > 0 ? (
                     <StepRow op="sub" label="Discounts / coupons" value={money(report.discount, summary)} />
                   ) : null}
@@ -1334,7 +1363,10 @@ export default function AgentSettlementDetail() {
                 <StepCard eyebrow="2 · Where it went" eyebrowColor="#047857" tone="success">
                   <StepRow tone="success" label="Shop keeps" hint="Agent earning on each paid invoice" value={money(report.shopNet, summary)} />
                   <StepRow tone="success" op="add" label="Zone commission → platform" hint="Platform’s share of laundry" value={money(report.platformCommission, summary)} />
-                  <StepRow tone="success" op="add" label="Service fee → platform" value={money(report.serviceFee, summary)} />
+                  <StepRow tone="success" op="add" label="Service fee → platform" hint={report.serviceFeeKept < report.serviceFee ? "After refunds" : undefined} value={money(report.serviceFeeKept, summary)} />
+                  {report.minimumKept > 0 ? (
+                    <StepRow tone="success" op="add" label="Minimum order top-up → platform" value={money(report.minimumKept, summary)} />
+                  ) : null}
                   {report.driverEarnings > 0 ? (
                     <StepRow tone="success" op="add" label="Driver pay" value={money(report.driverEarnings, summary)} />
                   ) : null}
@@ -1365,7 +1397,10 @@ export default function AgentSettlementDetail() {
                 <StepCard eyebrow="3 · Platform keeps" eyebrowColor="#1d4ed8" tone="info">
                   <ReceiptHighlight label="Platform keeps" value={money(report.platformTake, summary)} pill="Admin" />
                   <div style={{ marginTop: 10 }}>
-                    <StepRow tone="info" label="Service fee" value={money(report.serviceFee, summary)} />
+                    <StepRow tone="info" label="Service fee" value={money(report.serviceFeeKept, summary)} />
+                    {report.minimumKept > 0 ? (
+                      <StepRow tone="info" op="add" label="Minimum order top-up" value={money(report.minimumKept, summary)} />
+                    ) : null}
                     <StepRow tone="info" op="add" label="Zone commission" value={money(report.platformCommission, summary)} />
                     <StepRow tone="info" op="eq" label="Platform keeps" value={money(report.platformTake, summary)} />
                   </div>

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Badge, Button, Modal, PageHeader, Select } from "../../../design-system";
 import dayjs from "dayjs";
 import { Delay } from "../../../components/shared/Loaders";
-import { billTotals, orderMoneySplit } from "../../../shared/orderMoney";
+import { billTotals, afterRefunds, orderMoneySplit } from "../../../shared/orderMoney";
 import LinphoneCallButton from "../../../components/shared/LinphoneCallButton";
 import {
   formatUserPhone,
@@ -1015,7 +1015,9 @@ export default function OrderDetailsPage() {
   // Earlier unpaid fees collected with this bill: they belong to another order's shop.
   const billCollectedFees = (
     Array.isArray(orderData?.outstandingFees?.onThisBill) ? orderData.outstandingFees.onThisBill : []
-  ).filter((fee) => fee?.status === "collected");
+  ).filter(
+    (fee) => fee?.status === "collected" && Number(fee?.sourceBookingId) !== Number(orderData?.id)
+  );
   // This order's own fees that were collected: credited to this order's shop.
   const ownCollectedFees = (
     Array.isArray(orderData?.outstandingFees?.fromThisOrder) ? orderData.outstandingFees.fromThisOrder : []
@@ -1177,6 +1179,17 @@ export default function OrderDetailsPage() {
       customerNet,
     } = split;
     const refunded = toNumber(totalRefunded);
+    const cancelled = Number(orderData?.bookingStatusId) === 19;
+    const kept = afterRefunds({
+      shopTotal: agentTotal,
+      adminTotal,
+      takenFrom: refundSummary?.takenFrom,
+      // The "fully refunded" flag also means "nothing more to refund": the refunds decide.
+      fullyRefunded:
+        Number(orderData?.bookingStatusId) === 21 ||
+        (!refundSummary?.takenFrom && Boolean(refundSummary?.isFullyRefunded)),
+      cancelled,
+    });
     const billingStatus = String(
       paymentSummary?.billingPaymentStatus ??
         orderData?.billingDetail?.paymentStatus ??
@@ -1202,7 +1215,9 @@ export default function OrderDetailsPage() {
       offBillRefunded,
       repricedRefunded,
       customerNet,
-      projected: billingStatus !== "paid",
+      ...kept,
+      cancelled,
+      projected: !cancelled && billingStatus !== "paid",
     };
   }, [
     commercialTerms,
@@ -1214,6 +1229,7 @@ export default function OrderDetailsPage() {
     orderBillTotals,
     refundSummary,
     orderData?.paymentType,
+    orderData?.bookingStatusId,
     orderData?.billingDetail?.discount,
     orderData?.billingDetail?.paymentStatus,
     totalRefunded,
@@ -3128,7 +3144,9 @@ export default function OrderDetailsPage() {
                 <div>
                   <p className={styles.earningsTitle}>Who earns what (this order)</p>
                   <p className={styles.earningsSubtitle}>
-                    {earningsBreakdown.projected
+                    {earningsBreakdown.cancelled
+                      ? "Order cancelled: nobody earns from the laundry. A customer fee, if any, is listed below."
+                      : earningsBreakdown.projected
                       ? "Projected split from current invoice terms."
                       : "Final split from paid invoice terms."}
                   </p>
@@ -3137,17 +3155,19 @@ export default function OrderDetailsPage() {
                   <div className={`${styles.earningsTotalCard} ${styles.earningsTotalCardAgent}`}>
                     <p className={styles.earningsTotalLabel}>Shop / Agent total</p>
                     <p className={styles.earningsTotalValue}>
-                      {formatMoney(earningsBreakdown.agentTotal, paymentCurrencySymbol)}
+                      {formatMoney(earningsBreakdown.shopKeeps, paymentCurrencySymbol)}
                     </p>
                   </div>
                   <div className={`${styles.earningsTotalCard} ${styles.earningsTotalCardAdmin}`}>
                     <p className={styles.earningsTotalLabel}>Admin / Platform total</p>
                     <p className={styles.earningsTotalValue}>
-                      {formatMoney(earningsBreakdown.adminTotal, paymentCurrencySymbol)}
+                      {formatMoney(earningsBreakdown.adminKeeps, paymentCurrencySymbol)}
                     </p>
                   </div>
                 </div>
 
+                {earningsBreakdown.cancelled ? null : (
+                <>
                 <div className={styles.earningsBlock}>
                   <p className={styles.earningsBlockTitle}>Shop / Agent amount includes</p>
                   <div className={styles.earningsRow}>
@@ -3173,10 +3193,18 @@ export default function OrderDetailsPage() {
                       {formatMoney(earningsBreakdown.driverTip, paymentCurrencySymbol)}
                     </strong>
                   </div>
+                  {earningsBreakdown.shopRefunded > 0 ? (
+                    <div className={styles.earningsRow}>
+                      <span>Refunded to the customer from the shop&apos;s share</span>
+                      <strong>
+                        −{formatMoney(earningsBreakdown.shopRefunded, paymentCurrencySymbol)}
+                      </strong>
+                    </div>
+                  ) : null}
                   <div className={`${styles.earningsRow} ${styles.earningsRowStrong}`}>
                     <span>Shop / Agent total</span>
                     <strong>
-                      {formatMoney(earningsBreakdown.agentTotal, paymentCurrencySymbol)}
+                      {formatMoney(earningsBreakdown.shopKeeps, paymentCurrencySymbol)}
                     </strong>
                   </div>
                 </div>
@@ -3222,18 +3250,35 @@ export default function OrderDetailsPage() {
                       </strong>
                     </div>
                   ) : null}
+                  {earningsBreakdown.adminRefunded > 0 ? (
+                    <div className={styles.earningsRow}>
+                      <span>Refunded to the customer from admin&apos;s share</span>
+                      <strong>
+                        −{formatMoney(earningsBreakdown.adminRefunded, paymentCurrencySymbol)}
+                      </strong>
+                    </div>
+                  ) : null}
                   <div className={`${styles.earningsRow} ${styles.earningsRowStrong}`}>
                     <span>Admin / Platform total</span>
                     <strong>
-                      {formatMoney(earningsBreakdown.adminTotal, paymentCurrencySymbol)}
+                      {formatMoney(earningsBreakdown.adminKeeps, paymentCurrencySymbol)}
                     </strong>
                   </div>
                 </div>
+                </>
+                )}
 
                 <OrderStripeFees
                   stripeFees={orderData?.stripeFees}
-                  adminTotal={earningsBreakdown.adminTotal}
-                  projected={earningsBreakdown.projected}
+                  shopTotal={
+                    earningsBreakdown.shopKeeps +
+                    ownCollectedFees.reduce((t, fee) => t + toNumber(fee.shopShareAmount ?? fee.amount), 0)
+                  }
+                  adminTotal={
+                    earningsBreakdown.adminKeeps +
+                    ownCollectedFees.reduce((t, fee) => t + toNumber(fee.platformShareAmount), 0)
+                  }
+                  finished={!earningsBreakdown.projected}
                   symbol={paymentCurrencySymbol}
                 />
 

@@ -623,6 +623,14 @@ export default function ShopRevenueTab({ shopId, fallbackSymbol = "" }) {
                 hint="Card earnings not released to the wallet yet"
                 tone="out"
               />
+              {Number(settlementSummary.cardFeesCharged) > 0 ? (
+                <Line
+                  label="Card processing fees (Stripe)"
+                  value={`−${money(settlementSummary.cardFeesCharged, symbol)}`}
+                  hint="Stripe's fee on this shop's card payments, paid by the shop — already taken off what the platform owes"
+                  tone="out"
+                />
+              ) : null}
               {feesOwedToShop > 0 ? (
                 <Line
                   label="Customer fees owed to this shop"

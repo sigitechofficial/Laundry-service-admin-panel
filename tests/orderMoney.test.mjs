@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { billTotals, orderMoneySplit } from "../src/shared/orderMoney.js";
+import { afterRefunds, billTotals, orderMoneySplit } from "../src/shared/orderMoney.js";
 
 const ps2253 = {
   paymentType: "card",
@@ -93,4 +93,17 @@ test("ramp order: the share is already on the laundry after discount, nothing ta
   assert.equal(m.discountOffPlatform, 0);
   assert.equal(m.adminTotal, 22.75);
   assert.equal(12.75 + m.adminTotal, m.customerNet);
+});
+
+test("after refunds: shop and admin each lose their part, a cancelled order earns nobody", () => {
+  const base = { shopTotal: 28, adminTotal: 12 };
+  assert.deepEqual(afterRefunds({ ...base, takenFrom: { shop: 7, platform: 3 } }), {
+    shopRefunded: 7, adminRefunded: 3, shopKeeps: 21, adminKeeps: 9,
+  });
+  const none = afterRefunds({ ...base, takenFrom: null });
+  assert.deepEqual([none.shopKeeps, none.adminKeeps], [28, 12]);
+  const full = afterRefunds({ ...base, takenFrom: { shop: 20, platform: 12 }, fullyRefunded: true });
+  assert.deepEqual([full.shopKeeps, full.adminKeeps], [0, 0]);
+  const off = afterRefunds({ ...base, cancelled: true });
+  assert.deepEqual([off.shopKeeps, off.adminKeeps], [0, 0]);
 });
