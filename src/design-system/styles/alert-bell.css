@@ -1,0 +1,30 @@
+.jd-ds .jd-bell { position: relative; flex: 0 0 auto; }
+.jd-ds .jd-bell .jd-icon-btn { position: relative; }
+.jd-ds .jd-bell__count {
+  position: absolute; top: 0; right: -2px; min-width: 17px; height: 17px; padding: 0 4px;
+  border-radius: 9px; background: var(--danger); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 17px; text-align: center;
+}
+.jd-ds .jd-bell__panel {
+  position: absolute; right: 0; top: calc(100% + 8px); width: 380px; max-width: calc(100vw - 24px);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--e-4);
+  z-index: var(--z-dropdown); overflow: hidden; animation: jd-overlay-in 160ms var(--ease);
+}
+.jd-ds .jd-bell__head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--ink); }
+.jd-ds .jd-bell__head button { border: 0; background: none; padding: 4px 0; color: var(--accent); font-size: 13px; font-weight: 600; cursor: pointer; }
+.jd-ds .jd-bell__list { max-height: min(440px, 60vh); overflow-y: auto; }
+.jd-ds .jd-bell__item { display: flex; gap: 10px; width: 100%; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; }
+.jd-ds .jd-bell__item:last-child { border-bottom: 0; }
+.jd-ds .jd-bell__item.is-unread { background: var(--accent-tint); }
+.jd-ds .jd-bell__item:hover { background: var(--canvas); }
+.jd-ds .jd-bell__dot { flex: 0 0 auto; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--n-300); }
+.jd-ds .is-unread .jd-bell__dot { background: var(--accent); }
+.jd-ds .is-unread .jd-bell__dot.is-high { background: var(--danger); }
+.jd-ds .jd-bell__text { display: grid; gap: 2px; min-width: 0; font-size: 13px; line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; }
+.jd-ds .jd-bell__text b { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.jd-ds .jd-bell__text small { font-size: 12px; color: var(--muted); }
+.jd-ds .jd-bell__empty { margin: 0; padding: 28px 16px; text-align: center; font-size: 13.5px; color: var(--muted); }
+.jd-ds .jd-bell__foot { display: block; width: 100%; padding: 11px 16px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--accent); font-size: 13px; font-weight: 600; cursor: pointer; }
+.jd-ds .jd-bell__foot:hover { background: var(--canvas); }
+@media (max-width: 560px) {
+  .jd-ds .jd-bell__panel { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; }
+}

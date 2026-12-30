@@ -1,6 +1,8 @@
 import { Suspense, useEffect, useRef } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
+import { useDispatch } from "react-redux";
 import { useSnackbar } from "notistack";
+import { api } from "../../store/services/api";
 import Layout from "./Layout";
 import { Delay } from "./Loaders";
 import ViewOnlyNotice from "./ViewOnlyNotice";
@@ -12,6 +14,7 @@ import {
 export default function PrivateLayout() {
   const { enqueueSnackbar, closeSnackbar } = useSnackbar();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
 
@@ -23,6 +26,7 @@ export default function PrivateLayout() {
         onOpen: (path) => navigateRef.current(path),
         onNotify: ({ title, body, path }) => {
           if (cancelled) return;
+          dispatch(api.util.invalidateTags(["AdminAlerts"]));
           enqueueSnackbar(`${title}${body ? `: ${body}` : ""}`, {
             variant: "info",
             autoHideDuration: 6000,
@@ -51,7 +55,7 @@ export default function PrivateLayout() {
     return () => {
       cancelled = true;
     };
-  }, [enqueueSnackbar, closeSnackbar]);
+  }, [enqueueSnackbar, closeSnackbar, dispatch]);
 
   return (
     <Layout

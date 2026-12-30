@@ -22,7 +22,7 @@ export const api = createApi({
   baseQuery: baseQueryWithReauth,
   // setupListeners(store.dispatch) + window "online" → refetch subscribed queries.
   refetchOnReconnect: true,
-  tagTypes: ["ServiceConfig", "SupportContact", "PlatformOperationalHours", "RuntimeSettings", "RevenueRampPolicy", "Orders", "Coupons", "Banners", "AccountDeletionReasons", "ReviewReasonCodes", "ShopReviews", "ShopRatingsReport", "PendingAgents", "RejectedAgents", "AgentRegistration", "ShopVisits", "AgentSettlement", "NotifyLogs", "PaymentFailures", "AdminNotificationPreferences", "ActionRequiredOrders", "RepairGarments", "RepairOptions", "Zones", "ZoneCatalog", "FailAttemptInstructions", "FailAttemptReasons", "Shops", "ShopAssignmentPolicy", "ShopPrinter", "ComplianceReport", "ComplianceEvents", "Customers", "ServiceDiscounts", "Campaigns", "Promotions", "CustomerCredit", "AppReleases", "OutstandingFees", "StorageFeePolicies", "SupportTickets", "MissedPickupRefunds", "Referrals"],
+  tagTypes: ["ServiceConfig", "SupportContact", "PlatformOperationalHours", "RuntimeSettings", "RevenueRampPolicy", "Orders", "Coupons", "Banners", "AccountDeletionReasons", "ReviewReasonCodes", "ShopReviews", "ShopRatingsReport", "PendingAgents", "RejectedAgents", "AgentRegistration", "ShopVisits", "AgentSettlement", "NotifyLogs", "PaymentFailures", "AdminNotificationPreferences", "AdminAlerts", "ActionRequiredOrders", "RepairGarments", "RepairOptions", "Zones", "ZoneCatalog", "FailAttemptInstructions", "FailAttemptReasons", "Shops", "ShopAssignmentPolicy", "ShopPrinter", "ComplianceReport", "ComplianceEvents", "Customers", "ServiceDiscounts", "Campaigns", "Promotions", "CustomerCredit", "AppReleases", "OutstandingFees", "StorageFeePolicies", "SupportTickets", "MissedPickupRefunds", "Referrals"],
 
   endpoints: (builder) => {
     const reportQueryString = (params = {}) => {
@@ -1304,6 +1304,21 @@ export const api = createApi({
         body,
       }),
       invalidatesTags: ["AdminNotificationPreferences"],
+    }),
+
+    getAdminAlerts: builder.query({
+      query: () => ({ url: "admin/notification-preferences/alerts", method: "GET" }),
+      providesTags: ["AdminAlerts"],
+    }),
+
+    /** One alert by id; without an id all of them. */
+    markAdminAlertsRead: builder.mutation({
+      query: (id) => ({
+        url: "admin/notification-preferences/alerts/read",
+        method: "POST",
+        body: id ? { id } : {},
+      }),
+      invalidatesTags: ["AdminAlerts"],
     }),
 
     demoAdminNotificationAlert: builder.mutation({
@@ -3412,6 +3427,8 @@ export const {
   useGetAdminNotificationPreferencesQuery,
   useUpdateAdminNotificationPreferencesMutation,
   useDemoAdminNotificationAlertMutation,
+  useGetAdminAlertsQuery,
+  useMarkAdminAlertsReadMutation,
   useRegisterAdminFcmTokenMutation,
   useGetServiceComparisonQuery,
   useConfirmCashRemittanceMutation,

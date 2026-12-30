@@ -1,5 +1,6 @@
 import { onMessage } from "firebase/messaging";
 import { adminAlertPath } from "./adminAlertPath.mjs";
+import { announcer } from "./alertBell.mjs";
 import { getMessagingInstance } from "./firebase";
 import {
   requestDeviceToken,
@@ -68,6 +69,8 @@ export async function startAdminForegroundNotifications({ onNotify, onOpen } = {
   onMessage(messaging, (payload) => {
     const { title, body } = extractTitleBody(payload);
     const path = adminAlertPath(payload.data);
+    // The bell may have shown this one already.
+    if (!announcer.claim(payload.data?.alertId)) return;
 
     if (typeof current.onNotify === "function") {
       try {

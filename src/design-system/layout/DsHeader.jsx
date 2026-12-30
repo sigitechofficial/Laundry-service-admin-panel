@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { DS_NAV, childMatchesPath, itemMatchesPath, isGroupOpenPath } from "../nav";
 import DsIcon from "../icons";
+import AlertBell from "./AlertBell";
 import DeploymentInfo from "../../components/ui/DeploymentInfo";
 import { clearAuthTokens, getUserProfile } from "../../utilities/authStorage";
 import { useAdminLogoutMutation } from "../../store/services/api";
@@ -105,18 +106,7 @@ export default function DsHeader({ onMenu }) {
         <div className="jd-top-build">
           <DeploymentInfo variant="header" />
         </div>
-        <button
-          type="button"
-          className="jd-icon-btn"
-          aria-label="Alert settings"
-          title="Alert settings"
-          onClick={() => navigate("/admin-notification-settings")}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M6 8a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9" />
-            <path d="M10 21a2 2 0 0 0 4 0" />
-          </svg>
-        </button>
+        <AlertBell />
         <div className="jd-account" ref={menuRef}>
           <button
             type="button"
