@@ -324,9 +324,16 @@ export default function IssueRefundModal({
                   onChange={(value) => setMode(value)}
                   options={[
                     { value: "full", label: "Full remaining" },
-                    { value: "partial", label: "Partial amount" },
+                    ...(preview.partialBlockedReason
+                      ? []
+                      : [{ value: "partial", label: "Partial amount" }]),
                   ]}
                 />
+                {preview.partialBlockedReason ? (
+                  <p style={{ margin: "6px 0 0", fontSize: 12, color: "#64748B" }}>
+                    {preview.partialBlockedReason}
+                  </p>
+                ) : null}
               </Field>
               <Field label="Amount" htmlFor="refund-amount">
                 <Input

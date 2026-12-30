@@ -74,6 +74,15 @@ describe("give compensation form", () => {
     assert.notEqual(newRequestId(), newRequestId());
   });
 
+  it("lets only the full amount go back before the order is delivered and paid", () => {
+    const why = "A partial refund is possible after the order is delivered and paid.";
+    const options = { ...OPTIONS, order: { ...OPTIONS.order, partialBlockedReason: why } };
+    const cash = (amount) => form({ kind: "refund_cash", payer: "platform", amount });
+    assert.equal(validateCompensationForm(cash("5"), options), why);
+    assert.equal(validateCompensationForm(cash("40"), options), null);
+    assert.equal(validateCompensationForm(cash("5"), OPTIONS), null);
+  });
+
   it("describes what was given and who paid", () => {
     assert.equal(payerText({ kind: "credit", shopShare: 6, platformShare: 4 }, money), "Shop £6.00 · platform £4.00");
     assert.equal(payerText({ kind: "credit", shopShare: 8, platformShare: 0 }, money), "Shop £8.00");

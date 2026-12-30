@@ -116,6 +116,13 @@ export function validateCompensationForm(form, options = {}) {
     if (Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-6) return "The amount can have at most 2 decimals.";
     if (form.kind === "refund_card" && amount > (Number(options.order?.refundable?.card) || 0) + 1e-9) return "That is more than can go back to the card.";
     if (form.kind === "refund_cash" && amount > (Number(options.order?.refundable?.cash) || 0) + 1e-9) return "That is more than the cash collected.";
+    if (
+      (form.kind === "refund_card" || form.kind === "refund_cash") &&
+      options.order?.partialBlockedReason &&
+      amount < (Number(options.order.refundable?.total) || 0) - 0.009
+    ) {
+      return options.order.partialBlockedReason;
+    }
     if (form.recipient === "customer") {
       if (form.payer !== "platform" && !options.shop) return "This ticket has no shop, so only the platform can pay.";
       if (form.payer === "both") {
