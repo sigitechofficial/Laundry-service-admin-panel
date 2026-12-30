@@ -9,7 +9,7 @@ export default function NoShowPolicy() {
   const { canCreate } = useAccess("policiesManagement");
 
   return (
-    <div style={{ display: "grid", gap: 20 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20 }}>
       <PageHeader
         title="No Show Policy"
         description="Fees and rules when a customer is not present for pickup or delivery."

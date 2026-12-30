@@ -9,7 +9,6 @@ import {
   DirectoryClearButton,
   DirectoryExportButton,
   DirectorySearch,
-  DirectoryStatusPill,
   DirectoryTableWrap,
   DirectoryToolSelect,
   DirectoryToolbar,
@@ -18,20 +17,36 @@ import {
 import { useCsvExport } from "../../hooks/useCsvExport";
 import { csvFormat } from "../../utilities/csvExport";
 import {
-  PolicyDetailRow,
-  PolicyDetailSection,
-  PolicyDetailStack,
+  PolicyFeeSummary,
   PolicyIdentity,
   PolicyMeta,
-  PolicyMoney,
+  PolicyStatus,
+  PolicyView,
 } from "./policy-ui";
 import {
-  formatPolicyBool,
+  PolicyBasicsSection,
+  PolicyFormGrid,
+  PolicyFormPreview,
+  PolicyFormSection,
+  PolicyNumberField,
+  PolicySelectField,
+  PolicySwitchField,
+} from "./policy-form";
+import styles from "./PoliciesDirectory.module.css";
+import {
+  inputValue,
+  noShowConfigOf,
+  noShowRules,
+  noShowSummary,
+  numberOr,
+} from "./policyRules";
+import {
   formatPolicyDate,
   formatPolicyMoney,
+  policyBasicsPayload,
   resolvePolicyCurrencySymbol,
 } from "./policyUtils";
-import { useForm, Controller } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import useToaster from "../../components/ui/Toaster";
 import { showFirstFormError } from "./policyFormErrors";
 import {
@@ -56,12 +71,6 @@ import dayjs from "dayjs";
 import { useSelector } from "react-redux";
 import { useAccess } from "../../utilities/useAccess";
 
-/**
- * Settings the backend does not use yet are hidden (not deleted) so admins aren't misled into
- * thinking they work: storage fee, call/SMS minutes, waivers. Set to true once they are applied.
- */
-const SHOW_INACTIVE_SETTINGS = false;
-
 const SEARCH_DEBOUNCE_MS = 400;
 
 /** CSV columns operate on the raw API policy row plus a resolved `zoneName`. */
@@ -71,38 +80,38 @@ const NO_SHOW_CSV_COLUMNS = [
   { header: "Description", value: (p) => p?.description || "" },
   { header: "Zone", value: (p) => p?.zoneName || "" },
   { header: "Zone ID", value: (p) => p?.zoneId ?? "" },
-  { header: "Currency", value: (p) => p?.noShowPolicyConfig?.currency || "" },
-  { header: "Fee type", value: (p) => p?.noShowPolicyConfig?.feeType || "" },
-  { header: "Unified fee", value: (p) => csvFormat.bool(p?.noShowPolicyConfig?.useUnifiedFee) },
-  { header: "Pickup no-show fee", value: (p) => csvFormat.money(p?.noShowPolicyConfig?.pickupNoShowFee) },
+  { header: "Currency", value: (p) => noShowConfigOf(p).currency || "" },
+  { header: "Fee type", value: (p) => noShowConfigOf(p).feeType || "" },
+  { header: "Unified fee", value: (p) => csvFormat.bool(noShowConfigOf(p).useUnifiedFee) },
+  { header: "Pickup no-show fee", value: (p) => csvFormat.money(noShowConfigOf(p).pickupNoShowFee) },
   {
     header: "Delivery no-show fee",
-    value: (p) => csvFormat.money(p?.noShowPolicyConfig?.deliveryNoShowFee),
+    value: (p) => csvFormat.money(noShowConfigOf(p).deliveryNoShowFee),
   },
-  { header: "Storage fee / day", value: (p) => csvFormat.money(p?.noShowPolicyConfig?.storageFeePerDay) },
-  { header: "Percentage fee", value: (p) => p?.noShowPolicyConfig?.percentageFee ?? "" },
-  { header: "Enabled for pickup", value: (p) => csvFormat.bool(p?.noShowPolicyConfig?.enableForPickup) },
+  { header: "Storage fee / day", value: (p) => csvFormat.money(noShowConfigOf(p).storageFeePerDay) },
+  { header: "Percentage fee", value: (p) => noShowConfigOf(p).percentageFee ?? "" },
+  { header: "Enabled for pickup", value: (p) => csvFormat.bool(noShowConfigOf(p).enableForPickup) },
   {
     header: "Enabled for delivery",
-    value: (p) => csvFormat.bool(p?.noShowPolicyConfig?.enableForDelivery),
+    value: (p) => csvFormat.bool(noShowConfigOf(p).enableForDelivery),
   },
-  { header: "Grace minutes on site", value: (p) => p?.noShowPolicyConfig?.graceMinutesOnSite ?? "" },
-  { header: "Driver late SLA (min)", value: (p) => p?.noShowPolicyConfig?.driverLateSLA ?? "" },
-  { header: "Waive fee if driver late", value: (p) => csvFormat.bool(p?.noShowPolicyConfig?.waiveFeeIfDriverLate) },
-  { header: "Waiver type", value: (p) => p?.noShowPolicyConfig?.waiverType || "" },
+  { header: "Grace minutes on site", value: (p) => noShowConfigOf(p).graceMinutesOnSite ?? "" },
+  { header: "Driver late SLA (min)", value: (p) => noShowConfigOf(p).driverLateSLA ?? "" },
+  { header: "Waive fee if driver late", value: (p) => csvFormat.bool(noShowConfigOf(p).waiveFeeIfDriverLate) },
+  { header: "Waiver type", value: (p) => noShowConfigOf(p).waiverType || "" },
   {
     header: "Absolute waiver",
-    value: (p) => csvFormat.money(p?.noShowPolicyConfig?.absoluteWaiverAmount),
+    value: (p) => csvFormat.money(noShowConfigOf(p).absoluteWaiverAmount),
   },
-  { header: "Percentage waiver", value: (p) => p?.noShowPolicyConfig?.percentageWaiverAmount ?? "" },
+  { header: "Percentage waiver", value: (p) => noShowConfigOf(p).percentageWaiverAmount ?? "" },
   {
     header: "Auto-forgive first no-show",
-    value: (p) => csvFormat.bool(p?.noShowPolicyConfig?.autoForgiveFirstNoShow),
+    value: (p) => csvFormat.bool(noShowConfigOf(p).autoForgiveFirstNoShow),
   },
-  { header: "Auto-forgive count", value: (p) => p?.noShowPolicyConfig?.autoForgiveCount ?? "" },
-  { header: "Auto-forgive period (days)", value: (p) => p?.noShowPolicyConfig?.autoForgivePeriod ?? "" },
-  { header: "Per-customer cap", value: (p) => p?.noShowPolicyConfig?.perCustomerCap ?? "" },
-  { header: "Cap window (days)", value: (p) => p?.noShowPolicyConfig?.capWindowDays ?? "" },
+  { header: "Auto-forgive count", value: (p) => noShowConfigOf(p).autoForgiveCount ?? "" },
+  { header: "Auto-forgive period (days)", value: (p) => noShowConfigOf(p).autoForgivePeriod ?? "" },
+  { header: "Per-customer cap", value: (p) => noShowConfigOf(p).perCustomerCap ?? "" },
+  { header: "Cap window (days)", value: (p) => noShowConfigOf(p).capWindowDays ?? "" },
   { header: "Active", value: (p) => csvFormat.bool(p?.isActive) },
   { header: "Default", value: (p) => csvFormat.bool(p?.isDefault) },
   { header: "Effective from", value: (p) => csvFormat.date(p?.effectiveFrom) },
@@ -110,6 +119,36 @@ const NO_SHOW_CSV_COLUMNS = [
   { header: "Created", value: (p) => csvFormat.dateTime(p?.createdAt) },
   { header: "Updated", value: (p) => csvFormat.dateTime(p?.updatedAt) },
 ];
+
+/** What the form saves. Settings without a box (storage fee, waivers…) are sent back unchanged. */
+function toPayload(data) {
+  return {
+    ...policyBasicsPayload(data),
+    enableForPickup: Boolean(data.enableForPickup),
+    enableForDelivery: Boolean(data.enableForDelivery),
+    useUnifiedFee: Boolean(data.useUnifiedFee),
+    feeType: data.feeType,
+    currency: data.currency || null,
+    pickupNoShowFee: numberOr(data.pickupNoShowFee, 0),
+    deliveryNoShowFee: numberOr(data.deliveryNoShowFee, 0),
+    storageFeePerDay: numberOr(data.storageFeePerDay, 0),
+    percentageFee: numberOr(data.percentageFee, 0),
+    graceMinutesOnSite: numberOr(data.graceMinutesOnSite, 0),
+    driverLateSLA: numberOr(data.driverLateSLA, 0),
+    waiveFeeIfDriverLate: data.waiveFeeIfDriverLate !== false,
+    callsMinutes: numberOr(data.callsMinutes, 0),
+    smsMinutes: numberOr(data.smsMinutes, 0),
+    waiverType: data.waiverType,
+    absoluteWaiverAmount: numberOr(data.absoluteWaiverAmount, 0),
+    percentageWaiverAmount: numberOr(data.percentageWaiverAmount, 0),
+    autoForgiveFirstNoShow: Boolean(data.autoForgiveFirstNoShow),
+    autoForgiveCount: numberOr(data.autoForgiveCount, 0),
+    autoForgivePeriod: numberOr(data.autoForgivePeriod, 0),
+    requirePaymentAfterCap: Boolean(data.requirePaymentAfterCap),
+    perCustomerCap: numberOr(data.perCustomerCap, 0),
+    capWindowDays: numberOr(data.capWindowDays, 0),
+  };
+}
 
 export default function NoShowPolicyContent({
   onAddButtonRef,
@@ -278,7 +317,6 @@ export default function NoShowPolicyContent({
     reset,
     watch,
     setValue,
-    formState: { errors },
   } = useForm({
     defaultValues: {
       name: "",
@@ -316,10 +354,35 @@ export default function NoShowPolicyContent({
     },
   });
 
-  const useUnifiedFee = watch("useUnifiedFee");
-  const feeType = watch("feeType");
-  const waiverType = watch("waiverType");
-  const watchedZoneId = watch("zoneId");
+
+  /** The policy's currency follows its zone. */
+  const handleZonePicked = (zoneId) => {
+    const apply = (code) => {
+      if (code) setValue("currency", code, { shouldDirty: true });
+    };
+    const known = currencyCodeFromZone(
+      zonesList.find((z) => String(z.id) === String(zoneId)),
+      currencyUnitsList
+    );
+    if (known) {
+      apply(known);
+      return;
+    }
+    fetchZoneById(zoneId)
+      .unwrap()
+      .then((res) => apply(currencyCodeFromZone(unwrapZoneFromApiResponse(res), currencyUnitsList)))
+      .catch(() => {});
+  };
+
+  /** Money in the currency of the zone chosen in the form. */
+  const formValues = watch();
+  const formSymbol = resolvePolicyCurrencySymbol({
+    zone: zonesList.find((z) => String(z.id) === String(formValues.zoneId)),
+    code: formValues.currency,
+    currencyUnits: currencyUnitsList,
+  });
+  const formMoney = (amount) => formatPolicyMoney(amount, formSymbol, formValues.currency);
+  const formConfig = modalOpen ? toPayload(formValues) : {};
 
   const columns = [
     {
@@ -333,20 +396,22 @@ export default function NoShowPolicyContent({
       ),
     },
     {
-      key: "isActive",
-      header: "Status",
+      key: "rules",
+      header: "What the customer pays",
+      width: 400,
       render: (row) => (
-        <DirectoryStatusPill active={isPolicyConsideredActive(row)} />
+        <PolicyFeeSummary
+          lines={noShowSummary(noShowConfigOf(row._rawPolicy), (amount) =>
+            formatPolicyMoney(amount, row.currencySymbol, row.currency)
+          )}
+        />
       ),
     },
     {
-      key: "pickupNoShowFee",
-      header: "Fee",
-      render: (row) => (
-        <PolicyMoney>
-          {formatPolicyMoney(row.pickupNoShowFee, row.currencySymbol, row.currency)}
-        </PolicyMoney>
-      ),
+      key: "isActive",
+      header: "Status",
+      width: 210,
+      render: (row) => <PolicyStatus policy={row._rawPolicy} />,
     },
     {
       key: "updatedAt",
@@ -368,7 +433,7 @@ export default function NoShowPolicyContent({
 
   // Prepare table data
   const policiesData = policies?.map((policy, index) => {
-    const config = policy.noShowPolicyConfig || {};
+    const config = noShowConfigOf(policy);
     const zone =
       policy.zone ||
       zonesList.find((z) => String(z.id) === String(policy.zoneId)) ||
@@ -431,7 +496,7 @@ export default function NoShowPolicyContent({
       perCustomerCap: config.perCustomerCap || 0,
       capWindowDays: config.capWindowDays || null,
       // Keep original config for edit functionality
-      noShowPolicyConfig: policy.noShowPolicyConfig,
+      noShowConfig: config,
       _rawPolicy: policy,
     };
   }) || [];
@@ -486,7 +551,7 @@ export default function NoShowPolicyContent({
 
   const handleEdit = (policy) => {
     setEditingPolicy(policy);
-    const config = policy.noShowPolicyConfig || {};
+    const config = noShowConfigOf(policy);
     reset({
       name: policy.name || "",
       description: policy.description || "",
@@ -511,25 +576,25 @@ export default function NoShowPolicyContent({
           currencyUnitsList
         ) ||
         "",
-      pickupNoShowFee: config.pickupNoShowFee?.toString() || "",
-      deliveryNoShowFee: config.deliveryNoShowFee?.toString() || "",
-      storageFeePerDay: config.storageFeePerDay?.toString() || "",
-      percentageFee: config.percentageFee?.toString() || "",
-      graceMinutesOnSite: config.graceMinutesOnSite?.toString() || "",
-      driverLateSLA: config.driverLateSLA?.toString() || "",
+      pickupNoShowFee: inputValue(config.pickupNoShowFee),
+      deliveryNoShowFee: inputValue(config.deliveryNoShowFee),
+      storageFeePerDay: inputValue(config.storageFeePerDay),
+      percentageFee: inputValue(config.percentageFee),
+      graceMinutesOnSite: inputValue(config.graceMinutesOnSite),
+      driverLateSLA: inputValue(config.driverLateSLA),
       waiveFeeIfDriverLate: config.waiveFeeIfDriverLate ?? true,
-      callsMinutes: config.callsMinutes?.toString() || "",
-      smsMinutes: config.smsMinutes?.toString() || "",
+      callsMinutes: inputValue(config.callsMinutes),
+      smsMinutes: inputValue(config.smsMinutes),
       // Delivery Options section removed from UI
       waiverType: config.waiverType || "absolute",
-      absoluteWaiverAmount: config.absoluteWaiverAmount?.toString() || "",
-      percentageWaiverAmount: config.percentageWaiverAmount?.toString() || "",
+      absoluteWaiverAmount: inputValue(config.absoluteWaiverAmount),
+      percentageWaiverAmount: inputValue(config.percentageWaiverAmount),
       autoForgiveFirstNoShow: config.autoForgiveFirstNoShow ?? true,
-      autoForgiveCount: config.autoForgiveCount?.toString() || "",
-      autoForgivePeriod: config.autoForgivePeriod?.toString() || "",
+      autoForgiveCount: inputValue(config.autoForgiveCount),
+      autoForgivePeriod: inputValue(config.autoForgivePeriod),
       requirePaymentAfterCap: config.requirePaymentAfterCap ?? true,
-      perCustomerCap: config.perCustomerCap?.toString() || "",
-      capWindowDays: config.capWindowDays?.toString() || "",
+      perCustomerCap: inputValue(config.perCustomerCap),
+      capWindowDays: inputValue(config.capWindowDays),
     });
     setModalOpen(true);
   };
@@ -649,46 +714,7 @@ export default function NoShowPolicyContent({
   const onSubmit = async (data) => {
     let payload;
     try {
-      const effectiveFromUtc = data.effectiveFrom
-        ? dayjs(data.effectiveFrom).toDate().toISOString()
-        : dayjs().toDate().toISOString();
-      const effectiveToUtc = data.effectiveTo
-        ? dayjs(data.effectiveTo).toDate().toISOString()
-        : null;
-
-      payload = {
-        name: data.name,
-        description: data.description,
-        zoneId: data.zoneId ? parseInt(String(data.zoneId), 10) : null,
-        effectiveFrom: effectiveFromUtc,
-        effectiveTo: effectiveToUtc,
-        isActive: !!data.isActive,
-        isDefault: !!data.isDefault,
-        enableForPickup: data.enableForPickup,
-        enableForDelivery: data.enableForDelivery,
-        useUnifiedFee: data.useUnifiedFee,
-        feeType: data.feeType,
-        currency: data.currency || null,
-        pickupNoShowFee: data.pickupNoShowFee ? parseFloat(data.pickupNoShowFee) : 0,
-        deliveryNoShowFee: data.deliveryNoShowFee ? parseFloat(data.deliveryNoShowFee) : 0,
-        storageFeePerDay: data.storageFeePerDay ? parseFloat(data.storageFeePerDay) : 0,
-        percentageFee: data.percentageFee ? parseFloat(data.percentageFee) : 0,
-        graceMinutesOnSite: data.graceMinutesOnSite ? parseInt(data.graceMinutesOnSite) : 0,
-        driverLateSLA: data.driverLateSLA ? parseInt(data.driverLateSLA) : 0,
-        waiveFeeIfDriverLate: data.waiveFeeIfDriverLate !== false,
-        callsMinutes: data.callsMinutes ? parseInt(data.callsMinutes) : 0,
-        smsMinutes: data.smsMinutes ? parseInt(data.smsMinutes) : 0,
-        // Delivery Options removed from UI (not sent)
-        waiverType: data.waiverType,
-        absoluteWaiverAmount: data.absoluteWaiverAmount ? parseFloat(data.absoluteWaiverAmount) : 0,
-        percentageWaiverAmount: data.percentageWaiverAmount ? parseFloat(data.percentageWaiverAmount) : 0,
-        autoForgiveFirstNoShow: data.autoForgiveFirstNoShow,
-        autoForgiveCount: data.autoForgiveCount ? parseInt(data.autoForgiveCount) : 0,
-        autoForgivePeriod: data.autoForgivePeriod ? parseInt(data.autoForgivePeriod) : 0,
-        requirePaymentAfterCap: data.requirePaymentAfterCap,
-        perCustomerCap: data.perCustomerCap ? parseInt(data.perCustomerCap) : 0,
-        capWindowDays: data.capWindowDays ? parseInt(data.capWindowDays) : 0,
-      };
+      payload = toPayload(data);
 
       if (editingPolicy) {
         await updateNoShowPolicy({ id: editingPolicy.id, body: payload }).unwrap();
@@ -749,7 +775,7 @@ export default function NoShowPolicyContent({
       ? zoneOptions.find((z) => String(z.value) === String(overlapZoneId))?.label ||
         `Zone #${overlapZoneId}`
       : "";
-  const viewingConfig = viewingPolicy?.noShowPolicyConfig || {};
+  const viewingConfig = noShowConfigOf(viewingPolicy);
   const viewingZone =
     viewingPolicy?.zone ||
     zonesList.find((z) => String(z.id) === String(viewingPolicy?.zoneId)) ||
@@ -764,6 +790,7 @@ export default function NoShowPolicyContent({
     code: viewingCurrency,
     currencyUnits: currencyUnitsList,
   });
+  const viewingMoney = (amount) => formatPolicyMoney(amount, viewingSymbol, viewingCurrency);
 
   if (isLoading) {
     return <Delay />;
@@ -866,456 +893,132 @@ export default function NoShowPolicyContent({
       {/* Add/Edit Modal */}
       <Modal
         open={modalOpen}
-        title={editingPolicy ? "EDIT NO SHOW POLICY" : "NO SHOW POLICY"}
+        title={editingPolicy ? "Edit no-show policy" : "Add no-show policy"}
         onClose={handleClose}
-        size={"xl"}
+        size="xl"
+        closeOnBackdrop={false}
         primaryLabel={isSubmitting ? "Saving…" : "Save"}
-        secondaryLabel={"Cancel"}
+        secondaryLabel="Cancel"
         onPrimary={handleSubmit(onSubmit, showFirstFormError(showError))}
         primaryDisabled={Boolean(isSubmitting)}
-
       >
-
-          <div className="flex flex-col gap-6">
-          {/* Basic Information */}
-          <div>
-            <h3 style={{ margin: 0 }}>
-              Basic Information
-            </h3>
-            <p style={{ margin: 0, color: "var(--muted)" }}>
-              Configure the fundamental settings for this no-show policy, including name, description, and activation status.
-            </p>
-            <div className="flex flex-col gap-4">
-              <Controller
-                name="name"
-                control={control}
-                rules={{ required: "Policy name is required" }}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Policy Name*"} hint={editingPolicy
-                        ? "Policy name/identifier. This is a required field and must be unique."
-                        : "Policy name is auto-generated and cannot be edited."}>
-                      <Input placeholder={"Enter policy name"} value={value || ""} onChange={(e) => onChange(e.target.value)} disabled={!editingPolicy} />
-                    </Field>
-                )}
-              />
-              <Controller
-                name="description"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Description"} hint={"Policy description or notes. Optional field to provide additional context about the policy."}>
-                      <Input placeholder={"Enter description"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
-              />
-              <Controller
-                name="zoneId"
-                control={control}
-                rules={{ required: "Zone is required" }}
-                render={({ field: { onChange, value } }) => (
-                  <div>
-                    <Field label={"Zone*"} hint={"Select which zone this policy applies to."}>
-                      <Select aria-label={"Zone*"} value={value || ""} onChange={(next) => ((e) => {
-                        const newZoneId = String(e?.target?.value ?? e ?? "");
-                        onChange(newZoneId);
-                        if (!newZoneId) return;
-                        const z = zonesList.find((zone) => String(zone.id) === String(newZoneId));
-                        let code = currencyCodeFromZone(z, currencyUnitsList);
-                        const apply = (c) => {
-                          if (c) {
-                            setValue("currency", c, {
-                              shouldDirty: true,
-                              shouldTouch: true,
-                              shouldValidate: true,
-                            });
-                          }
-                        };
-                        if (code) {
-                          apply(code);
-                          return;
-                        }
-                        fetchZoneById(newZoneId)
-                          .unwrap()
-                          .then((res) => {
-                            const detail = unwrapZoneFromApiResponse(res);
-                            apply(currencyCodeFromZone(detail, currencyUnitsList));
-                          })
-                          .catch(() => {});
-                      })({ target: { value: next } })} options={zoneOptions} placeholder={"Select zone"} />
-                    </Field>
-                    {errors.zoneId && (
-                      <p style={{ margin: 0, color: "var(--danger-700)" }}>
-                        {errors.zoneId.message}
-                      </p>
-                    )}
-                  </div>
-                )}
-              />
-              <div className="grid grid-cols-2 gap-4">
-                <Controller
-                  name="effectiveFrom"
-                  control={control}
-                  render={({ field: { onChange, value } }) => (
-                    <div>
-                      <div>
-                        <p style={{ margin: 0 }}>
-                          Effective From
-                        </p>
-                      </div>
-                      <Input type="date" value={value && dayjs(value).isValid() ? dayjs(value).format("YYYY-MM-DD") : ""} onChange={(e) => onChange(e.target.value ? dayjs(e.target.value) : null)} />
-                    </div>
-                  )}
-                />
-                <Controller
-                  name="effectiveTo"
-                  control={control}
-                  render={({ field: { onChange, value } }) => (
-                    <div>
-                      <div>
-                        <p style={{ margin: 0 }}>
-                          Effective To
-                        </p>
-                      </div>
-                      <Input type="date" value={value && dayjs(value).isValid() ? dayjs(value).format("YYYY-MM-DD") : ""} onChange={(e) => onChange(e.target.value ? dayjs(e.target.value) : null)} />
-                    </div>
-                  )}
-                />
-              </div>
-            </div>
-          </div>
-
-          <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "16px 0" }} />
-
-          {/* Enablement Settings */}
-          <div>
-            <h3 style={{ margin: 0 }}>
-              Enablement Settings
-            </h3>
-            <p style={{ margin: 0, color: "var(--muted)" }}>
-              Specify which order types this no-show policy applies to. Enable the policy for pickup orders, delivery orders, or both, and choose whether to use unified fees.
-            </p>
-            <div className="flex flex-col gap-4">
-              <Controller
-                name="enableForPickup"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <div className="flex items-center gap-2">
-                    <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
-                    <span title={"Enable no-show policy for pickup orders. When enabled, this policy will apply to pickup order no-shows."}>{"Enable For Pickup"}</span>
-                  </div>
-                )}
-              />
-              <Controller
-                name="enableForDelivery"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <div className="flex items-center gap-2">
-                    <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
-                    <span title={"Enable no-show policy for delivery orders. When enabled, this policy will apply to delivery order no-shows."}>{"Enable For Delivery"}</span>
-                  </div>
-                )}
-              />
-              <Controller
-                name="useUnifiedFee"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <div className="flex items-center gap-2">
-                    <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
-                    <span title={"Use unified fee for both pickup and delivery. When enabled, the same fee amount applies to both pickup and delivery no-shows."}>{"Use Unified Fee"}</span>
-                  </div>
-                )}
-              />
-            </div>
-          </div>
-
-          <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "16px 0" }} />
-
-          {/* Fee Configuration */}
-          <div>
-            <h3 style={{ margin: 0 }}>
-              Fee Configuration
-            </h3>
-            <p style={{ margin: 0, color: "var(--muted)" }}>
-              Define the fee structure for no-show charges. Set absolute amounts, percentage-based fees, storage fees, and choose between unified or separate fees for pickup and delivery.
-            </p>
-            <div className="flex flex-col gap-4">
-              <Controller
-                name="feeType"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Fee Type"} hint={"Fee calculation type. Choose 'Absolute' for fixed amount fees or 'Percentage' for percentage-based fees."}>
-                      <Select aria-label={"Fee Type"} value={value} onChange={(next) => ((e) => onChange(e.target.value))({ target: { value: next } })} options={[
-                      { value: "absolute", label: "Absolute" },
-                      { value: "percentage", label: "Percentage" },
-                    ]} placeholder={"Select Fee Type"} />
-                    </Field>
-                )}
-              />
-              <Controller
-                name="currency"
-                control={control}
-                render={({ field: { value } }) => (
-                  <Field label={"Currency"} hint={"Currency follows the selected zone. Change the zone to change currency."}>
-                      <Input placeholder={watchedZoneId ? "Set from zone" : "Select zone first"} value={value ?? ""} onChange={() => {}} disabled={true} />
-                    </Field>
-                )}
-              />
-              {!useUnifiedFee && (
-                <>
-                  <Controller
-                    name="pickupNoShowFee"
+        <div className={styles.form}>
+          <PolicyBasicsSection
+            control={control}
+            editing={editingPolicy}
+            zoneOptions={zoneOptions}
+            onZonePicked={handleZonePicked}
+            currencyLabel={formValues.currency}
+          />
+          <PolicyFormSection
+            title="No-show fee"
+            description="Charged when the driver came at the booked time and nobody was there."
+          >
+            <PolicyFormGrid>
+              <PolicySwitchField control={control} name="enableForPickup" label="Charge missed collections" />
+              <PolicySwitchField control={control} name="enableForDelivery" label="Charge missed deliveries" />
+            </PolicyFormGrid>
+            {formValues.enableForPickup || formValues.enableForDelivery ? (
+              <>
+                <PolicyFormGrid>
+                  <PolicySelectField
                     control={control}
-                    render={({ field: { onChange, value } }) => (
-                      <Field label={"Pickup No-Show Fee"} hint={"No-show fee for pickup orders in absolute amount. Default: 15.00"}>
-                      <Input type={"number"} placeholder={"Enter pickup no-show fee"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                    )}
+                    name="feeType"
+                    label="How the fee is worked out"
+                    options={[
+                      { value: "absolute", label: "Fixed amount" },
+                      { value: "percentage", label: "Percentage of the order" },
+                      { value: "both", label: "Fixed amount + percentage" },
+                    ]}
                   />
-                  <Controller
-                    name="deliveryNoShowFee"
-                    control={control}
-                    render={({ field: { onChange, value } }) => (
-                      <Field label={"Delivery No-Show Fee"} hint={"No-show fee for delivery orders in absolute amount. Default: 20.00"}>
-                      <Input type={"number"} placeholder={"Enter delivery no-show fee"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                    )}
-                  />
-                </>
-              )}
-              {useUnifiedFee && (
-                <Controller
-                  name="pickupNoShowFee"
-                  control={control}
-                  render={({ field: { onChange, value } }) => (
-                    <Field label={"No-Show Fee"} hint={"Unified no-show fee applied to both pickup and delivery orders when 'Use Unified Fee' is enabled."}>
-                      <Input type={"number"} placeholder={"Enter no-show fee"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                  )}
-                />
-              )}
-              {SHOW_INACTIVE_SETTINGS && (
-              <Controller
-                name="storageFeePerDay"
+                  {formValues.feeType !== "absolute" ? (
+                    <PolicyNumberField control={control} name="percentageFee" label="Percentage of the order" unit="%" max={100} required />
+                  ) : null}
+                </PolicyFormGrid>
+                {formValues.feeType !== "percentage" ? (
+                  <>
+                    <PolicySwitchField control={control} name="useUnifiedFee" label="Same fee for collection and delivery" />
+                    <PolicyFormGrid>
+                      <PolicyNumberField
+                        control={control}
+                        name="pickupNoShowFee"
+                        label={formValues.useUnifiedFee ? "No-show fee" : "Missed collection fee"}
+                        prefix={formSymbol}
+                        required
+                      />
+                      {!formValues.useUnifiedFee ? (
+                        <PolicyNumberField control={control} name="deliveryNoShowFee" label="Missed delivery fee" prefix={formSymbol} required />
+                      ) : null}
+                    </PolicyFormGrid>
+                  </>
+                ) : null}
+              </>
+            ) : null}
+          </PolicyFormSection>
+
+          <PolicyFormSection
+            title="When it counts as a no-show"
+            description="A customer is never charged for a visit we got wrong."
+          >
+            <PolicyFormGrid>
+              <PolicyNumberField
                 control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Storage Fee Per Day"} hint={"Daily storage fee for unclaimed orders. This fee is charged per day for orders that remain unclaimed. Default: 1.00"}>
-                      <Input type={"number"} placeholder={"Enter storage fee per day"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
-              />
-              )}
-              {feeType === "percentage" && (
-                <Controller
-                  name="percentageFee"
-                  control={control}
-                  render={({ field: { onChange, value } }) => (
-                    <Field label={"Percentage Fee (%)"} hint={"Percentage fee (e.g., 5.00 for 5%). Used when Fee Type is 'Percentage' or 'Both'."}>
-                      <Input type={"number"} placeholder={"Enter percentage fee"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                  )}
-                />
-              )}
-            </div>
-          </div>
-
-          <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "16px 0" }} />
-
-          {/* Timing Settings */}
-          <div>
-            <h3 style={{ margin: 0 }}>
-              Timing Settings
-            </h3>
-            <p style={{ margin: 0, color: "var(--muted)" }}>
-              Configure time-based rules for no-show detection. Set grace periods, driver SLA thresholds, and waiting times for calls and SMS notifications before a no-show is declared.
-            </p>
-            <div className="flex flex-col gap-4">
-              <Controller
                 name="graceMinutesOnSite"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Grace Minutes On Site"} hint={"Minutes to wait before no-show applies. The driver will wait this many minutes before considering it a no-show. Default: 15"}>
-                      <Input type={"number"} placeholder={"Enter grace minutes"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
+                label="Driver waits at the door"
+                unit="minutes"
+                hint="Counted from arrival, or from the booked time if the driver is early."
+                whole
+                required
               />
-              <Controller
-                name="driverLateSLA"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Driver Late SLA (Minutes)"} hint={"Driver late SLA in minutes - auto-waive if exceeded. If the driver arrives later than this time, the no-show fee is automatically waived. Default: 30"}>
-                      <Input type={"number"} placeholder={"Enter driver late SLA"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
-              />
-              <Controller
-                name="waiveFeeIfDriverLate"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <div className="flex items-center gap-2">
-                    <input type="checkbox" checked={value !== false} onChange={(e) => onChange(e.target.checked)} />
-                    <span title={"When ON, the customer is not penalized and gets a free reschedule if the driver arrives after the scheduled window (beyond the Driver Late SLA grace above). Turn OFF to always charge the no-show fee regardless of driver lateness."}>{"Waive Fee If Driver Arrives Late"}</span>
-                  </div>
-                )}
-              />
-              {SHOW_INACTIVE_SETTINGS && (
-              <Controller
-                name="callsMinutes"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Calls Minutes"} hint={"Minutes to wait before no-show applies for calls. Time to wait after making a call before considering it a no-show. Default: 5"}>
-                      <Input type={"number"} placeholder={"Enter calls minutes"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
-              />
-              )}
-              {SHOW_INACTIVE_SETTINGS && (
-              <Controller
-                name="smsMinutes"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"SMS Minutes"} hint={"Minutes to wait before no-show applies for SMS. Time to wait after sending an SMS before considering it a no-show. Default: 5"}>
-                      <Input type={"number"} placeholder={"Enter SMS minutes"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
-              />
-              )}
-            </div>
-          </div>
-
-          <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "16px 0" }} />
-
-          {SHOW_INACTIVE_SETTINGS && (<>
-          {/* Waiver Settings */}
-          <div>
-            <h3 style={{ margin: 0 }}>
-              Waiver Settings
-            </h3>
-            <p style={{ margin: 0, color: "var(--muted)" }}>
-              Configure automatic fee waivers based on order value or absolute amounts. Set thresholds that automatically waive no-show fees for smaller orders or specific conditions.
-            </p>
-            <div className="flex flex-col gap-4">
-              <Controller
-                name="waiverType"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Waiver Type"} hint={"Waiver calculation type. Choose 'Absolute' for fixed amount waivers or 'Percentage' for percentage-based waivers."}>
-                      <Select aria-label={"Waiver Type"} value={value} onChange={(next) => ((e) => onChange(e.target.value))({ target: { value: next } })} options={[
-                      { value: "absolute", label: "Absolute" },
-                      { value: "percentage", label: "Percentage" },
-                    ]} placeholder={"Select Waiver Type"} />
-                    </Field>
-                )}
-              />
-              {waiverType === "absolute" && (
-                <Controller
-                  name="absoluteWaiverAmount"
+            </PolicyFormGrid>
+            <PolicySwitchField
+              control={control}
+              name="waiveFeeIfDriverLate"
+              label="No fee when our driver was late"
+              hint="The customer can also reschedule for free."
+            />
+            {formValues.waiveFeeIfDriverLate ? (
+              <PolicyFormGrid>
+                <PolicyNumberField
                   control={control}
-                  render={({ field: { onChange, value } }) => (
-                    <Field label={"Absolute Waiver Amount"} hint={"Absolute amount for auto-waive. Used when Waiver Type is 'Absolute' or 'Both'. Orders below this amount will have fees automatically waived."}>
-                      <Input type={"number"} placeholder={"Enter absolute waiver amount"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                  )}
+                  name="driverLateSLA"
+                  label="Late means more than"
+                  unit="minutes"
+                  hint="After the booked time ends. 0 = any delay counts as late."
+                  whole
                 />
-              )}
-              {waiverType === "percentage" && (
-                <Controller
-                  name="percentageWaiverAmount"
-                  control={control}
-                  render={({ field: { onChange, value } }) => (
-                    <Field label={"Percentage Waiver Amount (%)"} hint={"Percentage of order value for auto-waive (e.g., 5.00 for 5%). Used when Waiver Type is 'Percentage' or 'Both'."}>
-                      <Input type={"number"} placeholder={"Enter percentage waiver amount"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                  )}
-                />
-              )}
-            </div>
-          </div>
+              </PolicyFormGrid>
+            ) : null}
+          </PolicyFormSection>
 
-          <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "16px 0" }} />
-          </>)}
+          <PolicyFormSection title="Free chances" description="Go easy on a customer who misses a visit once.">
+            <PolicySwitchField control={control} name="autoForgiveFirstNoShow" label="Forgive the first no-shows" />
+            {formValues.autoForgiveFirstNoShow ? (
+              <PolicyFormGrid>
+                <PolicyNumberField control={control} name="autoForgiveCount" label="How many are free" hint="Empty = 1." whole />
+                <PolicyNumberField control={control} name="autoForgivePeriod" label="In a period of" unit="days" hint="Empty = 30 days." whole />
+              </PolicyFormGrid>
+            ) : null}
+          </PolicyFormSection>
 
-          {/* Auto Forgive Settings */}
-          <div>
-            <h3 style={{ margin: 0 }}>
-              Auto Forgive Settings
-            </h3>
-            <p style={{ margin: 0, color: "var(--muted)" }}>
-              Automatically forgive no-show fees for customers within specified limits. Configure how many no-shows to forgive, over what time period, to provide leniency for occasional issues.
-            </p>
-            <div className="flex flex-col gap-4">
-              <Controller
-                name="autoForgiveFirstNoShow"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <div className="flex items-center gap-2">
-                    <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
-                    <span title={"Automatically forgive first no-show. When enabled, the first no-show for each customer is automatically forgiven without charging a fee. Default: true"}>{"Auto Forgive First No-Show"}</span>
-                  </div>
-                )}
-              />
-              <Controller
-                name="autoForgiveCount"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Auto Forgive Count"} hint={"Number of no-shows to auto-forgive. The system will automatically forgive this many no-shows per customer within the auto-forgive period. Default: 1"}>
-                      <Input type={"number"} placeholder={"Enter auto forgive count"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
-              />
-              <Controller
-                name="autoForgivePeriod"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Auto Forgive Period (Days)"} hint={"Period in days for auto-forgive. No-shows within this period will be automatically forgiven up to the auto-forgive count. Default: 30"}>
-                      <Input type={"number"} placeholder={"Enter auto forgive period"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
-              />
-            </div>
-          </div>
+          <PolicyFormSection title="Repeat no-shows" description="What happens when the same customer keeps missing visits.">
+            <PolicyFormGrid>
+              <PolicyNumberField control={control} name="perCustomerCap" label="Limit per customer" unit="no-shows" hint="Empty or 0 = no limit." whole />
+              <PolicyNumberField control={control} name="capWindowDays" label="In a period of" unit="days" hint="Empty = 90 days." whole />
+            </PolicyFormGrid>
+            <PolicySwitchField
+              control={control}
+              name="requirePaymentAfterCap"
+              label="Always charge after the limit"
+              hint="On = no more free chances. Off = no more fees after the limit."
+            />
+          </PolicyFormSection>
 
-          <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "16px 0" }} />
-
-          {/* Cap Settings */}
-          <div>
-            <h3 style={{ margin: 0 }}>
-              Cap Settings
-            </h3>
-            <p style={{ margin: 0, color: "var(--muted)" }}>
-              Set maximum limits on no-show charges per customer. Configure the maximum number of charges allowed within a time window and whether payment is required after reaching the cap.
-            </p>
-            <div className="flex flex-col gap-4">
-              <Controller
-                name="requirePaymentAfterCap"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <div className="flex items-center gap-2">
-                    <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
-                    <span title={"Require payment after cap is reached. When enabled, customers must pay outstanding fees before placing new orders once they reach the per-customer cap. Default: true"}>{"Require Payment After Cap"}</span>
-                  </div>
-                )}
-              />
-              <Controller
-                name="perCustomerCap"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Per Customer Cap"} hint={"Maximum charges per customer. The maximum number of no-show fees that can be charged to a single customer within the cap window. Default: 3"}>
-                      <Input type={"number"} placeholder={"Enter per customer cap"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
-              />
-              <Controller
-                name="capWindowDays"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Cap Window (Days)"} hint={"Window in days for cap calculation. The time period within which the per-customer cap is calculated. Default: 90"}>
-                      <Input type={"number"} placeholder={"Enter cap window days"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
-              />
-            </div>
-          </div>
+          <PolicyFormPreview
+            summary={noShowSummary(formConfig, formMoney)}
+            groups={noShowRules(formConfig, formMoney)}
+          />
         </div>
-
       </Modal>
 
       <Modal
@@ -1404,41 +1107,29 @@ export default function NoShowPolicyContent({
 
       <Modal
         open={viewModalOpen}
-        title="View no-show policy"
+        title="No-show policy"
         onClose={handleCloseView}
-        size="xl"
-        primaryLabel="Close"
+        size="lg"
         secondaryLabel="Close"
-        onPrimary={handleCloseView}
+        primaryLabel="Edit"
+        onPrimary={
+          canUpdate
+            ? () => {
+                const policy = viewingPolicy;
+                handleCloseView();
+                handleEdit(policy);
+              }
+            : undefined
+        }
       >
         {viewingPolicy ? (
-          <PolicyDetailStack>
-            <PolicyDetailSection title="Identity">
-              <PolicyDetailRow label="Policy name" value={viewingPolicy.name} />
-              <PolicyDetailRow label="Policy ID" value={viewingPolicy.id} />
-              <PolicyDetailRow label="Description" value={viewingPolicy.description} />
-              <PolicyDetailRow label="Zone" value={viewingZoneName} />
-              <PolicyDetailRow label="Status" value={viewingPolicy.isActive ? "Active" : "Inactive"} />
-              <PolicyDetailRow label="Effective from" value={formatPolicyDate(viewingPolicy.effectiveFrom)} />
-              <PolicyDetailRow label="Effective to" value={formatPolicyDate(viewingPolicy.effectiveTo)} />
-            </PolicyDetailSection>
-            <PolicyDetailSection title="Fees">
-              <PolicyDetailRow label="Currency" value={viewingCurrency || "—"} />
-              <PolicyDetailRow
-                label="Pickup fee"
-                value={formatPolicyMoney(viewingConfig.pickupNoShowFee, viewingSymbol, viewingCurrency)}
-              />
-              <PolicyDetailRow
-                label="Delivery fee"
-                value={formatPolicyMoney(viewingConfig.deliveryNoShowFee, viewingSymbol, viewingCurrency)}
-              />
-              <PolicyDetailRow
-                label="Storage fee / day"
-                value={formatPolicyMoney(viewingConfig.storageFeePerDay, viewingSymbol, viewingCurrency)}
-              />
-              <PolicyDetailRow label="Unified fee" value={formatPolicyBool(viewingConfig.useUnifiedFee)} />
-            </PolicyDetailSection>
-          </PolicyDetailStack>
+          <PolicyView
+            policy={viewingPolicy}
+            zoneName={viewingZoneName}
+            currencyLabel={viewingCurrency}
+            summary={noShowSummary(viewingConfig, viewingMoney)}
+            groups={noShowRules(viewingConfig, viewingMoney)}
+          />
         ) : null}
       </Modal>
 

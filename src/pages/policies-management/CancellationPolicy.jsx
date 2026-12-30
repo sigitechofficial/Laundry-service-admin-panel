@@ -10,7 +10,6 @@ import {
   DirectoryClearButton,
   DirectoryExportButton,
   DirectorySearch,
-  DirectoryStatusPill,
   DirectoryTableWrap,
   DirectoryToolSelect,
   DirectoryToolbar,
@@ -19,21 +18,36 @@ import {
 import { useCsvExport } from "../../hooks/useCsvExport";
 import { csvFormat } from "../../utilities/csvExport";
 import {
-  PolicyDetailRow,
-  PolicyDetailSection,
-  PolicyDetailStack,
+  PolicyFeeSummary,
   PolicyIdentity,
   PolicyMeta,
-  PolicyMoney,
+  PolicyStatus,
+  PolicyView,
 } from "./policy-ui";
 import {
-  formatPolicyBool,
+  PolicyBasicsSection,
+  PolicyFormGrid,
+  PolicyFormPreview,
+  PolicyFormSection,
+  PolicyNumberField,
+  PolicySelectField,
+  PolicySwitchField,
+} from "./policy-form";
+import styles from "./PoliciesDirectory.module.css";
+import {
+  cancellationConfigOf,
+  cancellationRules,
+  cancellationSummary,
+  inputValue,
+  numberOr,
+} from "./policyRules";
+import {
   formatPolicyDate,
-  formatPolicyDateTime,
   formatPolicyMoney,
+  policyBasicsPayload,
   resolvePolicyCurrencySymbol,
 } from "./policyUtils";
-import { useForm, Controller } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import useToaster from "../../components/ui/Toaster";
 import { showFirstFormError } from "./policyFormErrors";
 import {
@@ -59,12 +73,6 @@ import { Delay } from "../../components/shared/Loaders";
 import dayjs from "dayjs";
 import { useSelector } from "react-redux";
 import { useAccess } from "../../utilities/useAccess";
-/**
- * Settings the backend does not use yet are hidden (not deleted) so admins aren't misled into
- * thinking they work. Set to true once the backend applies them.
- */
-const SHOW_INACTIVE_SETTINGS = false;
-
 
 /** RTK unwrap shape is usually { data: { policies, pagination } } */
 function parseCancellationPoliciesPayload(response) {
@@ -146,6 +154,40 @@ function isPolicyConsideredActive(p) {
   const s = String(v).toLowerCase();
   if (s === "0" || s === "false" || s === "no") return false;
   return s === "1" || s === "true" || s === "yes";
+}
+
+const FEE_TYPES = [
+  { value: "absolute", label: "Fixed amount" },
+  { value: "percentage", label: "Percentage of what was paid" },
+];
+const PREPAID_HINT = "Of what the customer paid at booking: minimum order, service fee and tip.";
+
+const hoursToMinutes = (hours) => Math.round(numberOr(hours, 0) * 60);
+
+/** What the form saves. */
+function toPayload(data) {
+  const currency = data.currency || null;
+  const feeOf = (type, wanted, value) => (type === wanted ? numberOr(value, 0) : 0);
+  // One prepaid % after collection, saved in both columns so old and new readers agree.
+  const afterPercent = feeOf(data.unprocessedFeeType, "percentage", data.unprocessedFeeValue);
+  return {
+    ...policyBasicsPayload(data),
+    prePickupAbsoluteCurrency: currency,
+    prePickupAbsoluteAmount: feeOf(data.prePickupFeeType, "absolute", data.prePickupFeeValue),
+    prePickupPercentage: feeOf(data.prePickupFeeType, "percentage", data.prePickupFeeValue) || null,
+    prePickupFreeChargeWindowMinutes: hoursToMinutes(data.prePickupFreeChargeWindowMinutes),
+    prePickupFirstCancellationLeniency: Boolean(data.prePickupFirstCancellationLeniency),
+    unprocessedAbsoluteCurrency: currency,
+    unprocessedAbsoluteAmount: feeOf(data.unprocessedFeeType, "absolute", data.unprocessedFeeValue),
+    unprocessedPercentage: afterPercent || null,
+    unprocessedAfterPickupMinutes: hoursToMinutes(data.unprocessedAfterPickupMinutes),
+    unprocessedOrderValuePercentage: afterPercent,
+    allowCancelUnprocessed: Boolean(data.allowCancelUnprocessed),
+    courtesyWindowDays: numberOr(data.courtesyWindowDays, 0),
+    courtesyCapAmount: numberOr(data.courtesyCapAmount, 0),
+    courtesyCount: numberOr(data.courtesyCount, 0),
+    customerLeniencyEnabled: Boolean(data.customerLeniencyEnabled),
+  };
 }
 
 export default function CancellationPolicy() {
@@ -284,7 +326,6 @@ export default function CancellationPolicy() {
     reset,
     watch,
     setValue,
-    formState: { errors },
   } = useForm({
     defaultValues: {
       name: "",
@@ -316,9 +357,35 @@ export default function CancellationPolicy() {
   });
 
   // Watch the fee types to show/hide appropriate inputs
-  const prePickupFeeType = watch("prePickupFeeType");
-  const unprocessedFeeType = watch("unprocessedFeeType");
-  const watchedZoneId = watch("zoneId");
+
+  /** The policy's currency follows its zone. */
+  const handleZonePicked = (zoneId) => {
+    const apply = (code) => {
+      if (code) setValue("currency", code, { shouldDirty: true });
+    };
+    const known = currencyCodeFromZone(
+      zonesList.find((z) => String(z.id) === String(zoneId)),
+      currencyUnitsList
+    );
+    if (known) {
+      apply(known);
+      return;
+    }
+    fetchZoneById(zoneId)
+      .unwrap()
+      .then((res) => apply(currencyCodeFromZone(unwrapZoneFromApiResponse(res), currencyUnitsList)))
+      .catch(() => {});
+  };
+
+  /** Money in the currency of the zone chosen in the form. */
+  const formValues = watch();
+  const formSymbol = resolvePolicyCurrencySymbol({
+    zone: zonesList.find((z) => String(z.id) === String(formValues.zoneId)),
+    code: formValues.currency,
+    currencyUnits: currencyUnitsList,
+  });
+  const formMoney = (amount) => formatPolicyMoney(amount, formSymbol, formValues.currency);
+  const formConfig = modalOpen ? toPayload(formValues) : {};
 
   const columns = [
     {
@@ -332,18 +399,22 @@ export default function CancellationPolicy() {
       ),
     },
     {
-      key: "isActive",
-      header: "Status",
-      render: (row) => <DirectoryStatusPill active={row.isActive} />,
+      key: "rules",
+      header: "What the customer pays",
+      width: 400,
+      render: (row) => (
+        <PolicyFeeSummary
+          lines={cancellationSummary(cancellationConfigOf(row._rawPolicy), (amount) =>
+            formatPolicyMoney(amount, row.currencySymbol, row.prePickupAbsoluteCurrency)
+          )}
+        />
+      ),
     },
     {
-      key: "prePickupAbsoluteAmount",
-      header: "Fee",
-      render: (row) => (
-        <PolicyMoney>
-          {formatPolicyMoney(row.prePickupAbsoluteAmount, row.currencySymbol, row.prePickupAbsoluteCurrency)}
-        </PolicyMoney>
-      ),
+      key: "isActive",
+      header: "Status",
+      width: 210,
+      render: (row) => <PolicyStatus policy={row._rawPolicy} />,
     },
     {
       key: "updatedAt",
@@ -365,7 +436,7 @@ export default function CancellationPolicy() {
 
   // Prepare table data
   const policiesData = policies?.map((policy, index) => {
-    const config = policy.cancellationConfig || {};
+    const config = cancellationConfigOf(policy);
     const zone =
       policy.zone ||
       zonesList.find((z) => String(z.id) === String(policy.zoneId)) ||
@@ -533,7 +604,7 @@ export default function CancellationPolicy() {
 
   const handleEdit = (policy) => {
     setEditingPolicy(policy);
-    const config = policy.cancellationConfig || {};
+    const config = cancellationConfigOf(policy);
 
     // Determine fee type based on existing data (prefer percentage if both exist)
     const hasPercentage = config.prePickupPercentage && parseFloat(config.prePickupPercentage) > 0;
@@ -541,7 +612,7 @@ export default function CancellationPolicy() {
     const feeType = hasPercentage ? "percentage" : (hasAbsolute ? "absolute" : "absolute");
     const feeValue = hasPercentage
       ? config.prePickupPercentage?.toString()
-      : (hasAbsolute ? config.prePickupAbsoluteAmount?.toString() : "");
+      : inputValue(config.prePickupAbsoluteAmount);
 
     reset({
       name: policy.name || "",
@@ -566,9 +637,9 @@ export default function CancellationPolicy() {
         "",
       prePickupFeeType: feeType,
       prePickupFeeValue: feeValue,
-      prePickupAbsoluteAmount: config.prePickupAbsoluteAmount?.toString() || "",
-      prePickupPercentage: config.prePickupPercentage?.toString() || "",
-      prePickupFreeChargeWindowMinutes: config.prePickupFreeChargeWindowMinutes
+      prePickupAbsoluteAmount: inputValue(config.prePickupAbsoluteAmount),
+      prePickupPercentage: inputValue(config.prePickupPercentage),
+      prePickupFreeChargeWindowMinutes: config.prePickupFreeChargeWindowMinutes != null
         ? String(Math.round((Number(config.prePickupFreeChargeWindowMinutes) / 60) * 100) / 100)
         : "",
       prePickupFirstCancellationLeniency: config.prePickupFirstCancellationLeniency ?? true,
@@ -593,21 +664,18 @@ export default function CancellationPolicy() {
         if (Number.isFinite(legacyPct) && legacyPct > 0) {
           return String(legacyPct);
         }
-        const hasAbsolute =
-          config.unprocessedAbsoluteAmount &&
-          parseFloat(config.unprocessedAbsoluteAmount) > 0;
-        return hasAbsolute ? config.unprocessedAbsoluteAmount?.toString() : "";
+        return inputValue(config.unprocessedAbsoluteAmount);
       })(),
-      unprocessedAbsoluteAmount: config.unprocessedAbsoluteAmount?.toString() || "",
+      unprocessedAbsoluteAmount: inputValue(config.unprocessedAbsoluteAmount),
       unprocessedPercentage: "",
       unprocessedAfterPickupMinutes: config.unprocessedAfterPickupMinutes
         ? String(Math.round((Number(config.unprocessedAfterPickupMinutes) / 60) * 100) / 100)
         : "",
       unprocessedOrderValuePercentage: "",
       allowCancelUnprocessed: config.allowCancelUnprocessed ?? true,
-      courtesyWindowDays: config.courtesyWindowDays?.toString() || "",
-      courtesyCapAmount: config.courtesyCapAmount?.toString() || "",
-      courtesyCount: config.courtesyCount?.toString() || "",
+      courtesyWindowDays: inputValue(config.courtesyWindowDays),
+      courtesyCapAmount: inputValue(config.courtesyCapAmount),
+      courtesyCount: inputValue(config.courtesyCount),
       customerLeniencyEnabled: config.customerLeniencyEnabled ?? true,
     });
     setModalOpen(true);
@@ -715,60 +783,7 @@ export default function CancellationPolicy() {
   const onSubmit = async (data) => {
     let payload;
     try {
-      const effectiveFromUtc = data.effectiveFrom
-        ? dayjs(data.effectiveFrom).toDate().toISOString()
-        : dayjs().toDate().toISOString();
-      const effectiveToUtc = data.effectiveTo
-        ? dayjs(data.effectiveTo).toDate().toISOString()
-        : null;
-
-      // Determine which field to set based on fee type
-      const prePickupAbsoluteAmount = data.prePickupFeeType === "absolute" && data.prePickupFeeValue
-        ? parseFloat(data.prePickupFeeValue)
-        : 0;
-      const prePickupPercentage = data.prePickupFeeType === "percentage" && data.prePickupFeeValue
-        ? parseFloat(data.prePickupFeeValue)
-        : null;
-
-      // Determine which field to set for unprocessed orders based on fee type
-      const unprocessedAbsoluteAmount =
-        data.unprocessedFeeType === "absolute" && data.unprocessedFeeValue
-          ? parseFloat(data.unprocessedFeeValue)
-          : 0;
-      // Single prepaid % — store on both columns so legacy / canonical stay aligned
-      const unprocessedPct =
-        data.unprocessedFeeType === "percentage" && data.unprocessedFeeValue
-          ? parseFloat(data.unprocessedFeeValue)
-          : 0;
-
-      payload = {
-        name: data.name,
-        description: data.description,
-        zoneId: data.zoneId ? parseInt(data.zoneId, 10) : null,
-        effectiveFrom: effectiveFromUtc,
-        effectiveTo: effectiveToUtc,
-        isActive: !!data.isActive,
-        isDefault: !!data.isDefault,
-        prePickupAbsoluteCurrency: data.currency || null,
-        prePickupAbsoluteAmount: prePickupAbsoluteAmount,
-        prePickupPercentage: prePickupPercentage,
-        prePickupFreeChargeWindowMinutes: data.prePickupFreeChargeWindowMinutes
-          ? Math.round(parseFloat(data.prePickupFreeChargeWindowMinutes) * 60)
-          : 0,
-        prePickupFirstCancellationLeniency: data.prePickupFirstCancellationLeniency,
-        unprocessedAbsoluteCurrency: data.currency || null,
-        unprocessedAbsoluteAmount: unprocessedAbsoluteAmount,
-        unprocessedPercentage: unprocessedPct || null,
-        unprocessedAfterPickupMinutes: data.unprocessedAfterPickupMinutes
-          ? Math.round(parseFloat(data.unprocessedAfterPickupMinutes) * 60)
-          : 0,
-        unprocessedOrderValuePercentage: unprocessedPct || 0,
-        allowCancelUnprocessed: data.allowCancelUnprocessed,
-        courtesyWindowDays: data.courtesyWindowDays ? parseInt(data.courtesyWindowDays) : 0,
-        courtesyCapAmount: data.courtesyCapAmount ? parseFloat(data.courtesyCapAmount) : 0,
-        courtesyCount: data.courtesyCount ? parseInt(data.courtesyCount) : 0,
-        customerLeniencyEnabled: data.customerLeniencyEnabled,
-      };
+      payload = toPayload(data);
 
       if (editingPolicy) {
         await updateCancellationPolicy({ id: editingPolicy.id, body: payload }).unwrap();
@@ -981,7 +996,7 @@ export default function CancellationPolicy() {
         `Zone #${overlapZoneId}`
       : "";
 
-  const viewingConfig = viewingPolicy?.cancellationConfig || {};
+  const viewingConfig = cancellationConfigOf(viewingPolicy);
   const viewingZone =
     viewingPolicy?.zone ||
     zonesList.find((z) => String(z.id) === String(viewingPolicy?.zoneId)) ||
@@ -990,23 +1005,18 @@ export default function CancellationPolicy() {
     viewingZone?.name ||
     zoneOptions.find((z) => String(z.value) === String(viewingPolicy?.zoneId))?.label ||
     "—";
-  const viewingCurrencyCode =
+  const viewingCurrency =
     viewingConfig.prePickupAbsoluteCurrency ||
     viewingConfig.unprocessedAbsoluteCurrency ||
     currencyCodeFromZone(viewingZone, currencyUnitsList);
-  const viewingCurrencySymbol = resolvePolicyCurrencySymbol({
+  const viewingSymbol = resolvePolicyCurrencySymbol({
     zone: viewingZone,
-    code: viewingCurrencyCode,
+    code: viewingCurrency,
     currencyUnits: currencyUnitsList,
   });
-  const viewingFreeWindowHours = viewingConfig.prePickupFreeChargeWindowMinutes
-    ? (Number(viewingConfig.prePickupFreeChargeWindowMinutes) / 60).toFixed(2)
-    : "0";
-  const viewingUnprocessedPct =
-    viewingConfig.unprocessedOrderValuePercentage || viewingConfig.unprocessedPercentage;
-
+  const viewingMoney = (amount) => formatPolicyMoney(amount, viewingSymbol, viewingCurrency);
   return (
-    <div style={{ display: "grid", gap: 20 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20 }}>
       <PageHeader
         title="Cancellation Policy"
         description="Fees and windows when a customer cancels pickup or delivery."
@@ -1093,380 +1103,110 @@ export default function CancellationPolicy() {
           {/* Add/Edit Modal */}
           <Modal
         open={modalOpen}
-        title={editingPolicy ? "EDIT CANCELLATION POLICY" : "CANCELLATION POLICY"}
+        title={editingPolicy ? "Edit cancellation policy" : "Add cancellation policy"}
         onClose={handleClose}
-        size={"xl"}
+        size="xl"
+        closeOnBackdrop={false}
         primaryLabel={isSubmitting ? "Saving…" : "Save"}
-        secondaryLabel={"Cancel"}
+        secondaryLabel="Cancel"
         onPrimary={handleSubmit(onSubmit, showFirstFormError(showError))}
         primaryDisabled={Boolean(isSubmitting)}
-
       >
+        <div className={styles.form}>
+          <PolicyBasicsSection
+            control={control}
+            editing={editingPolicy}
+            zoneOptions={zoneOptions}
+            onZonePicked={handleZonePicked}
+            currencyLabel={formValues.currency}
+          />
+          <PolicyFormSection title="Before collection" description="The customer cancels before we have collected the laundry.">
+            <PolicyFormGrid>
+              <PolicyNumberField
+                control={control}
+                name="prePickupFreeChargeWindowMinutes"
+                label="Free until"
+                unit="hours before"
+                hint="Before the collection time. 0 = no free cancellation."
+                required
+              />
+              <PolicySelectField
+                control={control}
+                name="prePickupFeeType"
+                label="How the fee is worked out"
+                options={FEE_TYPES}
+                onPicked={() => setValue("prePickupFeeValue", "", { shouldDirty: true })}
+              />
+              <PolicyNumberField
+                control={control}
+                name="prePickupFeeValue"
+                label="Fee after that"
+                prefix={formValues.prePickupFeeType === "percentage" ? undefined : formSymbol}
+                unit={formValues.prePickupFeeType === "percentage" ? "%" : undefined}
+                max={formValues.prePickupFeeType === "percentage" ? 100 : undefined}
+                hint={formValues.prePickupFeeType === "percentage" ? PREPAID_HINT : undefined}
+                required
+              />
+            </PolicyFormGrid>
+            <PolicySwitchField
+              control={control}
+              name="prePickupFirstCancellationLeniency"
+              label="A customer's first ever cancellation is free"
+            />
+          </PolicyFormSection>
 
-              <div className="flex flex-col gap-5">
-                {/* Basic Information Section */}
-                <div>
-                  <h3 style={{ margin: 0 }}>
-                    Basic Information
-                  </h3>
-                  <p style={{ margin: 0, color: "var(--muted)" }}>
-                    Configure the fundamental settings for this cancellation policy, including name, description, and activation status.
-                  </p>
-                  <div className="flex flex-col gap-4">
-                    <Controller
-                      name="name"
-                      control={control}
-                      rules={{ required: "Policy name is required" }}
-                      render={({ field: { onChange, value } }) => (
-                        <div>
-                          <Field label={"Policy Name*"}>
-                      <Input placeholder={"Enter policy name"} value={value || ""} onChange={(e) => onChange(e.target.value)} disabled={!editingPolicy} />
-                    </Field>
-                          {errors.name && (
-                            <p style={{ margin: 0, color: "var(--danger-700)" }}>
-                              {errors.name.message}
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    />
+          <PolicyFormSection
+            title="After collection"
+            description="We have the laundry but the bill is not ready yet. The driver has to bring it back."
+          >
+            <PolicySwitchField control={control} name="allowCancelUnprocessed" label="Customers can still cancel" />
+            {formValues.allowCancelUnprocessed ? (
+              <PolicyFormGrid>
+                <PolicySelectField
+                  control={control}
+                  name="unprocessedFeeType"
+                  label="How the fee is worked out"
+                  options={FEE_TYPES}
+                  onPicked={() => setValue("unprocessedFeeValue", "", { shouldDirty: true })}
+                />
+                <PolicyNumberField
+                  control={control}
+                  name="unprocessedFeeValue"
+                  label="Fee"
+                  prefix={formValues.unprocessedFeeType === "percentage" ? undefined : formSymbol}
+                  unit={formValues.unprocessedFeeType === "percentage" ? "%" : undefined}
+                  max={formValues.unprocessedFeeType === "percentage" ? 100 : undefined}
+                  hint={formValues.unprocessedFeeType === "percentage" ? PREPAID_HINT : undefined}
+                  required
+                />
+              </PolicyFormGrid>
+            ) : null}
+          </PolicyFormSection>
 
-                    <Controller
-                      name="description"
-                      control={control}
-                      render={({ field: { onChange, value } }) => (
-                        <div>
-                          <Field label={"Description"} hint={"Policy description or notes. Optional field to provide additional context about the policy."}>
-                      <Input placeholder={"Enter policy description"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                          {errors.description && (
-                            <p style={{ margin: 0, color: "var(--danger-700)" }}>
-                              {errors.description.message}
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    />
-                    <Controller
-                      name="zoneId"
-                      control={control}
-                      rules={{ required: "Zone is required" }}
-                      render={({ field: { onChange, value } }) => (
-                        <div>
-                          <Field label={"Zone*"} hint={"Select which zone this cancellation policy applies to."}>
-                      <Select aria-label={"Zone*"} value={value || ""} onChange={(next) => ((e) => {
-                              const newZoneId = String(e?.target?.value ?? e ?? "");
-                              onChange(newZoneId);
-                              if (!newZoneId) return;
-                              const z = zonesList.find((zone) => String(zone.id) === String(newZoneId));
-                              let code = currencyCodeFromZone(z, currencyUnitsList);
-                              const apply = (c) => {
-                                if (c) {
-                                  setValue("currency", c, {
-                                    shouldDirty: true,
-                                    shouldTouch: true,
-                                    shouldValidate: true,
-                                  });
-                                }
-                              };
-                              if (code) {
-                                apply(code);
-                                return;
-                              }
-                              fetchZoneById(newZoneId)
-                                .unwrap()
-                                .then((res) => {
-                                  const detail = unwrapZoneFromApiResponse(res);
-                                  apply(currencyCodeFromZone(detail, currencyUnitsList));
-                                })
-                                .catch(() => {});
-                            })({ target: { value: next } })} options={zoneOptions} placeholder={"Select zone"} />
-                    </Field>
-                          {errors.zoneId && (
-                            <p style={{ margin: 0, color: "var(--danger-700)" }}>
-                              {errors.zoneId.message}
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    />
-                    <Controller
-                      name="currency"
-                      control={control}
-                      render={({ field: { value } }) => (
-                        <Field label={"Currency"} hint={"Currency follows the selected zone. Change the zone to change currency."}>
-                      <Input placeholder={watchedZoneId ? "Set from zone" : "Select zone first"} value={value ?? ""} onChange={() => {}} disabled={true} />
-                    </Field>
-                      )}
-                    />
-                    <div className="grid grid-cols-2 gap-4">
-                      <Controller
-                        name="effectiveFrom"
-                        control={control}
-                        render={({ field: { onChange, value } }) => (
-                          <div>
-                            <div>
-                              <p style={{ margin: 0 }}>
-                                Effective From
-                              </p>
-                            </div>
-                            <Input type="date" value={value && dayjs(value).isValid() ? dayjs(value).format("YYYY-MM-DD") : ""} onChange={(e) => onChange(e.target.value ? dayjs(e.target.value) : null)} />
-                          </div>
-                        )}
-                      />
-                      <Controller
-                        name="effectiveTo"
-                        control={control}
-                        render={({ field: { onChange, value } }) => (
-                          <div>
-                            <div>
-                              <p style={{ margin: 0 }}>
-                                Effective To
-                              </p>
-                            </div>
-                            <Input type="date" value={value && dayjs(value).isValid() ? dayjs(value).format("YYYY-MM-DD") : ""} onChange={(e) => onChange(e.target.value ? dayjs(e.target.value) : null)} />
-                          </div>
-                        )}
-                      />
-                      <Controller
-                        name="isActive"
-                        control={control}
-                        render={({ field: { onChange, value } }) => (
-                          <div className="flex items-center gap-2">
-                            <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
-                            <span title={"Set whether this policy is active."}>{"Active"}</span>
-                          </div>
-                        )}
-                      />
-                      <Controller
-                        name="isDefault"
-                        control={control}
-                        render={({ field: { onChange, value } }) => (
-                          <div className="flex items-center gap-2">
-                            <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
-                            <span title={"Set whether this is the default cancellation policy."}>{"Default policy"}</span>
-                          </div>
-                        )}
-                      />
-                    </div>
-                  </div>
-                </div>
+          <PolicyFormSection title="Goodwill">
+            <PolicySwitchField
+              control={control}
+              name="customerLeniencyEnabled"
+              label="Lower fee for occasional cancellations"
+              hint="Limits the fee for a customer who rarely cancels."
+            />
+            {formValues.customerLeniencyEnabled ? (
+              <PolicyFormGrid>
+                <PolicyNumberField control={control} name="courtesyCount" label="For the first" unit="cancellations" hint="Empty or 0 = the normal fee applies." whole />
+                <PolicyNumberField control={control} name="courtesyWindowDays" label="In a period of" unit="days" whole />
+                <PolicyNumberField control={control} name="courtesyCapAmount" label="Fee is at most" prefix={formSymbol} hint="Empty or 0 = free." />
+              </PolicyFormGrid>
+            ) : null}
+          </PolicyFormSection>
 
-                <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "16px 0" }} />
+          <PolicyFormPreview
+            summary={cancellationSummary(formConfig, formMoney)}
+            groups={cancellationRules(formConfig, formMoney)}
+          />
+        </div>
+      </Modal>
 
-                {/* Pre-Pickup Charges Section */}
-                <div>
-                  <h3 style={{ margin: 0 }}>
-                    Pre-Pickup Charges
-                  </h3>
-                  <p style={{ margin: 0, color: "var(--muted)" }}>
-                    Define cancellation fees and policies for orders that are cancelled before the pickup has occurred. Set absolute amounts, percentages, free charge windows, and first cancellation leniency.
-                  </p>
-                  <div className="flex flex-col gap-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <Controller
-                        name="prePickupFeeType"
-                        control={control}
-                        render={({ field: { onChange, value } }) => (
-                          <Field label={"Fee Type"} hint={"Choose between a fixed amount (Absolute) or a percentage (Percentage) of what the customer paid at booking: minimum order, service fee and tip."}>
-                      <Select aria-label={"Fee Type"} value={value} onChange={(next) => ((e) => {
-                              onChange(e.target.value);
-                              // Clear the fee value when switching types
-                              reset({
-                                ...watch(),
-                                prePickupFeeType: e.target.value,
-                                prePickupFeeValue: "",
-                              });
-                            })({ target: { value: next } })} options={[
-                              { value: "absolute", label: "Absolute Amount" },
-                              { value: "percentage", label: "Percentage (%)" },
-                            ]} placeholder={"Select fee type"} />
-                    </Field>
-                        )}
-                      />
-                      <Controller
-                        name="prePickupFeeValue"
-                        control={control}
-                        render={({ field: { onChange, value } }) => (
-                          <Field label={prePickupFeeType === "absolute" ? "Absolute Amount" : "Percentage (%)"} hint={prePickupFeeType === "absolute"
-                                ? "Fixed cancellation fee amount for pre-pickup cancellations. This is a flat fee charged when a customer cancels before pickup."
-                                : "Percentage-based cancellation fee for pre-pickup cancellations, of what the customer paid at booking (minimum order, service fee and tip). E.g. 5 = 5%."}>
-                      <Input type={"number"} placeholder={prePickupFeeType === "absolute" ? "Enter amount" : "Enter percentage"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                        )}
-                      />
-                    </div>
-
-                    <Controller
-                      name="prePickupFreeChargeWindowMinutes"
-                      control={control}
-                      render={({ field: { onChange, value } }) => (
-                        <Field label={"Free Charge Window (Hours)"} hint={"Cancelling for free is allowed until this many hours before the collection time (UK time). Later than that, the fee below applies. 0 = no free cancellation."}>
-                      <Input type={"number"} placeholder={"Enter hours"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                      )}
-                    />
-
-                    <Controller
-                      name="prePickupFirstCancellationLeniency"
-                      control={control}
-                      render={({ field: { onChange, value } }) => (
-                        <div className="flex items-center gap-2">
-                          <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
-                          <span title={"Automatically forgive the first cancellation. When enabled, the first cancellation for each customer is automatically forgiven without charging a fee."}>{"First Cancellation Leniency"}</span>
-                        </div>
-                      )}
-                    />
-                  </div>
-                </div>
-
-                <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "16px 0" }} />
-
-                {/* Unprocessed Order Charges Section */}
-                <div>
-                  <h3 style={{ margin: 0 }}>
-                    Unprocessed Order Charges
-                  </h3>
-                  <p style={{ margin: 0, color: "var(--muted)" }}>
-                    Configure cancellation fees for orders that have been picked up but not yet processed. Set charges based on time after pickup, order value percentage, and cancellation permissions.
-                  </p>
-                  <div className="flex flex-col gap-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <Controller
-                        name="unprocessedFeeType"
-                        control={control}
-                        render={({ field: { onChange, value } }) => (
-                          <Field label={"Fee Type"} hint={"Choose a fixed amount (Absolute) or a percentage of prepaid (Percentage). Prepaid = minimum order + service fee + tip."}>
-                      <Select aria-label={"Fee Type"} value={value} onChange={(next) => ((e) => {
-                              const next = e.target.value;
-                              onChange(next);
-                              // Clear the fee value when switching types; order-value % only applies to percentage fee type
-                              reset({
-                                ...watch(),
-                                unprocessedFeeType: next,
-                                unprocessedFeeValue: "",
-                                ...(next === "absolute" && { unprocessedOrderValuePercentage: "" }),
-                              });
-                            })({ target: { value: next } })} options={[
-                              { value: "absolute", label: "Absolute Amount" },
-                              { value: "percentage", label: "Percentage (%)" },
-                            ]} placeholder={"Select fee type"} />
-                    </Field>
-                        )}
-                      />
-                      <Controller
-                        name="unprocessedFeeValue"
-                        control={control}
-                        render={({ field: { onChange, value } }) => (
-                          <Field label={unprocessedFeeType === "absolute"
-                                ? "Absolute Amount"
-                                : "Unprocessed fee % (of prepaid)"} hint={unprocessedFeeType === "absolute"
-                                ? "Fixed cancellation fee for unprocessed / On the Way cancellations."
-                                : "Percentage of prepaid (minimum order + service fee + tip). Example: 50 = keep half of prepaid. This is the only % used by cancel fee."}>
-                      <Input type={"number"} placeholder={unprocessedFeeType === "absolute"
-                                ? "Enter amount"
-                                : "e.g. 50"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                        )}
-                      />
-                    </div>
-
-                    {SHOW_INACTIVE_SETTINGS && (
-                    <Controller
-                      name="unprocessedAfterPickupMinutes"
-                      control={control}
-                      render={({ field: { onChange, value } }) => (
-                        <Field label={"After Pickup (Hours)"} hint={"Legacy field (hours, stored as minutes). Not used by cancel fee calc today."}>
-                      <Input type={"number"} placeholder={"Enter hours"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                      )}
-                    />
-                    )}
-
-                    <Controller
-                      name="allowCancelUnprocessed"
-                      control={control}
-                      render={({ field: { onChange, value } }) => (
-                        <div className="flex items-center gap-2">
-                          <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
-                          <span title={"Allow cancellation of unprocessed orders. When enabled, customers can cancel orders that have not yet been processed."}>{"Allow Cancel Unprocessed"}</span>
-                        </div>
-                      )}
-                    />
-                  </div>
-                </div>
-
-                <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "16px 0" }} />
-
-                {/* Courtesy Window Section */}
-                <div>
-                  <h3 style={{ margin: 0 }}>
-                    Courtesy Window
-                  </h3>
-                  <p style={{ margin: 0, color: "var(--muted)" }}>
-                    Set up a grace period where customers can cancel orders with reduced or waived fees. Configure the time window, maximum charge cap, and number of allowed courtesy cancellations.
-                  </p>
-                  <div className="flex flex-col gap-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <Controller
-                        name="courtesyWindowDays"
-                        control={control}
-                        render={({ field: { onChange, value } }) => (
-                          <Field label={"Window Days"} hint={"Time window in days for courtesy cancellations. Cancellations within this window may be eligible for courtesy waivers."}>
-                      <Input type={"number"} placeholder={"Enter days"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                        )}
-                      />
-
-                      <Controller
-                        name="courtesyCapAmount"
-                        control={control}
-                        render={({ field: { onChange, value } }) => (
-                          <Field label={"Cap Amount"} hint={"Maximum total cancellation charges per customer within the courtesy window. Once this cap is reached, additional cancellations may be waived."}>
-                      <Input type={"number"} placeholder={"Enter amount"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                        )}
-                      />
-                    </div>
-
-                    <Controller
-                      name="courtesyCount"
-                      control={control}
-                      render={({ field: { onChange, value } }) => (
-                        <Field label={"Count"} hint={"Maximum number of courtesy cancellations allowed per customer within the courtesy window period."}>
-                      <Input type={"number"} placeholder={"Enter count"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                      )}
-                    />
-                  </div>
-                </div>
-
-                <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "16px 0" }} />
-
-                {/* Customer Leniency Section */}
-                <div>
-                  <h3 style={{ margin: 0 }}>
-                    Customer Leniency
-                  </h3>
-                  <p style={{ margin: 0, color: "var(--muted)" }}>
-                    Enable customer-friendly leniency features such as first cancellation forgiveness and courtesy windows to provide a better customer experience while managing cancellation policies.
-                  </p>
-                  <Controller
-                    name="customerLeniencyEnabled"
-                    control={control}
-                    render={({ field: { onChange, value } }) => (
-                      <div className="flex items-center gap-2">
-                        <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
-                        <span title={"Enable customer leniency features. When enabled, the system applies leniency rules such as first cancellation forgiveness and courtesy windows."}>{"Enable Customer Leniency"}</span>
-                      </div>
-                    )}
-                  />
-                </div>
-              </div>
-
-          </Modal>
-
-          <Modal
+      <Modal
         open={overlapModalOpen}
         title={"ACTIVE POLICY IN THIS ZONE"}
         onClose={handleCloseOverlapModal}
@@ -1552,94 +1292,31 @@ export default function CancellationPolicy() {
 
           <Modal
             open={viewModalOpen}
-            title="View cancellation policy"
-            onClose={handleCloseView}
-            size="xl"
-            primaryLabel="Close"
-            secondaryLabel="Close"
-            onPrimary={handleCloseView}
-          >
-            {viewingPolicy ? (
-              <PolicyDetailStack>
-                <PolicyDetailSection title="Identity">
-                  <PolicyDetailRow label="Policy name" value={viewingPolicy.name} />
-                  <PolicyDetailRow label="Policy ID" value={viewingPolicy.id} />
-                  <PolicyDetailRow label="Description" value={viewingPolicy.description} />
-                  <PolicyDetailRow label="Zone" value={viewingZoneName} />
-                  <PolicyDetailRow label="Zone ID" value={viewingPolicy.zoneId ?? "—"} />
-                  <PolicyDetailRow label="Status" value={viewingPolicy.isActive ? "Active" : "Inactive"} />
-                  <PolicyDetailRow label="Default policy" value={formatPolicyBool(viewingPolicy.isDefault)} />
-                  <PolicyDetailRow label="Effective from" value={formatPolicyDate(viewingPolicy.effectiveFrom)} />
-                  <PolicyDetailRow label="Effective to" value={formatPolicyDate(viewingPolicy.effectiveTo)} />
-                  <PolicyDetailRow label="Created at" value={formatPolicyDateTime(viewingPolicy.createdAt)} />
-                  <PolicyDetailRow label="Updated at" value={formatPolicyDateTime(viewingPolicy.updatedAt)} />
-                </PolicyDetailSection>
-                <PolicyDetailSection title="Pre-pickup charges">
-                  <PolicyDetailRow
-                    label="Currency"
-                    value={
-                      viewingCurrencySymbol
-                        ? `${viewingConfig.prePickupAbsoluteCurrency || viewingCurrencyCode || ""} (${viewingCurrencySymbol})`.trim()
-                        : viewingConfig.prePickupAbsoluteCurrency || "—"
-                    }
-                  />
-                  <PolicyDetailRow
-                    label="Absolute amount"
-                    value={formatPolicyMoney(
-                      viewingConfig.prePickupAbsoluteAmount,
-                      viewingCurrencySymbol,
-                      viewingConfig.prePickupAbsoluteCurrency
-                    )}
-                  />
-                  <PolicyDetailRow
-                    label="Percentage"
-                    value={viewingConfig.prePickupPercentage ? `${viewingConfig.prePickupPercentage}%` : "—"}
-                  />
-                  <PolicyDetailRow
-                    label="Free charge window"
-                    value={`${viewingFreeWindowHours} hours (${viewingConfig.prePickupFreeChargeWindowMinutes || 0} min)`}
-                  />
-                  <PolicyDetailRow
-                    label="First cancellation leniency"
-                    value={formatPolicyBool(viewingConfig.prePickupFirstCancellationLeniency)}
-                  />
-                </PolicyDetailSection>
-                <PolicyDetailSection title="Unprocessed order charges">
-                  <PolicyDetailRow
-                    label="Absolute amount"
-                    value={formatPolicyMoney(
-                      viewingConfig.unprocessedAbsoluteAmount,
-                      viewingCurrencySymbol,
-                      viewingConfig.unprocessedAbsoluteCurrency
-                    )}
-                  />
-                  <PolicyDetailRow
-                    label="Percentage (prepaid)"
-                    value={viewingUnprocessedPct ? `${viewingUnprocessedPct}%` : "—"}
-                  />
-                  <PolicyDetailRow
-                    label="Allow cancel unprocessed"
-                    value={formatPolicyBool(viewingConfig.allowCancelUnprocessed)}
-                  />
-                </PolicyDetailSection>
-                <PolicyDetailSection title="Courtesy & leniency">
-                  <PolicyDetailRow label="Window days" value={viewingConfig.courtesyWindowDays ?? "—"} />
-                  <PolicyDetailRow
-                    label="Cap amount"
-                    value={formatPolicyMoney(
-                      viewingConfig.courtesyCapAmount,
-                      viewingCurrencySymbol,
-                      viewingConfig.prePickupAbsoluteCurrency
-                    )}
-                  />
-                  <PolicyDetailRow
-                    label="Enable customer leniency"
-                    value={formatPolicyBool(viewingConfig.customerLeniencyEnabled)}
-                  />
-                </PolicyDetailSection>
-              </PolicyDetailStack>
-            ) : null}
-          </Modal>
+        title="Cancellation policy"
+        onClose={handleCloseView}
+        size="lg"
+        secondaryLabel="Close"
+        primaryLabel="Edit"
+        onPrimary={
+          canUpdate
+            ? () => {
+                const policy = viewingPolicy;
+                handleCloseView();
+                handleEdit(policy);
+              }
+            : undefined
+        }
+      >
+        {viewingPolicy ? (
+          <PolicyView
+            policy={viewingPolicy}
+            zoneName={viewingZoneName}
+            currencyLabel={viewingCurrency}
+            summary={cancellationSummary(viewingConfig, viewingMoney)}
+            groups={cancellationRules(viewingConfig, viewingMoney)}
+          />
+        ) : null}
+      </Modal>
 
           <Modal
             open={deleteConfirmOpen}

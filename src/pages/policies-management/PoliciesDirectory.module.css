@@ -116,3 +116,219 @@
   text-align: right;
   word-break: break-word;
 }
+
+/* List: status with dates, fees per stage */
+.status {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  min-width: 190px;
+}
+
+.summary {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  min-width: 270px;
+}
+
+.summaryLine {
+  display: grid;
+  grid-template-columns: 122px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+}
+
+.summaryLine dt {
+  font-size: 12.5px;
+  color: #5c6673;
+}
+
+.summaryLine dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: baseline;
+  font-size: 14px;
+  color: #0e131c;
+}
+
+.summaryLine dd strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.summaryLine dd span {
+  font-size: 12.5px;
+  color: #5c6673;
+}
+
+.summaryLine dd .noFee {
+  color: var(--warning-700);
+}
+
+/* View popup and form preview */
+.viewHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.viewHead .secondary {
+  white-space: normal;
+}
+
+.viewName {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.viewText {
+  font-size: 14px;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+
+.viewPills {
+  display: flex;
+  gap: 8px;
+}
+
+.ruleCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 12px;
+}
+
+.ruleCard {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 14px 16px;
+}
+
+.ruleTitle {
+  margin: 0 0 10px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ruleList {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.ruleList dt {
+  font-size: 13px;
+  color: var(--ink-2);
+  line-height: 1.35;
+}
+
+.ruleList dd {
+  margin: 2px 0 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.footNote {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+
+/* Add / edit form */
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.formSection {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.formTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.formHint {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 14px 16px;
+  align-items: start;
+}
+
+.unitInput {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.unitInput > span {
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.unitInput > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.switchRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.switchRow input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+
+.switchRow span {
+  display: grid;
+  gap: 2px;
+}
+
+.switchRow strong {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.switchRow small {
+  font-size: 13px;
+  color: var(--ink-2);
+  line-height: 1.4;
+}

@@ -10,7 +10,6 @@ import {
   DirectoryClearButton,
   DirectoryExportButton,
   DirectorySearch,
-  DirectoryStatusPill,
   DirectoryTableWrap,
   DirectoryToolSelect,
   DirectoryToolbar,
@@ -19,19 +18,36 @@ import {
 import { useCsvExport } from "../../hooks/useCsvExport";
 import { csvFormat } from "../../utilities/csvExport";
 import {
-  PolicyDetailRow,
-  PolicyDetailSection,
-  PolicyDetailStack,
+  PolicyFeeSummary,
   PolicyIdentity,
   PolicyMeta,
-  PolicyMoney,
+  PolicyStatus,
+  PolicyView,
 } from "./policy-ui";
+import {
+  PolicyBasicsSection,
+  PolicyFormGrid,
+  PolicyFormPreview,
+  PolicyFormSection,
+  PolicyNumberField,
+  PolicySelectField,
+  PolicySwitchField,
+} from "./policy-form";
+import styles from "./PoliciesDirectory.module.css";
+import {
+  inputValue,
+  numberOr,
+  rescheduleConfigOf,
+  rescheduleRules,
+  rescheduleSummary,
+} from "./policyRules";
 import {
   formatPolicyDate,
   formatPolicyMoney,
+  policyBasicsPayload,
   resolvePolicyCurrencySymbol,
 } from "./policyUtils";
-import { useForm, Controller } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import useToaster from "../../components/ui/Toaster";
 import { showFirstFormError } from "./policyFormErrors";
 import {
@@ -57,10 +73,6 @@ import { useSelector } from "react-redux";
 import { useAccess } from "../../utilities/useAccess";
 
 const SEARCH_DEBOUNCE_MS = 400;
-
-function rescheduleConfigOf(policy) {
-  return policy?.rescheduleConfig || policy?.reschedulePolicyConfig || policy || {};
-}
 
 /** CSV columns operate on the raw API policy row plus a resolved `zoneName`. */
 const RESCHEDULE_CSV_COLUMNS = [
@@ -125,6 +137,28 @@ const RESCHEDULE_CSV_COLUMNS = [
   { header: "Created", value: (p) => csvFormat.dateTime(p?.createdAt) },
   { header: "Updated", value: (p) => csvFormat.dateTime(p?.updatedAt) },
 ];
+
+/** What the form saves. */
+function toPayload(data) {
+  const currency = data.currency || null;
+  return {
+    ...policyBasicsPayload(data),
+    atPickupAbsoluteCurrency: currency,
+    atPickupAbsoluteAmount: numberOr(data.atPickupAbsoluteAmount, null),
+    atPickupPercentage: numberOr(data.atPickupPercentage, null),
+    atPickupCourtesyCount: numberOr(data.atPickupCourtesyCount, 1),
+    atPickupCourtesyCountEnabled: Boolean(data.atPickupCourtesyCountEnabled),
+    atDeliveryAbsoluteCurrency: currency,
+    atDeliveryAbsoluteAmount: numberOr(data.atDeliveryAbsoluteAmount, null),
+    atDeliveryPercentage: numberOr(data.atDeliveryPercentage, null),
+    atDeliveryCourtesyCount: numberOr(data.atDeliveryCourtesyCount, 1),
+    atDeliveryCourtesyCountEnabled: Boolean(data.atDeliveryCourtesyCountEnabled),
+    courtesyWindowDays: numberOr(data.courtesyWindowDays, 30),
+    courtesyCapAmount: numberOr(data.courtesyCapAmount, 0),
+    courtesyCount: numberOr(data.courtesyCount, 1),
+    customerLeniencyEnabled: Boolean(data.customerLeniencyEnabled),
+  };
+}
 
 export default function ReschedulePolicyContent({
   onAddButtonRef,
@@ -318,12 +352,39 @@ export default function ReschedulePolicyContent({
     reset,
     setValue,
     watch,
-    formState: { errors },
   } = useForm({
     defaultValues: rescheduleFormDefaults,
   });
 
-  const watchedZoneId = watch("zoneId");
+
+  /** The policy's currency follows its zone. */
+  const handleZonePicked = (zoneId) => {
+    const apply = (code) => {
+      if (code) setValue("currency", code, { shouldDirty: true });
+    };
+    const known = currencyCodeFromZone(
+      zonesList.find((z) => String(z.id) === String(zoneId)),
+      currencyUnitsList
+    );
+    if (known) {
+      apply(known);
+      return;
+    }
+    fetchZoneById(zoneId)
+      .unwrap()
+      .then((res) => apply(currencyCodeFromZone(unwrapZoneFromApiResponse(res), currencyUnitsList)))
+      .catch(() => {});
+  };
+
+  /** Money in the currency of the zone chosen in the form. */
+  const formValues = watch();
+  const formSymbol = resolvePolicyCurrencySymbol({
+    zone: zonesList.find((z) => String(z.id) === String(formValues.zoneId)),
+    code: formValues.currency,
+    currencyUnits: currencyUnitsList,
+  });
+  const formMoney = (amount) => formatPolicyMoney(amount, formSymbol, formValues.currency);
+  const formConfig = modalOpen ? toPayload(formValues) : {};
 
   const columns = [
     {
@@ -337,20 +398,22 @@ export default function ReschedulePolicyContent({
       ),
     },
     {
-      key: "isActive",
-      header: "Status",
+      key: "rules",
+      header: "What the customer pays",
+      width: 400,
       render: (row) => (
-        <DirectoryStatusPill active={isPolicyConsideredActive(row)} />
+        <PolicyFeeSummary
+          lines={rescheduleSummary(rescheduleConfigOf(row._rawPolicy), (amount) =>
+            formatPolicyMoney(amount, row.currencySymbol, row.currency)
+          )}
+        />
       ),
     },
     {
-      key: "pickupRescheduleFee",
-      header: "Fee",
-      render: (row) => (
-        <PolicyMoney>
-          {formatPolicyMoney(row.pickupRescheduleFee, row.currencySymbol, row.currency)}
-        </PolicyMoney>
-      ),
+      key: "isActive",
+      header: "Status",
+      width: 210,
+      render: (row) => <PolicyStatus policy={row._rawPolicy} />,
     },
     {
       key: "updatedAt",
@@ -372,7 +435,7 @@ export default function ReschedulePolicyContent({
 
   const policiesData =
     policies?.map((policy, index) => {
-      const config = policy.rescheduleConfig || policy.reschedulePolicyConfig || policy;
+      const config = rescheduleConfigOf(policy);
       const pickupFee =
         config.atPickupAbsoluteAmount ?? config.pickupRescheduleFee ?? 0;
       const deliveryFee =
@@ -462,7 +525,7 @@ export default function ReschedulePolicyContent({
   const handleEdit = (row) => {
     const policy = row._rawPolicy || policies.find((p) => p.id === row.id) || row;
     setEditingPolicy(policy);
-    const config = policy.rescheduleConfig || policy.reschedulePolicyConfig || policy;
+    const config = rescheduleConfigOf(policy);
     const policyZone =
       policy.zone || zonesList.find((z) => String(z.id) === String(policy.zoneId)) || null;
     // The policy's own currency, else its zone's (shown read-only; it follows the zone).
@@ -486,15 +549,15 @@ export default function ReschedulePolicyContent({
       isDefault: policy.isDefault ?? false,
       currency: selectedCurrency,
       atPickupAbsoluteAmount:
-        config.atPickupAbsoluteAmount != null ? String(config.atPickupAbsoluteAmount) : "",
+        inputValue(config.atPickupAbsoluteAmount),
       atPickupPercentage:
-        config.atPickupPercentage != null ? String(config.atPickupPercentage) : "",
+        inputValue(config.atPickupPercentage),
       atPickupCourtesyCount: config.atPickupCourtesyCount ?? 1,
       atPickupCourtesyCountEnabled: config.atPickupCourtesyCountEnabled ?? true,
       atDeliveryAbsoluteAmount:
-        config.atDeliveryAbsoluteAmount != null ? String(config.atDeliveryAbsoluteAmount) : "",
+        inputValue(config.atDeliveryAbsoluteAmount),
       atDeliveryPercentage:
-        config.atDeliveryPercentage != null ? String(config.atDeliveryPercentage) : "",
+        inputValue(config.atDeliveryPercentage),
       atDeliveryCourtesyCount: config.atDeliveryCourtesyCount ?? 1,
       atDeliveryCourtesyCountEnabled: config.atDeliveryCourtesyCountEnabled ?? true,
       courtesyWindowDays: config.courtesyWindowDays ?? 30,
@@ -611,49 +674,7 @@ export default function ReschedulePolicyContent({
   const onSubmit = async (data) => {
     let payload;
     try {
-      // The zone's currency; null (unknown) lets the backend use the booking zone's.
-      const selectedCurrency = data.currency || null;
-      const effectiveFromUtc = data.effectiveFrom
-        ? dayjs(data.effectiveFrom).toDate().toISOString()
-        : dayjs().toDate().toISOString();
-      const effectiveToUtc = data.effectiveTo
-        ? dayjs(data.effectiveTo).toDate().toISOString()
-        : null;
-      payload = {
-        name: data.name,
-        description: data.description,
-        zoneId: data.zoneId ? parseInt(String(data.zoneId), 10) : null,
-        effectiveFrom: effectiveFromUtc,
-        effectiveTo: effectiveToUtc,
-        isActive: !!data.isActive,
-        isDefault: !!data.isDefault,
-        atPickupAbsoluteCurrency: selectedCurrency,
-        atPickupAbsoluteAmount:
-          data.atPickupAbsoluteAmount !== ""
-            ? parseFloat(data.atPickupAbsoluteAmount)
-            : null,
-        atPickupPercentage:
-          data.atPickupPercentage !== ""
-            ? parseFloat(data.atPickupPercentage)
-            : null,
-        atPickupCourtesyCount: Number(data.atPickupCourtesyCount) || 1,
-        atPickupCourtesyCountEnabled: !!data.atPickupCourtesyCountEnabled,
-        atDeliveryAbsoluteCurrency: selectedCurrency,
-        atDeliveryAbsoluteAmount:
-          data.atDeliveryAbsoluteAmount !== ""
-            ? parseFloat(data.atDeliveryAbsoluteAmount)
-            : null,
-        atDeliveryPercentage:
-          data.atDeliveryPercentage !== ""
-            ? parseFloat(data.atDeliveryPercentage)
-            : null,
-        atDeliveryCourtesyCount: Number(data.atDeliveryCourtesyCount) || 1,
-        atDeliveryCourtesyCountEnabled: !!data.atDeliveryCourtesyCountEnabled,
-        courtesyWindowDays: Number(data.courtesyWindowDays) || 30,
-        courtesyCapAmount: Number(data.courtesyCapAmount) || 15.0,
-        courtesyCount: Number(data.courtesyCount) || 1,
-        customerLeniencyEnabled: !!data.customerLeniencyEnabled,
-      };
+      payload = toPayload(data);
 
       if (editingPolicy) {
         await updateReschedulePolicy({
@@ -720,7 +741,7 @@ export default function ReschedulePolicyContent({
         `Zone #${overlapZoneId}`
       : "";
   const viewingConfig =
-    viewingPolicy?.rescheduleConfig || viewingPolicy?.reschedulePolicyConfig || viewingPolicy || {};
+    rescheduleConfigOf(viewingPolicy);
   const viewingZone =
     viewingPolicy?.zone ||
     zonesList.find((z) => String(z.id) === String(viewingPolicy?.zoneId)) ||
@@ -738,6 +759,7 @@ export default function ReschedulePolicyContent({
     code: viewingCurrency,
     currencyUnits: currencyUnitsList,
   });
+  const viewingMoney = (amount) => formatPolicyMoney(amount, viewingSymbol, viewingCurrency);
 
   if (isLoading) {
     return <Delay />;
@@ -839,308 +861,82 @@ export default function ReschedulePolicyContent({
 
       <Modal
         open={modalOpen}
-        title={editingPolicy ? "Edit reschedule policy" : "Reschedule policy"}
+        title={editingPolicy ? "Edit reschedule policy" : "Add reschedule policy"}
         onClose={handleClose}
         size="xl"
+        closeOnBackdrop={false}
         primaryLabel={isSubmitting ? "Saving…" : "Save"}
         secondaryLabel="Cancel"
         onPrimary={handleSubmit(onSubmit, showFirstFormError(showError))}
         primaryDisabled={Boolean(isSubmitting)}
       >
+        <div className={styles.form}>
+          <PolicyBasicsSection
+            control={control}
+            editing={editingPolicy}
+            zoneOptions={zoneOptions}
+            onZonePicked={handleZonePicked}
+            currencyLabel={formValues.currency}
+          />
+          <PolicyFormSection
+            title="Before collection"
+            description="The customer moves the collection or delivery before we have collected."
+          >
+            <PolicySwitchField
+              control={control}
+              name="atPickupCourtesyCountEnabled"
+              label="Give free changes first"
+            />
+            <PolicyFormGrid>
+              {formValues.atPickupCourtesyCountEnabled ? (
+                <PolicyNumberField control={control} name="atPickupCourtesyCount" label="How many are free" hint="Per customer, in the period below." min={1} whole required />
+              ) : null}
+              <PolicyNumberField control={control} name="atPickupAbsoluteAmount" label="Fee" prefix={formSymbol} hint="Empty or 0 = no fixed fee." />
+              <PolicyNumberField control={control} name="atPickupPercentage" label="Or a percentage of the order" unit="%" max={100} hint="When both are set, the higher one is charged." />
+            </PolicyFormGrid>
+          </PolicyFormSection>
 
-        {/* The popup itself scrolls; no second scroll box inside it. */}
-        <div className="flex flex-col gap-6">
-          {/* Basic Information */}
-          <div>
-            <h3 style={{ margin: 0 }}>
-              Basic Information
-            </h3>
-            <p style={{ margin: 0, color: "var(--muted)" }}>
-              Name, description and status for this reschedule policy.
-            </p>
-            <div className="flex flex-col gap-4">
-              <Controller
-                name="name"
-                control={control}
-                rules={{ required: "Policy name is required" }}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Policy Name*"} hint={editingPolicy
-                        ? "Policy name/identifier. This is a required field and must be unique."
-                        : "Policy name is auto-generated and cannot be edited."}>
-                      <Input placeholder={"e.g. Default Reschedule Policy"} value={value || ""} onChange={(e) => onChange(e.target.value)} disabled={!editingPolicy} />
-                    </Field>
-                )}
-              />
-              <Controller
-                name="description"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Description"}>
-                      <Input placeholder={"e.g. Standard reschedule policy for customers"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
-              />
-              <Controller
-                name="zoneId"
-                control={control}
-                rules={{ required: "Zone is required" }}
-                render={({ field: { onChange, value } }) => (
-                  <div>
-                    <Field label={"Zone*"} hint={"Select which zone this policy applies to."}>
-                      <Select aria-label={"Zone*"} value={value || ""} onChange={(next) => ((e) => {
-                        const newZoneId = String(e?.target?.value ?? e ?? "");
-                        onChange(newZoneId);
-                        if (!newZoneId) return;
-                        const z = zonesList.find((zone) => String(zone.id) === String(newZoneId));
-                        let code = currencyCodeFromZone(z, currencyUnitsList);
-                        const apply = (c) => {
-                          if (c) {
-                            setValue("currency", c, {
-                              shouldDirty: true,
-                              shouldTouch: true,
-                              shouldValidate: true,
-                            });
-                          }
-                        };
-                        if (code) {
-                          apply(code);
-                          return;
-                        }
-                        fetchZoneById(newZoneId)
-                          .unwrap()
-                          .then((res) => {
-                            const detail = unwrapZoneFromApiResponse(res);
-                            apply(currencyCodeFromZone(detail, currencyUnitsList));
-                          })
-                          .catch(() => {});
-                      })({ target: { value: next } })} options={zoneOptions} placeholder={"Select zone"} />
-                    </Field>
-                    {errors.zoneId && (
-                      <p style={{ margin: 0, color: "var(--danger-700)" }}>
-                        {errors.zoneId.message}
-                      </p>
-                    )}
-                  </div>
-                )}
-              />
-              <Controller
-                name="currency"
-                control={control}
-                render={({ field: { value } }) => (
-                  <Field label={"Currency"} hint={"Currency follows the selected zone. Change the zone to change currency."}>
-                      <Input placeholder={watchedZoneId ? "Set from zone" : "Select zone first"} value={value ?? ""} onChange={() => {}} disabled={true} />
-                    </Field>
-                )}
-              />
-              <div className="grid grid-cols-2 gap-4">
-                <Controller
-                  name="effectiveFrom"
-                  control={control}
-                  render={({ field: { onChange, value } }) => (
-                    <div>
-                      <div>
-                        <p style={{ margin: 0 }}>
-                          Effective From
-                        </p>
-                      </div>
-                      <Input type="date" value={value && dayjs(value).isValid() ? dayjs(value).format("YYYY-MM-DD") : ""} onChange={(e) => onChange(e.target.value ? dayjs(e.target.value) : null)} />
-                    </div>
-                  )}
-                />
-                <Controller
-                  name="effectiveTo"
-                  control={control}
-                  render={({ field: { onChange, value } }) => (
-                    <div>
-                      <div>
-                        <p style={{ margin: 0 }}>
-                          Effective To
-                        </p>
-                      </div>
-                      <Input type="date" value={value && dayjs(value).isValid() ? dayjs(value).format("YYYY-MM-DD") : ""} onChange={(e) => onChange(e.target.value ? dayjs(e.target.value) : null)} />
-                    </div>
-                  )}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <Controller
-                  name="isActive"
-                  control={control}
-                  render={({ field: { onChange, value } }) => (
-                    <div className="flex items-center gap-2">
-                      <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
-                      <span title={"Policy is active and applicable."}>{"Active"}</span>
-                    </div>
-                  )}
-                />
-                <Controller
-                  name="isDefault"
-                  control={control}
-                  render={({ field: { onChange, value } }) => (
-                    <div className="flex items-center gap-2">
-                      <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
-                      <span title={"Use as default reschedule policy."}>{"Default policy"}</span>
-                    </div>
-                  )}
-                />
-              </div>
-            </div>
-          </div>
+          <PolicyFormSection
+            title="After collection"
+            description="We already have the laundry, so only the delivery time can move."
+          >
+            <PolicySwitchField
+              control={control}
+              name="atDeliveryCourtesyCountEnabled"
+              label="Give free changes first"
+            />
+            <PolicyFormGrid>
+              {formValues.atDeliveryCourtesyCountEnabled ? (
+                <PolicyNumberField control={control} name="atDeliveryCourtesyCount" label="How many are free" hint="Per customer, in the period below." min={1} whole required />
+              ) : null}
+              <PolicyNumberField control={control} name="atDeliveryAbsoluteAmount" label="Fee" prefix={formSymbol} hint="Empty or 0 = no fixed fee." />
+              <PolicyNumberField control={control} name="atDeliveryPercentage" label="Or a percentage of the order" unit="%" max={100} hint="When both are set, the higher one is charged." />
+            </PolicyFormGrid>
+          </PolicyFormSection>
 
-          <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "16px 0" }} />
+          <PolicyFormSection title="Period and goodwill">
+            <PolicyFormGrid>
+              <PolicyNumberField control={control} name="courtesyWindowDays" label="Period for counting changes" unit="days" hint="Used for the free changes above too." min={1} whole required />
+            </PolicyFormGrid>
+            <PolicySwitchField
+              control={control}
+              name="customerLeniencyEnabled"
+              label="Lower fee for occasional changes"
+              hint="Limits the fee for a customer who rarely changes the time."
+            />
+            {formValues.customerLeniencyEnabled ? (
+              <PolicyFormGrid>
+                <PolicyNumberField control={control} name="courtesyCapAmount" label="Fee is at most" prefix={formSymbol} hint="Empty or 0 = the normal fee applies." />
+                <PolicyNumberField control={control} name="courtesyCount" label="For the first" unit="changes" min={1} whole required />
+              </PolicyFormGrid>
+            ) : null}
+          </PolicyFormSection>
 
-          {/* At Pickup */}
-          <div>
-            <h3 style={{ margin: 0 }}>
-              At Pickup
-            </h3>
-            <p style={{ margin: 0, color: "var(--muted)" }}>
-              Fees and courtesy settings when rescheduling at pickup.
-            </p>
-            <div className="grid grid-cols-2 gap-4">
-              <Controller
-                name="atPickupAbsoluteAmount"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Absolute amount"}>
-                      <Input type={"number"} placeholder={"Leave empty for none"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
-              />
-              <Controller
-                name="atPickupPercentage"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Percentage (%)"}>
-                      <Input type={"number"} placeholder={"Leave empty for none"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
-              />
-              <Controller
-                name="atPickupCourtesyCount"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Courtesy count"}>
-                      <Input type={"number"} placeholder={"e.g. 1"} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
-              />
-              <Controller
-                name="atPickupCourtesyCountEnabled"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <div className="flex items-center gap-2">
-                    <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
-                    <span title={"Allow free reschedules up to courtesy count at pickup."}>{"Courtesy count enabled"}</span>
-                  </div>
-                )}
-              />
-            </div>
-          </div>
-
-          <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "16px 0" }} />
-
-          {/* At Delivery */}
-          <div>
-            <h3 style={{ margin: 0 }}>
-              At Delivery
-            </h3>
-            <p style={{ margin: 0, color: "var(--muted)" }}>
-              Fees and courtesy settings when rescheduling at delivery.
-            </p>
-            <div className="grid grid-cols-2 gap-4">
-              <Controller
-                name="atDeliveryAbsoluteAmount"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Absolute amount"}>
-                      <Input type={"number"} placeholder={"Leave empty for none"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
-              />
-              <Controller
-                name="atDeliveryPercentage"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Percentage (%)"}>
-                      <Input type={"number"} placeholder={"Leave empty for none"} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
-              />
-              <Controller
-                name="atDeliveryCourtesyCount"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Courtesy count"}>
-                      <Input type={"number"} placeholder={"e.g. 1"} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
-              />
-              <Controller
-                name="atDeliveryCourtesyCountEnabled"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <div className="flex items-center gap-2">
-                    <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
-                    <span title={"Allow free reschedules up to courtesy count at delivery."}>{"Courtesy count enabled"}</span>
-                  </div>
-                )}
-              />
-            </div>
-          </div>
-
-          <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "16px 0" }} />
-
-          {/* Courtesy & Leniency */}
-          <div>
-            <h3 style={{ margin: 0 }}>
-              Courtesy & Leniency
-            </h3>
-            <p style={{ margin: 0, color: "var(--muted)" }}>
-              Global courtesy window and customer leniency.
-            </p>
-            <div className="grid grid-cols-2 gap-4">
-              <Controller
-                name="courtesyWindowDays"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Courtesy window (days)"}>
-                      <Input type={"number"} placeholder={"e.g. 30"} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
-              />
-              <Controller
-                name="courtesyCapAmount"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Courtesy cap amount"}>
-                      <Input type={"number"} placeholder={"e.g. 15.00"} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
-              />
-              <Controller
-                name="courtesyCount"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <Field label={"Courtesy count"}>
-                      <Input type={"number"} placeholder={"e.g. 1"} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />
-                    </Field>
-                )}
-              />
-              <Controller
-                name="customerLeniencyEnabled"
-                control={control}
-                render={({ field: { onChange, value } }) => (
-                  <div className="flex items-center gap-2">
-                    <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
-                    <span title={"Apply leniency rules for reschedule."}>{"Customer leniency enabled"}</span>
-                  </div>
-                )}
-              />
-            </div>
-          </div>
+          <PolicyFormPreview
+            summary={rescheduleSummary(formConfig, formMoney)}
+            groups={rescheduleRules(formConfig, formMoney)}
+          />
         </div>
-
       </Modal>
 
       <Modal
@@ -1229,44 +1025,29 @@ export default function ReschedulePolicyContent({
 
       <Modal
         open={viewModalOpen}
-        title="View reschedule policy"
+        title="Reschedule policy"
         onClose={handleCloseView}
-        size="xl"
-        primaryLabel="Close"
+        size="lg"
         secondaryLabel="Close"
-        onPrimary={handleCloseView}
+        primaryLabel="Edit"
+        onPrimary={
+          canUpdate
+            ? () => {
+                const policy = viewingPolicy;
+                handleCloseView();
+                handleEdit(policy);
+              }
+            : undefined
+        }
       >
         {viewingPolicy ? (
-          <PolicyDetailStack>
-            <PolicyDetailSection title="Identity">
-              <PolicyDetailRow label="Policy name" value={viewingPolicy.name} />
-              <PolicyDetailRow label="Policy ID" value={viewingPolicy.id} />
-              <PolicyDetailRow label="Description" value={viewingPolicy.description} />
-              <PolicyDetailRow label="Zone" value={viewingZoneName} />
-              <PolicyDetailRow label="Status" value={viewingPolicy.isActive ? "Active" : "Inactive"} />
-              <PolicyDetailRow label="Effective from" value={formatPolicyDate(viewingPolicy.effectiveFrom)} />
-              <PolicyDetailRow label="Effective to" value={formatPolicyDate(viewingPolicy.effectiveTo)} />
-            </PolicyDetailSection>
-            <PolicyDetailSection title="Fees">
-              <PolicyDetailRow label="Currency" value={viewingCurrency || "—"} />
-              <PolicyDetailRow
-                label="Pickup fee"
-                value={formatPolicyMoney(
-                  viewingConfig.atPickupAbsoluteAmount ?? viewingConfig.pickupRescheduleFee,
-                  viewingSymbol,
-                  viewingCurrency
-                )}
-              />
-              <PolicyDetailRow
-                label="Delivery fee"
-                value={formatPolicyMoney(
-                  viewingConfig.atDeliveryAbsoluteAmount ?? viewingConfig.deliveryRescheduleFee,
-                  viewingSymbol,
-                  viewingCurrency
-                )}
-              />
-            </PolicyDetailSection>
-          </PolicyDetailStack>
+          <PolicyView
+            policy={viewingPolicy}
+            zoneName={viewingZoneName}
+            currencyLabel={viewingCurrency}
+            summary={rescheduleSummary(viewingConfig, viewingMoney)}
+            groups={rescheduleRules(viewingConfig, viewingMoney)}
+          />
         ) : null}
       </Modal>
 

@@ -9,7 +9,7 @@ export default function ReschedulePolicy() {
   const { canCreate } = useAccess("policiesManagement");
 
   return (
-    <div style={{ display: "grid", gap: 20 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20 }}>
       <PageHeader
         title="Reschedule Policy"
         description="Windows and fees for moving pickup or delivery."

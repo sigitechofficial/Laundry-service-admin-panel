@@ -1,5 +1,5 @@
+import dayjs from "dayjs";
 import {
-  DATE_TIME_FORMAT,
   formatDate,
   formatMoney,
   resolveCurrencySymbol,
@@ -12,10 +12,24 @@ export function resolvePolicyCurrencySymbol({ zone, code, currencyUnits = [] } =
   return resolveCurrencySymbol(zone, currencyUnits) || resolveCurrencySymbol(code, currencyUnits);
 }
 
-export function formatPolicyDateTime(value) {
-  return formatDate(value, DATE_TIME_FORMAT);
+/** The part every policy form saves the same way: name, zone, dates and status. */
+export function policyBasicsPayload(data) {
+  return {
+    name: data.name,
+    description: data.description,
+    zoneId: data.zoneId ? parseInt(String(data.zoneId), 10) : null,
+    effectiveFrom: (data.effectiveFrom ? dayjs(data.effectiveFrom) : dayjs()).toISOString(),
+    effectiveTo: data.effectiveTo ? dayjs(data.effectiveTo).toISOString() : null,
+    isActive: Boolean(data.isActive),
+    isDefault: Boolean(data.isDefault),
+  };
 }
 
-export function formatPolicyBool(value) {
-  return value ? "Yes" : "No";
+/** The dates a policy applies: "From 18 Sep 2026", "18 Sep 2026 to 30 Sep 2026". */
+export function policyDatesText(policy) {
+  const from = policy?.effectiveFrom ? formatDate(policy.effectiveFrom) : "";
+  const to = policy?.effectiveTo ? formatDate(policy.effectiveTo) : "";
+  if (from && to) return `${from} to ${to}`;
+  if (from) return `From ${from}`;
+  return to ? `Until ${to}` : "No end date";
 }
