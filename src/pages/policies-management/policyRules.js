@@ -97,7 +97,7 @@ export function cancellationRules(config, money) {
   const free = num(c.prePickupFreeChargeWindowMinutes);
   const groups = [
     {
-      title: "Before collection",
+      title: "Before the driver sets off",
       items: [
         item(
           "Free cancellation",
@@ -111,7 +111,7 @@ export function cancellationRules(config, money) {
       ],
     },
     {
-      title: "After collection, until the bill is ready",
+      title: "After the driver sets off, until the bill is ready",
       items: [
         item("Can the customer cancel?", c.allowCancelUnprocessed ? "Yes" : "No"),
         ...(c.allowCancelUnprocessed ? [item("Fee", fees.after)] : []),
@@ -123,7 +123,7 @@ export function cancellationRules(config, money) {
     const days = num(c.courtesyWindowDays);
     const cap = num(c.courtesyCapAmount);
     groups.push({
-      title: "Goodwill",
+      title: "Goodwill, before the driver sets off",
       items: [
         item(
           days > 0 ? `First ${plural(count, "cancellation")} in ${plural(days, "day")}` : "Every cancellation",
@@ -142,8 +142,8 @@ export function cancellationSummary(config, money) {
   const fees = cancellationFees(c, money);
   const free = num(c.prePickupFreeChargeWindowMinutes);
   return [
-    item("Before collection", fees.before, free > 0 ? `free until ${minutesText(free)} before` : ""),
-    item("After collection", fees.after),
+    item("Before driver sets off", fees.before, free > 0 ? `free until ${minutesText(free)} before` : ""),
+    item("After driver sets off", fees.after),
   ];
 }
 

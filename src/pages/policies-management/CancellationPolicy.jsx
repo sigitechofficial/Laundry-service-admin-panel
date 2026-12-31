@@ -1120,7 +1120,7 @@ export default function CancellationPolicy() {
             onZonePicked={handleZonePicked}
             currencyLabel={formValues.currency}
           />
-          <PolicyFormSection title="Before collection" description="The customer cancels before we have collected the laundry.">
+          <PolicyFormSection title="Before the driver sets off" description={'The customer cancels before the driver taps "I\'m on the way".'}>
             <PolicyFormGrid>
               <PolicyNumberField
                 control={control}
@@ -1156,8 +1156,8 @@ export default function CancellationPolicy() {
           </PolicyFormSection>
 
           <PolicyFormSection
-            title="After collection"
-            description="We have the laundry but the bill is not ready yet. The driver has to bring it back."
+            title="After the driver sets off"
+            description="The driver is on the way, or we have the laundry but the bill is not ready yet."
           >
             <PolicySwitchField control={control} name="allowCancelUnprocessed" label="Customers can still cancel" />
             {formValues.allowCancelUnprocessed ? (
@@ -1188,7 +1188,7 @@ export default function CancellationPolicy() {
               control={control}
               name="customerLeniencyEnabled"
               label="Lower fee for occasional cancellations"
-              hint="Limits the fee for a customer who rarely cancels."
+              hint="Limits the fee for a customer who rarely cancels. Only before the driver sets off."
             />
             {formValues.customerLeniencyEnabled ? (
               <PolicyFormGrid>
