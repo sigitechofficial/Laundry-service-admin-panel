@@ -695,12 +695,12 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <div class="tbl"><table>
   <thead><tr><th>Policy</th><th>Current live settings</th></tr></thead>
   <tbody>
-    <tr><td>Cancellation</td><td>Free more than 120 minutes before the collection slot, otherwise £5. A customer's first cancellation ever is free. 1 courtesy cancellation per 30 days before the driver sets off, with its fee capped at £0 (so free). From the moment the driver sets off to collect until the shop generates the invoice: £10. After the invoice the order cannot be cancelled.</td></tr>
+    <tr><td>Cancellation</td><td>Free until the driver sets off to collect, however close the slot is. From the moment the driver sets off to collect until the shop generates the invoice: £10. After the invoice the order cannot be cancelled.</td></tr>
     <tr><td>Reschedule</td><td>Before collection: 2 free per 30 days, then £3. After collection: 1 free, then £5.</td></tr>
     <tr><td>No-show</td><td>£10 for a missed collection or delivery. The driver waits 10 minutes on site. Waived if the driver arrived more than 15 minutes after the end of the booked window. 1 no-show forgiven per 90 days (counted separately for collections and deliveries). After 3 failed attempts in 30 days, every further no-show is charged.</td></tr>
   </tbody>
 </table></div>
-<div class="note soon"><span class="label">How the live cancellation settings combine</span>Because the courtesy is 1 cancellation per 30 days capped at £0, a customer's first cancellation of an order booked in the last 30 days is <strong>free until the driver sets off</strong>, even inside the 120-minute window; the £5 fee only applies to a second cancellation within those 30 days. Once the driver has set off the £10 fee always applies. Cancellations made by admin, and orders cancelled after too many missed collections, also count as earlier cancellations (for the courtesy and for "first cancellation ever"). Check that this is what is wanted; if not, change the courtesy count to 0 in Policies.</div>
+<div class="note soon"><span class="label">How the live cancellation settings combine</span>The fee before the driver sets off is £0 in all zones, so cancelling is <strong>free until the driver sets off</strong> and the courtesy count makes no difference. Once the driver has set off the £10 fee always applies.</div>
 <div class="note rule"><span class="label">Older orders keep older rules</span>The rules are copied onto an order when it is booked. Orders booked before 4 December 2026 keep the rules they were booked with (in practice no fees), and editing a policy later only changes new orders.</div>
 <h4>What the customer sees before paying a fee</h4>
 <ul>
@@ -884,7 +884,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <p>The values used on the live system today: see <a href="#live-policies">Current live fee settings</a>.</p>
 <ul>
   <li><strong>Cancel</strong> is possible until the invoice is generated. From "Invoice Generated" on, the customer cannot cancel.</li>
-  <li><strong>Reschedule</strong> is blocked during Processing, when the driver has reached the door for delivery, after delivery or completion, and on cancelled orders. It is still possible during Out for Delivery and after a failed delivery.</li>
+  <li><strong>Reschedule</strong> is blocked when the driver has reached the door for delivery, after delivery or completion, and on cancelled orders. During Processing only the delivery time can change. It is still possible during Out for Delivery and after a failed delivery.</li>
   <li>The driver cannot choose a new time; the customer or support does.</li>
   <li>After 3 failed collections (fixed, any reason) the booking is cancelled and the "Pay now" amount is refunded to the card automatically, minus the last attempt's no-show fee (since 7 Dec 2026). Failed deliveries have no limit.</li>
   <li>When the customer cancels after the card was charged, "Pay now" minus the fee is refunded to the card automatically.</li>
@@ -1032,7 +1032,7 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 
 <h4>Manage order: cancel or reschedule</h4>
 <ul>
-  <li>The <strong>Manage</strong> tile is hidden only while the order is Processing or Completed; cancelled orders show "Cancelled". What is allowed is decided by the server:</li>
+  <li>The <strong>Manage</strong> tile is hidden only once the order is Completed; cancelled orders show "Cancelled". While the order is Processing it offers a new delivery time, and Cancel is locked with the reason. What is allowed is decided by the server:</li>
   <li><strong>Cancel:</strong> only until the invoice is generated ("Cannot cancel booking. Invoice has already been generated"). Choose a reason and add details, then "Confirm Cancellation" (or "Keep Order"). The cancel sheet shows a "Cancellation charge" box with the fee, or "No charge if you cancel now."; the fee and refund are also in the policies card.</li>
   <li><strong>Reschedule:</strong> pick new slots (and, if needed, a new collection or delivery method) and give a reason (quick suggestions are offered; Continue stays off without one). Once the laundry has been collected (and after a failed delivery) only the delivery can change: "Your laundry has already been collected, so only the delivery slot can change." Blocked during Processing, when the driver has reached the door for delivery, after delivery and on cancelled orders; still possible while Out for Delivery. When a fee applies the app asks first: "Reschedule fee · Rescheduling this order now adds a fee of £X." with "Keep current slot" or "Reschedule". The Orders list then shows the new slots.</li>
   <li>Cancelling one order of a repeat plan does not stop the plan. The app only says "Booking cancelled successfully"; the customer stops the plan from Recurring service.</li>
