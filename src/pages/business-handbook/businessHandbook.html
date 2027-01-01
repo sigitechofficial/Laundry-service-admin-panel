@@ -695,12 +695,12 @@ mark { background: var(--tag); color: var(--ink); border-radius: .15rem; padding
 <div class="tbl"><table>
   <thead><tr><th>Policy</th><th>Current live settings</th></tr></thead>
   <tbody>
-    <tr><td>Cancellation</td><td>Free until the driver sets off to collect, however close the slot is. From the moment the driver sets off to collect until the shop generates the invoice: £10. After the invoice the order cannot be cancelled.</td></tr>
+    <tr><td>Cancellation</td><td>Free until the driver sets off to collect, however close the slot is. From the moment the driver sets off to collect until the shop generates the invoice: £10. <strong>After a missed collection</strong> (the driver came, the customer was not there) cancelling also costs £10, less any no-show fee already taken for that order: a forgiven no-show costs £10 to cancel, a charged £10 no-show costs nothing more. It stays free when the driver was late or too early, or the fail reason carries no fee. After the invoice the order cannot be cancelled.</td></tr>
     <tr><td>Reschedule</td><td>Before collection: 2 free per 30 days, then £3. After collection: 1 free, then £5.</td></tr>
     <tr><td>No-show</td><td>£10 for a missed collection or delivery. The driver waits 10 minutes on site. Waived if the driver arrived more than 15 minutes after the end of the booked window. 1 no-show forgiven per 90 days (counted separately for collections and deliveries). After 3 failed attempts in 30 days, every further no-show is charged.</td></tr>
   </tbody>
 </table></div>
-<div class="note soon"><span class="label">How the live cancellation settings combine</span>The fee before the driver sets off is £0 in all zones, so cancelling is <strong>free until the driver sets off</strong> and the courtesy count makes no difference. Once the driver has set off the £10 fee always applies.</div>
+<div class="note soon"><span class="label">How the live cancellation settings combine</span>The fee before the driver sets off is £0 in all zones, so cancelling is <strong>free until the driver sets off</strong> and the courtesy count makes no difference. Once the driver has set off the £10 fee always applies, also when the order went back to waiting after a missed collection (see Cancellation above).</div>
 <div class="note rule"><span class="label">Older orders keep older rules</span>The rules are copied onto an order when it is booked. Orders booked before 4 December 2026 keep the rules they were booked with (in practice no fees), and editing a policy later only changes new orders.</div>
 <h4>What the customer sees before paying a fee</h4>
 <ul>
