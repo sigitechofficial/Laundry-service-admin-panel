@@ -1033,6 +1033,12 @@ export default function OrderDetailsPage() {
   const ownCollectedFees = (
     Array.isArray(orderData?.outstandingFees?.fromThisOrder) ? orderData.outstandingFees.fromThisOrder : []
   ).filter((fee) => fee?.status === "collected" && fee?.sourceShopId != null);
+  // The order moved on: some of these fees belong to the shop that had it before.
+  const feesOfEarlierShop = ownCollectedFees.some(
+    (fee) => orderData?.laundryShopId != null && Number(fee.sourceShopId) !== Number(orderData.laundryShopId)
+  );
+  // The shop's part of those fees that a refund gave back to the customer.
+  const ownFeesGivenBack = toNumber(orderData?.outstandingFees?.totals?.shopShareGivenBack);
   const refundSummary = orderData?.refundSummary || orderData?.refunds || null;
   const totalRefunded = toNumber(
     refundSummary?.totalRefunded ?? orderData?.refunds?.totalRefunded
@@ -3303,7 +3309,8 @@ export default function OrderDetailsPage() {
                   stripeFees={orderData?.stripeFees}
                   shopTotal={
                     earningsBreakdown.shopKeeps +
-                    ownCollectedFees.reduce((t, fee) => t + toNumber(fee.shopShareAmount ?? fee.amount), 0)
+                    ownCollectedFees.reduce((t, fee) => t + toNumber(fee.shopShareAmount ?? fee.amount), 0) -
+                    ownFeesGivenBack
                   }
                   adminTotal={
                     earningsBreakdown.adminKeeps +
@@ -3315,13 +3322,14 @@ export default function OrderDetailsPage() {
 
                 {ownCollectedFees.length ? (
                   <div className={styles.earningsBlock}>
-                    <p className={styles.earningsBlockTitle}>Customer fees for this shop</p>
+                    <p className={styles.earningsBlockTitle}>{feesOfEarlierShop ? "Customer fees of this order" : "Customer fees for this shop"}</p>
                     {ownCollectedFees.map((fee) => (
                       <div key={fee.id} className={styles.earningsRow}>
                         <span>
                           {fee.feeTypeLabel || "Customer fee"}{" "}
                           {formatMoney(fee.amount, paymentCurrencySymbol)}
                           {fee.chargedAtTheTime ? " (card at the time)" : ""}
+                          {feesOfEarlierShop && fee.sourceShopName ? ` — belongs to ${fee.sourceShopName}` : ""}
                           {Number(fee.platformShareAmount) > 0
                             ? ` — platform keeps ${formatMoney(fee.platformShareAmount, paymentCurrencySymbol)}`
                             : ""}
@@ -3331,8 +3339,14 @@ export default function OrderDetailsPage() {
                         </strong>
                       </div>
                     ))}
+                    {ownFeesGivenBack > 0 ? (
+                      <div className={styles.earningsRow}>
+                        <span>Given back to the customer with a refund, taken from the shop</span>
+                        <strong>−{formatMoney(ownFeesGivenBack, paymentCurrencySymbol)}</strong>
+                      </div>
+                    ) : null}
                     <p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748B" }}>
-                      Shop share credited to this order&apos;s shop (admin owes it, added to its payout). Not part of the invoice split above.
+                      Shop share credited to {feesOfEarlierShop ? "the shop that had the order when the fee was charged" : "this order\u2019s shop"} (admin owes it, added to its payout). Not part of the invoice split above.
                     </p>
                   </div>
                 ) : null}

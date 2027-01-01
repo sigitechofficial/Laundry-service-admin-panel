@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { faultForRefund, faultForStatus, faultOptions } from "../src/pages/order-management/refundFaultRule.js";
+import { faultForRefund, faultForStatus, faultOptions, refundedCustomerFees } from "../src/pages/order-management/refundFaultRule.js";
 
 test("a refund asks whose fault only when a Stripe fee is left behind", () => {
   assert.deepEqual(faultForRefund({ eligible: true, stripeFee: 1.01 }), { required: true, fee: 1.01 });
@@ -22,4 +22,14 @@ test("the status picker asks only when a paid card order is being cancelled", ()
 test("the API's two answers, with the amount the shop would pay", () => {
   assert.deepEqual(faultOptions("£1.01").map((o) => o.value), ["shop", "platform"]);
   assert.match(faultOptions("£1.01")[0].hint, /shop pays the £1\.01/);
+});
+
+test("customer fees inside a refund are shown on their own", () => {
+  const allocations = [
+    { chargeType: "delivery_balance", allocate: 15 },
+    { chargeType: "no_show_fee", allocate: 10 },
+  ];
+  assert.equal(refundedCustomerFees({ allocations }), 10);
+  assert.equal(refundedCustomerFees({ allocations: allocations.slice(0, 1) }), 0);
+  assert.equal(refundedCustomerFees(null), 0);
 });

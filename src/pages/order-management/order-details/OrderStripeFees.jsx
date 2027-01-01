@@ -33,6 +33,8 @@ export default function OrderStripeFees({ stripeFees, shopTotal, adminTotal, fin
   const pending = Number(stripeFees.shopPending) || 0;
   const shopPaid = Math.round(((Number(stripeFees.shopPaid) || 0) + pending) * 100) / 100;
   const platformPaid = Math.max(0, Math.round((total - shopPaid) * 100) / 100);
+  // The order changed shop: each one pays the fees of the payments it got money from.
+  const shops = Array.isArray(stripeFees.shops) ? stripeFees.shops : [];
   const refunded = rows.some((row) => row.isRefund);
 
   return (
@@ -55,16 +57,25 @@ export default function OrderStripeFees({ stripeFees, shopTotal, adminTotal, fin
       </div>
       {finished ? (
         <>
-          <div className={styles.earningsRow}>
-            <span>Paid by the shop</span>
-            <strong>{formatMoney(shopPaid, symbol)}</strong>
-          </div>
+          {shops.length > 1 ? (
+            shops.map((shop, i) => (
+              <div key={`${shop.name}-${i}`} className={styles.earningsRow}>
+                <span>Paid by {shop.name || "the other shop"}</span>
+                <strong>{formatMoney(shop.paid, symbol)}</strong>
+              </div>
+            ))
+          ) : (
+            <div className={styles.earningsRow}>
+              <span>Paid by the shop</span>
+              <strong>{formatMoney(shopPaid, symbol)}</strong>
+            </div>
+          )}
           <div className={styles.earningsRow}>
             <span>Paid by admin</span>
             <strong>{formatMoney(platformPaid, symbol)}</strong>
           </div>
           <div className={`${styles.earningsRow} ${styles.earningsRowStrong}`}>
-            <span>Shop keeps</span>
+            <span>{shops.length > 1 ? "Both shops keep" : "Shop keeps"}</span>
             <strong>{signed((Number(shopTotal) || 0) - shopPaid, symbol)}</strong>
           </div>
           <div className={`${styles.earningsRow} ${styles.earningsRowStrong}`}>

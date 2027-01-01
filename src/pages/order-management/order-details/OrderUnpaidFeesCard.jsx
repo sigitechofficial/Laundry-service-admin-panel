@@ -96,7 +96,11 @@ export default function OrderUnpaidFeesCard({ outstandingFees, formatTotal, this
   const [historyFee, setHistoryFee] = useState(null);
   const [waiveFee, setWaiveFee] = useState(null);
   const fromThisOrder = Array.isArray(outstandingFees?.fromThisOrder) ? outstandingFees.fromThisOrder : [];
-  const onThisBill = Array.isArray(outstandingFees?.onThisBill) ? outstandingFees.onThisBill : [];
+  // A fee charged to the card when it happened is this order's own, not an earlier one on its bill.
+  const onThisBill = (Array.isArray(outstandingFees?.onThisBill) ? outstandingFees.onThisBill : []).filter(
+    (fee) => !fee?.chargedAtTheTime
+  );
+  const onThisBillTotal = onThisBill.reduce((t, fee) => t + (Number(fee?.amount) || 0), 0);
   if (!fromThisOrder.length && !onThisBill.length) return null;
   const totals = outstandingFees?.totals || {};
 
@@ -120,6 +124,9 @@ export default function OrderUnpaidFeesCard({ outstandingFees, formatTotal, this
                 : ""}
               {Number(totals.fromThisOrderOpen) > 0 ? ` Still unpaid: ${formatTotal(totals.fromThisOrderOpen)}.` : ""}
               {Number(totals.fromThisOrderCollected) > 0 ? ` Collected: ${formatTotal(totals.fromThisOrderCollected)}.` : ""}
+              {Number(totals.shopShareGivenBack) > 0
+                ? ` Given back to the customer and taken from the shop: ${formatTotal(totals.shopShareGivenBack)}.`
+                : ""}
             </p>
             <ul style={{ listStyle: "none", margin: "6px 0 0", padding: 0 }}>
               {fromThisOrder.map((fee) => (
@@ -135,7 +142,7 @@ export default function OrderUnpaidFeesCard({ outstandingFees, formatTotal, this
           <section>
             <p style={{ margin: 0, fontWeight: 600, fontSize: 14 }}>Earlier fees on this bill</p>
             <p style={{ margin: "2px 0 0", ...MUTED }}>
-              {formatTotal(totals.onThisBill)} of this bill is the customer&apos;s unpaid fees from earlier
+              {formatTotal(onThisBillTotal)} of this bill is the customer&apos;s unpaid fees from earlier
               orders (the line &quot;Unpaid fees from earlier orders&quot;). That money belongs to the shops of
               those orders, not to this order&apos;s shop.
               {Number(totals.cashCollectedForAdmin) > 0

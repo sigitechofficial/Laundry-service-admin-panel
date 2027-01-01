@@ -8,7 +8,7 @@ import {
 import { formatMoney } from "../../../utilities/formatters";
 import useToaster from "../../../components/ui/Toaster";
 import RefundFaultChoice from "../RefundFaultChoice";
-import { faultForRefund } from "../refundFaultRule";
+import { faultForRefund, refundedCustomerFees } from "../refundFaultRule";
 
 /** Amount in the booking's currency; a plain number when it is unknown. */
 function money(n, symbol = "") {
@@ -160,6 +160,7 @@ export default function IssueRefundModal({
   const economics = preview?.economics;
   const settlement = impact?.settlement;
 
+  const customerFeesBack = refundedCustomerFees(preview);
   const fault = faultForRefund(preview);
   const faultMissing = fault.required && !faultBy;
 
@@ -438,6 +439,13 @@ export default function IssueRefundModal({
                     label="Extra tip clawback"
                     value={`−${money(impact.agent?.extraTipClawback, currencySymbol)}`}
                   />
+                  {customerFeesBack > 0 ? (
+                    <Row
+                      label="Customer fees given back"
+                      value={`−${money(customerFeesBack, currencySymbol)}`}
+                      hint="No-show, reschedule, storage or cancellation fee in this refund: the shop's share of it is taken back too"
+                    />
+                  ) : null}
                   <Row
                     label="Cash collected reversal"
                     value={`−${money(impact.agent?.cashCollectedReversal, currencySymbol)}`}

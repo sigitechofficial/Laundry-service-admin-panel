@@ -35,3 +35,11 @@ export function faultForStatus(orderData, nextStatusId) {
   const cancelling = Number(nextStatusId) === CANCELLED && Number(orderData?.bookingStatusId) !== CANCELLED;
   return { required: cancelling && fee > 0, fee };
 }
+
+const CUSTOMER_FEE_CHARGES = new Set(["no_show_fee", "reschedule_fee", "storage_fee", "cancellation_fee"]);
+
+/** Customer fees (charged to the card on their own) that this refund gives back. */
+export function refundedCustomerFees(preview) {
+  const rows = Array.isArray(preview?.allocations) ? preview.allocations : [];
+  return round(rows.filter((a) => CUSTOMER_FEE_CHARGES.has(a?.chargeType)).reduce((t, a) => t + (Number(a.allocate) || 0), 0));
+}
