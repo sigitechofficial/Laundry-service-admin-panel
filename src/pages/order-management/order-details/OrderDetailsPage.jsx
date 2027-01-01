@@ -64,6 +64,8 @@ import AutomaticRefundsCard from "./AutomaticRefundsCard";
 import LinkedTickets from "../../support-tickets/LinkedTickets";
 import CashCollectedConfirm from "../CashCollectedConfirm";
 import { cashConfirmForStatus } from "../cashCollectedRule";
+import RefundFaultChoice from "../RefundFaultChoice";
+import { faultForStatus } from "../refundFaultRule";
 import OrderPromotionsCard from "./OrderPromotionsCard";
 import RecurringSeriesPanel from "./RecurringSeriesPanel";
 import CustomerBill from "./CustomerBill";
@@ -459,6 +461,7 @@ export default function OrderDetailsPage() {
     useUpdateOrderRecurringPlanMutation();
   const [selectedStatusId, setSelectedStatusId] = useState("");
   const [cashCollected, setCashCollected] = useState(false);
+  const [faultBy, setFaultBy] = useState("");
   const orderData = orderResponse?.data;
   const shopName =
     orderData?.laundryShop?.bussinessInformations?.[0]?.shopName ||
@@ -572,6 +575,9 @@ export default function OrderDetailsPage() {
     ? cashConfirmForStatus(orderData, selectedStatusId)
     : { required: false };
   const cashConfirmMissing = cashConfirm.required && !cashCollected;
+  // Cancelling a paid card order: whose fault decides who pays Stripe's fee.
+  const cancelFault = faultForStatus(orderData, selectedStatusId);
+  const faultMissing = cancelFault.required && !faultBy;
 
   const handleUpdateStatus = async () => {
     if (!orderId || !selectedStatusId) return;
@@ -583,12 +589,17 @@ export default function OrderDetailsPage() {
       showError("Tick \"Cash collected from the customer\" before marking this cash order delivered.");
       return;
     }
+    if (faultMissing) {
+      showError("Choose whose fault the cancellation is first.");
+      return;
+    }
     try {
       const response = await editOrder({
         orderId,
         body: {
           bookingStatusId: Number(selectedStatusId),
           ...(cashConfirm.required && cashCollected ? { cashCollected: true } : {}),
+          ...(cancelFault.required ? { faultBy } : {}),
         },
       }).unwrap();
       if (response?.status === "1" || response?.status === 1) {
@@ -1604,6 +1615,7 @@ export default function OrderDetailsPage() {
                   value={selectedStatusId}
                   onChange={(value) => {
                     setCashCollected(false);
+                    setFaultBy("");
                     setSelectedStatusId(String(value));
                   }}
                   disabled={!canUpdate || isUpdatingStatus || !orderStatusOptions.length}
@@ -1617,9 +1629,15 @@ export default function OrderDetailsPage() {
                   <Button
                     onClick={handleUpdateStatus}
                     disabled={
-                      isUpdatingStatus || !statusDirty || !selectedStatusId || cashConfirmMissing
+                      isUpdatingStatus || !statusDirty || !selectedStatusId || cashConfirmMissing || faultMissing
                     }
-                    title={cashConfirmMissing ? "Tick \"Cash collected from the customer\" first" : undefined}
+                    title={
+                      cashConfirmMissing
+                        ? "Tick \"Cash collected from the customer\" first"
+                        : faultMissing
+                          ? "Choose whose fault it is first"
+                          : undefined
+                    }
                   >
                     {isUpdatingStatus ? "Updating..." : "Update"}
                   </Button>
@@ -1637,6 +1655,17 @@ export default function OrderDetailsPage() {
                   confirm={cashConfirm}
                   checked={cashCollected}
                   onChange={setCashCollected}
+                  disabled={isUpdatingStatus}
+                />
+              </div>
+            ) : null}
+            {cancelFault.required ? (
+              <div style={{ padding: "4px 20px 20px" }}>
+                <RefundFaultChoice
+                  fault={cancelFault}
+                  value={faultBy}
+                  onChange={setFaultBy}
+                  symbol={paymentCurrencySymbol}
                   disabled={isUpdatingStatus}
                 />
               </div>

@@ -7,6 +7,8 @@ import {
 } from "../../../store/services/api";
 import { formatMoney } from "../../../utilities/formatters";
 import useToaster from "../../../components/ui/Toaster";
+import RefundFaultChoice from "../RefundFaultChoice";
+import { faultForRefund } from "../refundFaultRule";
 
 /** Amount in the booking's currency; a plain number when it is unknown. */
 function money(n, symbol = "") {
@@ -95,6 +97,7 @@ export default function IssueRefundModal({
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
+  const [faultBy, setFaultBy] = useState("");
   const [preview, setPreview] = useState(null);
   const [previewError, setPreviewError] = useState("");
 
@@ -137,6 +140,7 @@ export default function IssueRefundModal({
     setMode("full");
     setReason("");
     setNote("");
+    setFaultBy("");
     setAmount("");
     loadPreview();
     refetchRefunds();
@@ -156,14 +160,17 @@ export default function IssueRefundModal({
   const economics = preview?.economics;
   const settlement = impact?.settlement;
 
+  const fault = faultForRefund(preview);
+  const faultMissing = fault.required && !faultBy;
+
   const canSubmit = useMemo(() => {
     if (!preview?.eligible) return false;
-    if (!reason.trim()) return false;
+    if (!reason.trim() || faultMissing) return false;
     // Paid fully with credit: nothing on the card, the refund gives the credit back.
     if (preview.credit?.onlyCredit) return true;
     const n = Number(amount);
     return Number.isFinite(n) && n > 0 && n <= Number(preview.refundableNow) + 0.009;
-  }, [preview, reason, amount]);
+  }, [preview, reason, amount, faultMissing]);
 
   const handleAmountBlur = () => {
     if (mode === "partial" && amount !== "") {
@@ -179,6 +186,7 @@ export default function IssueRefundModal({
         amount: Number(amount),
         reason: reason.trim(),
         note: note.trim() || undefined,
+        ...(fault.required ? { faultBy } : {}),
         idempotencyKey: `admin-ui-${bookingId}-${Date.now()}`,
       };
       const res = await issueRefund({ bookingId, body }).unwrap();
@@ -365,6 +373,14 @@ export default function IssueRefundModal({
                 placeholder="Optional ops note"
               />
             </Field>
+
+            <RefundFaultChoice
+              fault={fault}
+              value={faultBy}
+              onChange={setFaultBy}
+              symbol={currencySymbol}
+              disabled={issuing}
+            />
 
             {impact ? (
               <div

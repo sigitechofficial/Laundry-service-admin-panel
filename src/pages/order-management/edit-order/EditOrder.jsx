@@ -38,6 +38,8 @@ import {
 } from "../invoice/invoiceView";
 import CashCollectedConfirm from "../CashCollectedConfirm";
 import { cashConfirmForStatus } from "../cashCollectedRule";
+import RefundFaultChoice from "../RefundFaultChoice";
+import { faultForStatus } from "../refundFaultRule";
 import styles from "./editInvoice.module.css";
 import {
   applyLineEdit,
@@ -270,6 +272,7 @@ function EditOrder() {
   const [codeCheck, setCodeCheck] = useState(null); // { code, itemsKey, ok, message, amount }
   const { success, error: showError } = useToaster();
   const [cashCollected, setCashCollected] = useState(false);
+  const [faultBy, setFaultBy] = useState("");
   // Check code is a POST (create); saving the order is a PATCH (update).
   const { canCreate } = useAccess("orderManagement");
 
@@ -525,10 +528,16 @@ function EditOrder() {
   // Delivered / Completed on a cash order with money still due needs the cash confirmed.
   const cashConfirm = cashConfirmForStatus(orderData, dropdowns.status);
   const cashConfirmMissing = cashConfirm.required && !cashCollected;
+  // Cancelling a paid card order: whose fault decides who pays Stripe's fee.
+  const cancelFault = faultForStatus(orderData, dropdowns.status);
 
   const handleSave = async () => {
     if (cashConfirmMissing) {
       showError("Tick \"Cash collected from the customer\" before marking this cash order delivered.");
+      return;
+    }
+    if (cancelFault.required && !faultBy) {
+      showError("Choose whose fault the cancellation is first.");
       return;
     }
     const pendingCode = normalizeCode(couponInput);
@@ -691,6 +700,7 @@ function EditOrder() {
           ? { bookingStatusId: Number(dropdowns.status) }
           : {}),
         ...(cashConfirm.required && cashCollected ? { cashCollected: true } : {}),
+        ...(cancelFault.required ? { faultBy } : {}),
         ...(pendingCode ? { couponCode: pendingCode } : {}),
         ...(dropdowns.collectionDriverId
           ? { driverId: Number(dropdowns.collectionDriverId) }
@@ -1329,6 +1339,7 @@ function EditOrder() {
                       value={dropdowns.status}
                       onChange={(value) => {
                         setCashCollected(false);
+                        setFaultBy("");
                         setDropdowns((prev) => ({ ...prev, status: value }));
                       }}
                       placeholder="No status available"
@@ -1344,6 +1355,17 @@ function EditOrder() {
                         confirm={cashConfirm}
                         checked={cashCollected}
                         onChange={setCashCollected}
+                        disabled={isSaving}
+                      />
+                    </div>
+                  ) : null}
+                  {cancelFault.required ? (
+                    <div style={{ gridColumn: "1 / -1" }}>
+                      <RefundFaultChoice
+                        fault={cancelFault}
+                        value={faultBy}
+                        onChange={setFaultBy}
+                        symbol={moneySymbol}
                         disabled={isSaving}
                       />
                     </div>

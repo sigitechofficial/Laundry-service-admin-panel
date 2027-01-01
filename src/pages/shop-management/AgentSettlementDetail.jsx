@@ -81,6 +81,7 @@ const LEDGER_TONE = {
   outstanding_fee_credit: "success",
   outstanding_fee_collected: "warning",
   policy_fee_credit: "success",
+  policy_fee_clawback: "danger",
   stripe_fee: "warning",
   stripe_fee_returned: "info",
 };
@@ -90,6 +91,7 @@ const LEDGER_LABELS = {
   outstanding_fee_credit: "Customer unpaid fee owed to this shop",
   outstanding_fee_collected: "Customer unpaid fee collected for another shop",
   policy_fee_credit: "Customer fee for this shop's order (admin owes the shop)",
+  policy_fee_clawback: "Customer fee given back to the customer (refund)",
 };
 
 function ledgerLabel(row) {
