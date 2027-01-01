@@ -2015,7 +2015,7 @@ export default function OrderDetailsPage() {
                         margin: 0,
                         fontSize: 11,
                         color: showDeliveryCounts
-                          ? deliveryItemsCount > 0
+                          ? deliveryItemsDisplayCount > 0
                             ? "#334155"
                             : "#EF4444"
                           : "#94A3B8",
@@ -2040,7 +2040,7 @@ export default function OrderDetailsPage() {
                     <p style={{ margin: 0, fontSize: 11, color: "#334155", fontWeight: 500 }}>{deliveryProofTime}</p>
                   </div>
                 </div>
-                {showDeliveryCounts && pickupItemsCount > deliveryItemsCount && (
+                {showDeliveryCounts && deliveryItemsCount > 0 && pickupItemsCount > deliveryItemsCount && (
                   <div
                     style={{ marginTop: 12,
                       padding: 11,
