@@ -879,57 +879,13 @@ export default function ReschedulePolicyContent({
             currencyLabel={formValues.currency}
           />
           <PolicyFormSection
-            title="Before collection"
-            description="The customer moves the collection or delivery before we have collected."
+            title="Once a driver has set off"
+            description="The customer changes the time while our driver is on the way. Charged every time. Before that, changing the time is always free."
           >
-            <PolicySwitchField
-              control={control}
-              name="atPickupCourtesyCountEnabled"
-              label="Give free changes first"
-            />
             <PolicyFormGrid>
-              {formValues.atPickupCourtesyCountEnabled ? (
-                <PolicyNumberField control={control} name="atPickupCourtesyCount" label="How many are free" hint="Per customer, in the period below." min={1} whole required />
-              ) : null}
-              <PolicyNumberField control={control} name="atPickupAbsoluteAmount" label="Fee" prefix={formSymbol} hint="Empty or 0 = no fixed fee." />
-              <PolicyNumberField control={control} name="atPickupPercentage" label="Or a percentage of the order" unit="%" max={100} hint="When both are set, the higher one is charged." />
-            </PolicyFormGrid>
-          </PolicyFormSection>
-
-          <PolicyFormSection
-            title="After collection"
-            description="We already have the laundry, so only the delivery time can move."
-          >
-            <PolicySwitchField
-              control={control}
-              name="atDeliveryCourtesyCountEnabled"
-              label="Give free changes first"
-            />
-            <PolicyFormGrid>
-              {formValues.atDeliveryCourtesyCountEnabled ? (
-                <PolicyNumberField control={control} name="atDeliveryCourtesyCount" label="How many are free" hint="Per customer, in the period below." min={1} whole required />
-              ) : null}
               <PolicyNumberField control={control} name="atDeliveryAbsoluteAmount" label="Fee" prefix={formSymbol} hint="Empty or 0 = no fixed fee." />
               <PolicyNumberField control={control} name="atDeliveryPercentage" label="Or a percentage of the order" unit="%" max={100} hint="When both are set, the higher one is charged." />
             </PolicyFormGrid>
-          </PolicyFormSection>
-
-          <PolicyFormSection title="Period and goodwill">
-            <PolicyFormGrid>
-              <PolicyNumberField control={control} name="courtesyWindowDays" label="Period for counting changes" unit="days" hint="Used for the free changes above too." min={1} whole required />
-            </PolicyFormGrid>
-            <PolicySwitchField
-              control={control}
-              name="customerLeniencyEnabled"
-              label="Lower fee for occasional changes"
-              hint="Limits the fee for a customer who rarely changes the time."
-            />
-            {formValues.customerLeniencyEnabled ? (
-              <PolicyFormGrid>
-                <PolicyNumberField control={control} name="courtesyCapAmount" label="Fee is at most" prefix={formSymbol} hint="Empty or 0 = the normal fee applies." />
-                <PolicyNumberField control={control} name="courtesyCount" label="For the first" unit="changes" min={1} whole required />
-              </PolicyFormGrid>
-            ) : null}
           </PolicyFormSection>
 
           <PolicyFormPreview

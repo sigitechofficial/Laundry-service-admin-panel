@@ -114,7 +114,9 @@ export function cancellationRules(config, money) {
       title: "After the driver sets off, until the bill is ready",
       items: [
         item("Can the customer cancel?", c.allowCancelUnprocessed ? "Yes" : "No"),
-        ...(c.allowCancelUnprocessed ? [item("Fee", fees.after)] : []),
+        ...(c.allowCancelUnprocessed
+          ? [item("Fee", fees.after), item("If our driver is late", "Free"), item("If a fee was already paid for that trip", "Only the rest is charged")]
+          : []),
       ],
     },
   ];
@@ -204,6 +206,7 @@ export function noShowRules(config, money) {
             ? `First ${forgiveCount === 1 ? "" : `${forgiveCount} `}in ${plural(forgiveDays, "day")}, counted separately for collections and deliveries`
             : "None, every no-show is charged"
         ),
+        item("Our own failures", "Never charged and never use up a free chance"),
         item(
           "Repeat no-shows",
           cap > 0
@@ -215,7 +218,7 @@ export function noShowRules(config, money) {
     {
       title: `After ${MAX_PICKUP_ATTEMPTS} missed collections`,
       items: [
-        item("Order", "Cancelled automatically"),
+        item("Order", "Cancelled automatically (only the customer's misses count)"),
         item(
           "Money paid at booking",
           pickup === NO_FEE ? "Refunded in full" : "Refunded, minus the last visit's fee when one is due"
@@ -240,52 +243,36 @@ export function noShowSummary(config, money) {
 
 // ─── Reschedule ──────────────────────────────────────────────────────────────
 
-const ORDER = "the order";
-
-function rescheduleLeg(c, leg, money) {
-  const at = leg === "pickup" ? "atPickup" : "atDelivery";
-  return {
-    fee: higherOf(c[`${at}AbsoluteAmount`], c[`${at}Percentage`], money, ORDER),
-    free: c[`${at}CourtesyCountEnabled`] ? num(c[`${at}CourtesyCount`]) || 1 : 0,
-  };
-}
+/** Once a driver is out, every change of time costs this (the policy's "atDelivery" settings). */
+const rescheduleFee = (c, money) => higherOf(c.atDeliveryAbsoluteAmount, c.atDeliveryPercentage, money, "the order");
 
 export function rescheduleRules(config, money) {
-  const c = config || {};
-  const days = num(c.courtesyWindowDays) || 30;
-  const group = (title, leg) => {
-    const { fee, free } = rescheduleLeg(c, leg, money);
-    return {
-      title,
-      items: [
-        item("Free changes", free > 0 ? `${free} in ${plural(days, "day")}` : "None"),
-        item(free > 0 ? "Fee after that" : "Fee", fee),
-      ],
-    };
-  };
-  const cap = num(c.courtesyCapAmount);
+  const fee = rescheduleFee(config || {}, money);
   return [
-    group("Before collection", "pickup"),
-    group("After collection (delivery time only)", "delivery"),
     {
-      title: "Goodwill",
+      title: "No driver has set off",
+      items: [item("Changing the collection or delivery time", "Always free")],
+    },
+    {
+      title: "A driver has set off",
       items: [
-        c.customerLeniencyEnabled && cap > 0
-          ? item(`First ${plural(num(c.courtesyCount) || 1, "change")} in ${plural(days, "day")}`, `Costs ${money(cap)} at most`)
-          : item("Lower fee for occasional changes", "Off"),
+        item("Driver on the way", fee === NO_FEE ? fee : `${fee}, every time`),
+        item("Driver at the door", "The no-show fee of this zone"),
+        item("Our driver is late", "Free"),
       ],
+    },
+    {
+      title: "After a missed visit",
+      items: [item("Choosing a new time", "Free, the no-show fee covers that visit")],
     },
   ];
 }
 
 export function rescheduleSummary(config, money) {
-  const c = config || {};
-  const days = num(c.courtesyWindowDays) || 30;
-  const line = (label, leg) => {
-    const { fee, free } = rescheduleLeg(c, leg, money);
-    return item(label, fee, free > 0 && fee !== NO_FEE ? `after ${free} free in ${plural(days, "day")}` : "");
-  };
-  return [line("Before collection", "pickup"), line("After collection", "delivery")];
+  return [
+    item("Before driver sets off", NO_FEE),
+    item("After driver sets off", rescheduleFee(config || {}, money)),
+  ];
 }
 
 /** True when nothing in the summary costs the customer anything: worth pointing out to the admin. */

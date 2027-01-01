@@ -97,13 +97,13 @@ describe("cancellation rules", () => {
 });
 
 describe("reschedule rules", () => {
-  it("shows the free changes, then the fee", () => {
-    assert.deepEqual(rescheduleSummary(RESCHEDULE, money).map((l) => [l.value, l.note]), [["£3.00", "after 2 free in 30 days"], ["£5.00", "after 1 free in 30 days"]]);
-    assert.equal(valueOf(rescheduleRules({ ...RESCHEDULE, atPickupCourtesyCountEnabled: false }, money), "Free changes"), "None");
+  it("is free until a driver sets off, then the fee every time", () => {
+    assert.deepEqual(rescheduleSummary(RESCHEDULE, money).map((l) => l.value), ["No fee", "£5.00"]);
+    const rules = rescheduleRules(RESCHEDULE, money);
+    assert.equal(valueOf(rules, "Changing the collection or delivery time"), "Always free");
+    assert.equal(valueOf(rules, "Driver on the way"), "£5.00, every time");
   });
-  it("leaves the goodwill limit out when no amount is set", () => {
-    const on = { ...RESCHEDULE, customerLeniencyEnabled: true };
-    assert.equal(valueOf(rescheduleRules(on, money), "Lower fee for occasional changes"), "Off");
-    assert.equal(valueOf(rescheduleRules({ ...on, courtesyCapAmount: 2 }, money), "First 1 change in 30 days"), "Costs £2.00 at most");
+  it("says so when no fee is set", () => {
+    assert.equal(valueOf(rescheduleRules({}, money), "Driver on the way"), "No fee");
   });
 });

@@ -1388,6 +1388,8 @@ export default function OrderDetailsPage() {
       text = `${leg} completed by ${to || from || "staff"}${source}`;
     } else if (ev.source === "attempt_failed") {
       text = `${leg} failed — ${from || "the driver"} taken off, back with the shop until the customer picks a new time`;
+    } else if (ev.source === "customer_moved") {
+      text = `Customer changed the ${leg} time — ${from || "the driver"} taken off, back with the shop to assign again`;
     } else if (action === "unassign" || ev.source === "self_return") {
       text = `${from || "Staff"} returned ${leg} to shop owner${source}`;
     } else if (to) {
