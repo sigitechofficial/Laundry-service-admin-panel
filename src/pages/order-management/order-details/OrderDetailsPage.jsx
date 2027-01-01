@@ -69,6 +69,7 @@ import { faultForStatus } from "../refundFaultRule";
 import OrderPromotionsCard from "./OrderPromotionsCard";
 import RecurringSeriesPanel from "./RecurringSeriesPanel";
 import CustomerBill from "./CustomerBill";
+import CancelledBillContext from "./CancelledBillContext";
 import OrderUnpaidFeesCard from "./OrderUnpaidFeesCard";
 import LiveTrackingCard from "../live-tracking/LiveTrackingCard";
 import OrderStorageFeeCard from "./OrderStorageFeeCard";
@@ -1060,7 +1061,9 @@ export default function OrderDetailsPage() {
     paymentSummary,
     servicesSubtotalAmount
   );
-  const paidAtBookingAmount = toNumber(paymentSummary?.paidAtBooking?.totalPaid);
+  const paidAtBookingAmount = toNumber(
+    paymentSummary?.bill?.cancelled?.paidAtBooking ?? paymentSummary?.paidAtBooking?.totalPaid
+  );
   // Customer credit pays first at booking; only the rest is on the card.
   const creditAtBookingAmount = toNumber(paymentSummary?.paidAtBooking?.creditUsed);
   const cardAtBookingAmount = Math.max(0, paidAtBookingAmount - creditAtBookingAmount);
@@ -1068,7 +1071,12 @@ export default function OrderDetailsPage() {
     creditAtBookingAmount > 0
       ? `${formatMoney(creditAtBookingAmount, resolveDisplayCurrency(paymentSummary ?? orderData).symbol)} credit + ${formatMoney(cardAtBookingAmount, resolveDisplayCurrency(paymentSummary ?? orderData).symbol)} card`
       : null;
-  const balanceCollectedAmount = toNumber(paymentSummary?.paidLater?.totalPaid);
+  // Cancelled order: what the customer paid, got back and was charged (null on older backends).
+  const cancelledMoney = paymentSummary?.bill?.cancelled ?? null;
+  // A fee kept from the booking payment is not a second payment.
+  const balanceCollectedAmount = toNumber(
+    cancelledMoney ? cancelledMoney.paidOnItsOwn : paymentSummary?.paidLater?.totalPaid
+  );
   const paymentWaitingAdmin =
     orderData?.paymentDeliveryGate === "waiting_admin" ||
     paymentSummary?.paymentWaitingAdmin === true;
@@ -2419,10 +2427,20 @@ export default function OrderDetailsPage() {
               {balanceCollectedAmount > 0 ? (
                 <div className="flex items-center justify-between" style={{ paddingTop: 7.2, paddingBottom: 7.2 }}>
                   <p style={{ margin: 0, color: "var(--muted)", fontSize: 14 }}>
-                    Balance collected
+                    {cancelledMoney ? "Paid on its own" : "Balance collected"}
                   </p>
                   <p style={{ margin: 0, color: "var(--muted)", fontSize: 14 }}>
                     {formatMoney(balanceCollectedAmount, paymentCurrencySymbol)}
+                  </p>
+                </div>
+              ) : null}
+              {toNumber(cancelledMoney?.refundedToCard) > 0 ? (
+                <div className="flex items-center justify-between" style={{ paddingTop: 7.2, paddingBottom: 7.2 }}>
+                  <p style={{ margin: 0, color: "var(--muted)", fontSize: 14 }}>
+                    Refunded to customer&apos;s card
+                  </p>
+                  <p style={{ margin: 0, color: "var(--muted)", fontSize: 14 }}>
+                    −{formatMoney(cancelledMoney.refundedToCard, paymentCurrencySymbol)}
                   </p>
                 </div>
               ) : null}
@@ -2451,7 +2469,7 @@ export default function OrderDetailsPage() {
                     : "TBD"}
                 </p>
               </div>
-              {paymentSummary?.paymentStateLabel ? (
+              {paymentSummary?.paymentStateLabel && !cancelledMoney ? (
                 <div style={{ paddingTop: 4, paddingBottom: 4 }}>
                   <p style={{ margin: 0,  fontSize: 11, color: "#64748B" }}>
                     {paymentSummary.paymentStateLabel}
@@ -3375,42 +3393,48 @@ export default function OrderDetailsPage() {
 
                 <div className={styles.earningsBlock}>
                   <p className={styles.earningsBlockTitle}>Customer bill context</p>
-                  <div className={styles.earningsRow}>
-                    <span>Gross customer bill</span>
-                    <strong>
-                      {formatMoney(earningsBreakdown.customerGross, paymentCurrencySymbol)}
-                    </strong>
-                  </div>
-                  <div className={styles.earningsRow}>
-                    <span>Discount</span>
-                    <strong>
-                      −{formatMoney(earningsBreakdown.discount, paymentCurrencySymbol)}
-                    </strong>
-                  </div>
-                  {earningsBreakdown.offBillRefunded > 0 ||
-                  earningsBreakdown.repricedRefunded <= 0 ? (
-                    <div className={styles.earningsRow}>
-                      <span>Refunded so far</span>
-                      <strong>
-                        −{formatMoney(earningsBreakdown.offBillRefunded, paymentCurrencySymbol)}
-                      </strong>
-                    </div>
-                  ) : null}
-                  <div className={`${styles.earningsRow} ${styles.earningsRowStrong}`}>
-                    <span>Net customer paid / collectible</span>
-                    <strong>
-                      {formatMoney(earningsBreakdown.customerNet, paymentCurrencySymbol)}
-                    </strong>
-                  </div>
-                  {earningsBreakdown.repricedRefunded > 0 ? (
-                    <p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748B" }}>
-                      The{" "}
-                      {formatMoney(earningsBreakdown.repricedRefunded, paymentCurrencySymbol)}{" "}
-                      card refund for items returned uncleaned is not taken off here: those
-                      items already came off the bill, and the refund gave back what the
-                      card had paid for them.
-                    </p>
-                  ) : null}
+                  {cancelledMoney ? (
+                    <CancelledBillContext money={cancelledMoney} symbol={paymentCurrencySymbol} />
+                  ) : (
+                    <>
+                      <div className={styles.earningsRow}>
+                        <span>Gross customer bill</span>
+                        <strong>
+                          {formatMoney(earningsBreakdown.customerGross, paymentCurrencySymbol)}
+                        </strong>
+                      </div>
+                      <div className={styles.earningsRow}>
+                        <span>Discount</span>
+                        <strong>
+                          −{formatMoney(earningsBreakdown.discount, paymentCurrencySymbol)}
+                        </strong>
+                      </div>
+                      {earningsBreakdown.offBillRefunded > 0 ||
+                      earningsBreakdown.repricedRefunded <= 0 ? (
+                        <div className={styles.earningsRow}>
+                          <span>Refunded so far</span>
+                          <strong>
+                            −{formatMoney(earningsBreakdown.offBillRefunded, paymentCurrencySymbol)}
+                          </strong>
+                        </div>
+                      ) : null}
+                      <div className={`${styles.earningsRow} ${styles.earningsRowStrong}`}>
+                        <span>Net customer paid / collectible</span>
+                        <strong>
+                          {formatMoney(earningsBreakdown.customerNet, paymentCurrencySymbol)}
+                        </strong>
+                      </div>
+                      {earningsBreakdown.repricedRefunded > 0 ? (
+                        <p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748B" }}>
+                          The{" "}
+                          {formatMoney(earningsBreakdown.repricedRefunded, paymentCurrencySymbol)}{" "}
+                          card refund for items returned uncleaned is not taken off here: those
+                          items already came off the bill, and the refund gave back what the
+                          card had paid for them.
+                        </p>
+                      ) : null}
+                    </>
+                  )}
                 </div>
                 <OrderPromotionsCard
                   bookingId={orderId}
@@ -3473,7 +3497,7 @@ export default function OrderDetailsPage() {
                   </p>
                 </div>
               ) : null}
-              {paymentSummary?.paymentStateLabel ? (
+              {paymentSummary?.paymentStateLabel && !cancelledMoney ? (
                 <p style={{ margin: 0,  fontSize: 11, color: "#64748B", display: "block" }}>
                   {paymentSummary.paymentStateLabel}
                 </p>

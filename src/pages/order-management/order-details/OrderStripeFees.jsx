@@ -47,7 +47,11 @@ export default function OrderStripeFees({ stripeFees, shopTotal, adminTotal, fin
             {formatDate(row.at, "DD MMM · HH:mm")}
           </span>
           <strong>
-            {Number(row.fee) > 0 ? `−${formatMoney(row.fee, symbol)}` : formatMoney(0, symbol)}
+            {Number(row.fee) > 0
+              ? `−${formatMoney(row.fee, symbol)}`
+              : row.isRefund
+                ? "No Stripe fee"
+                : formatMoney(0, symbol)}
           </strong>
         </div>
       ))}
